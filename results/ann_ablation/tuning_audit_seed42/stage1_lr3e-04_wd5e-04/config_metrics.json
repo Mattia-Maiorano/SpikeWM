@@ -1,0 +1,85 @@
+{
+  "lr": 0.0003,
+  "weight_decay": 0.0005,
+  "rep_epochs": 5,
+  "m1_epochs": 5,
+  "best_phase0_val_loss": 30.942996433803014,
+  "best_phase1_val_loss_m1": 6.791736534663609,
+  "best_phase1_val_pos_err": 0.8168277740478516,
+  "wall_clock_sec": 341.26554312498774,
+  "checkpoint_path": "results/ann_ablation/tuning_audit_seed42/stage1_lr3e-04_wd5e-04/best_model.pt",
+  "phase0_history": [
+    {
+      "epoch": 1,
+      "train_loss": 232.47586624145507,
+      "val_loss": 80.30809456961495,
+      "val_pos_err": 1.5397302934101649,
+      "duration": 30.657291542040184
+    },
+    {
+      "epoch": 2,
+      "train_loss": 64.58106605529785,
+      "val_loss": 50.755354745047434,
+      "val_pos_err": 0.9993350335529873,
+      "duration": 30.53165470797103
+    },
+    {
+      "epoch": 3,
+      "train_loss": 45.07805633544922,
+      "val_loss": 43.18540627615793,
+      "val_pos_err": 0.8138223460742405,
+      "duration": 30.446109249955043
+    },
+    {
+      "epoch": 4,
+      "train_loss": 37.937233963012694,
+      "val_loss": 34.90260314941406,
+      "val_pos_err": 0.7477666820798602,
+      "duration": 30.542680584010668
+    },
+    {
+      "epoch": 5,
+      "train_loss": 32.332556838989255,
+      "val_loss": 30.942996433803014,
+      "val_pos_err": 0.6935776046344212,
+      "duration": 30.438299665926024
+    }
+  ],
+  "phase1_history": [
+    {
+      "epoch": 1,
+      "train_loss_m1": 74.22791366577148,
+      "val_loss_m1": 22.066713333129883,
+      "val_pos_err": 1.032961402620588,
+      "duration": 38.16032833396457
+    },
+    {
+      "epoch": 2,
+      "train_loss_m1": 17.058689765930175,
+      "val_loss_m1": 10.763772691999163,
+      "val_pos_err": 0.9350492613656181,
+      "duration": 37.314764833892696
+    },
+    {
+      "epoch": 3,
+      "train_loss_m1": 11.390812091827392,
+      "val_loss_m1": 11.057284900120326,
+      "val_pos_err": 0.9268772772380284,
+      "duration": 37.80923695792444
+    },
+    {
+      "epoch": 4,
+      "train_loss_m1": 9.09586067199707,
+      "val_loss_m1": 7.66695431300572,
+      "val_pos_err": 0.822733325617654,
+      "duration": 37.739035165985115
+    },
+    {
+      "epoch": 5,
+      "train_loss_m1": 8.112650003433227,
+      "val_loss_m1": 6.791736534663609,
+      "val_pos_err": 0.8168277740478516,
+      "duration": 37.35850933298934
+    }
+  ]
+}

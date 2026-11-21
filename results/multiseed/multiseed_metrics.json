@@ -389,21 +389,21 @@
       {
         "condition_name": "Nominal Baseline",
         "grasp_success_rate_pct": [
-          60.666666666666664,
-          2.3094010767585074
+          70.0,
+          13.856406460551018
         ],
         "delta_rel_pct": 0.0,
         "min_placement_error_mean_cm": [
-          0.8798704931139946,
-          0.10505539807183523
+          0.8327239338556925,
+          0.03448113832955106
         ],
         "terminal_placement_error_mean_cm": [
-          2.006662103931109,
-          0.11581144347528279
+          1.8232659699519473,
+          0.23152156117929507
         ],
         "terminal_velocity_mean": [
-          0.4501866717636585,
-          0.07299750426577846
+          0.43554020300507545,
+          0.0972296412930431
         ],
         "episodes_with_handover_pct": [
           0.0,
@@ -416,11 +416,11 @@
         "mean_nonzero_handover_w_when_active": 0.0,
         "per_seed": {
           "42": {
-            "grasp_success_rate_pct": 57.99999999999999,
-            "min_placement_error_mean_cm": 0.9966417002677918,
-            "terminal_placement_error_mean_cm": 2.117010636925697,
-            "terminal_velocity_mean": 0.37095459580421447,
-            "mean_latency_ms": 32.431992493769116,
+            "grasp_success_rate_pct": 86.0,
+            "min_placement_error_mean_cm": 0.8552020224928856,
+            "terminal_placement_error_mean_cm": 1.5668222349882126,
+            "terminal_velocity_mean": 0.32701518952846526,
+            "mean_latency_ms": 21.99528153994767,
             "episodes_with_handover_pct": 0.0,
             "phi1_steps_with_handover_pct": 0.0,
             "mean_nonzero_handover_w": 0.0,
@@ -453,21 +453,21 @@
       {
         "condition_name": "Sensory Noise Injection (1.0%)",
         "grasp_success_rate_pct": [
-          54.666666666666664,
-          1.1547005383792557
+          60.666666666666664,
+          9.865765724632492
         ],
-        "delta_rel_pct": -9.89010989010989,
+        "delta_rel_pct": -13.333333333333337,
         "min_placement_error_mean_cm": [
-          0.9180183924237887,
-          0.24189672923787867
+          0.8472696163256964,
+          0.12054875997692675
         ],
         "terminal_placement_error_mean_cm": [
-          2.259123495916526,
-          0.45390662193171594
+          1.9844439988334974,
+          0.28699040901608863
         ],
         "terminal_velocity_mean": [
-          0.40925723339120545,
-          0.07120021870960654
+          0.3984479672213395,
+          0.08912988382320348
         ],
         "episodes_with_handover_pct": [
           0.0,
@@ -480,15 +480,15 @@
         "mean_nonzero_handover_w_when_active": 0.0,
         "per_seed": {
           "42": {
-            "grasp_success_rate_pct": 54.0,
-            "min_placement_error_mean_cm": 1.1959887701272964,
-            "terminal_placement_error_mean_cm": 2.683878175020218,
-            "terminal_velocity_mean": 0.33141832798719406,
-            "mean_latency_ms": 32.060862347789936,
+            "grasp_success_rate_pct": 72.0,
+            "min_placement_error_mean_cm": 0.9837424418330193,
+            "terminal_placement_error_mean_cm": 1.8598396837711335,
+            "terminal_velocity_mean": 0.2989905294775963,
+            "mean_latency_ms": 22.180781391499785,
             "episodes_with_handover_pct": 0.0,
             "phi1_steps_with_handover_pct": 0.0,
             "mean_nonzero_handover_w": 0.0,
-            "delta_rel_pct": -6.89655172413792
+            "delta_rel_pct": -16.27906976744186
           },
           "101": {
             "grasp_success_rate_pct": 54.0,
@@ -517,21 +517,21 @@
       {
         "condition_name": "Payload Extrapolation (4.80 kg)",
         "grasp_success_rate_pct": [
-          44.666666666666664,
-          13.316656236958789
+          52.0,
+          24.24871130596428
         ],
-        "delta_rel_pct": -26.373626373626376,
+        "delta_rel_pct": -25.714285714285715,
         "min_placement_error_mean_cm": [
-          1.3093093851208688,
-          0.41128174441194415
+          1.1364198198914528,
+          0.1508421948707668
         ],
         "terminal_placement_error_mean_cm": [
-          2.4906945570309955,
-          0.29389661766704617
+          2.2665008731683094,
+          0.510384420866118
         ],
         "terminal_velocity_mean": [
-          0.6077169207235178,
-          0.10828262151038422
+          0.5673176862299442,
+          0.15143201101779102
         ],
         "episodes_with_handover_pct": [
           0.0,
@@ -544,15 +544,15 @@
         "mean_nonzero_handover_w_when_active": 0.0,
         "per_seed": {
           "42": {
-            "grasp_success_rate_pct": 56.00000000000001,
-            "min_placement_error_mean_cm": 1.7644587180018425,
-            "terminal_placement_error_mean_cm": 2.4560093522071837,
-            "terminal_velocity_mean": 0.5556513021886349,
-            "mean_latency_ms": 32.58270962906839,
+            "grasp_success_rate_pct": 78.0,
+            "min_placement_error_mean_cm": 1.245790022313595,
+            "terminal_placement_error_mean_cm": 1.7834283006191254,
+            "terminal_velocity_mean": 0.43445359870791433,
+            "mean_latency_ms": 22.08109758106345,
             "episodes_with_handover_pct": 0.0,
             "phi1_steps_with_handover_pct": 0.0,
             "mean_nonzero_handover_w": 0.0,
-            "delta_rel_pct": -3.4482758620689413
+            "delta_rel_pct": -9.30232558139535
           },
           "101": {
             "grasp_success_rate_pct": 30.0,
@@ -581,21 +581,21 @@
       {
         "condition_name": "Actuator Drift (0.80x Friction)",
         "grasp_success_rate_pct": [
-          52.666666666666664,
-          13.316656236958785
+          53.333333333333336,
+          14.46835627614047
         ],
-        "delta_rel_pct": -13.186813186813188,
+        "delta_rel_pct": -23.809523809523807,
         "min_placement_error_mean_cm": [
-          1.3143045140306153,
-          0.353262980084955
+          1.1796079998215039,
+          0.12315268009528864
         ],
         "terminal_placement_error_mean_cm": [
-          2.387875195145607,
-          0.255073983879998
+          2.2828279451529183,
+          0.31549070684953545
         ],
         "terminal_velocity_mean": [
-          0.5382303596039614,
-          0.06750221070397516
+          0.5042655815680822,
+          0.11129898573343797
         ],
         "episodes_with_handover_pct": [
           0.0,
@@ -608,15 +608,15 @@
         "mean_nonzero_handover_w_when_active": 0.0,
         "per_seed": {
           "42": {
-            "grasp_success_rate_pct": 68.0,
-            "min_placement_error_mean_cm": 1.7202977061271667,
-            "terminal_placement_error_mean_cm": 2.383537862300873,
-            "terminal_velocity_mean": 0.4953418381512165,
-            "mean_latency_ms": 33.133227099747344,
+            "grasp_success_rate_pct": 70.0,
+            "min_placement_error_mean_cm": 1.3162081634998322,
+            "terminal_placement_error_mean_cm": 2.0683961123228074,
+            "terminal_velocity_mean": 0.3934475040435791,
+            "mean_latency_ms": 22.01665692407799,
             "episodes_with_handover_pct": 0.0,
             "phi1_steps_with_handover_pct": 0.0,
             "mean_nonzero_handover_w": 0.0,
-            "delta_rel_pct": 17.24137931034484
+            "delta_rel_pct": -18.6046511627907
           },
           "101": {
             "grasp_success_rate_pct": 44.0,
@@ -645,21 +645,21 @@
       {
         "condition_name": "Actuator Drift (1.20x Friction)",
         "grasp_success_rate_pct": [
-          48.0,
-          19.28730152198591
+          50.0,
+          22.715633383201094
         ],
-        "delta_rel_pct": -20.879120879120876,
+        "delta_rel_pct": -28.571428571428573,
         "min_placement_error_mean_cm": [
-          1.2900217257936797,
-          0.4582222980166343
+          1.1350668643911679,
+          0.22543309267801045
         ],
         "terminal_placement_error_mean_cm": [
-          2.2831829558809598,
-          0.2896295039858489
+          2.1209580867489177,
+          0.277145197045791
         ],
         "terminal_velocity_mean": [
-          0.5080112110078335,
-          0.040404712953968615
+          0.47089519118269285,
+          0.08719646664113054
         ],
         "episodes_with_handover_pct": [
           0.0,
@@ -672,15 +672,15 @@
         "mean_nonzero_handover_w_when_active": 0.0,
         "per_seed": {
           "42": {
-            "grasp_success_rate_pct": 70.0,
-            "min_placement_error_mean_cm": 1.787329178750515,
-            "terminal_placement_error_mean_cm": 2.4599468809366227,
-            "terminal_velocity_mean": 0.49150543451309203,
-            "mean_latency_ms": 33.69387655897015,
+            "grasp_success_rate_pct": 76.0,
+            "min_placement_error_mean_cm": 1.3224645945429803,
+            "terminal_placement_error_mean_cm": 1.9732722735404968,
+            "terminal_velocity_mean": 0.3801573750376701,
+            "mean_latency_ms": 22.01916507078723,
             "episodes_with_handover_pct": 0.0,
             "phi1_steps_with_handover_pct": 0.0,
             "mean_nonzero_handover_w": 0.0,
-            "delta_rel_pct": 20.689655172413808
+            "delta_rel_pct": -11.627906976744185
           },
           "101": {
             "grasp_success_rate_pct": 34.0,

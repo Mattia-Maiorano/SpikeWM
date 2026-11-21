@@ -119,11 +119,11 @@ SPWM-v0.12.4 ($N=6$ Tier-2, 3 seeds) & 58.0 $\pm$ 27.1 & 0.90 $\pm$ 0.04 & 2.23 
 \cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10}
  & \textbf{Succ (\%)} & \textbf{Min Err (cm)} & \textbf{Term Err (cm)} & \textbf{Succ (\%)} & \textbf{Min Err (cm)} & \textbf{Term Err (cm)} & \textbf{Succ (\%)} & \textbf{Min Err (cm)} & \textbf{Term Err (cm)} \\
 \midrule
-Nominal Baseline & 60.7 $\pm$ 2.3 & \textbf{0.88 $\pm$ 0.11} & 2.01 $\pm$ 0.12 & 37.3 $\pm$ 9.5 & 1.07 $\pm$ 0.28 & 2.98 $\pm$ 0.46 & \textbf{76.7 $\pm$ 5.0} & 1.14 $\pm$ 0.31 & \textbf{1.90 $\pm$ 0.18} \\
-Sensory Noise Injection (1.0\%) & 54.7 $\pm$ 1.2 (-9.9\% rel) & \textbf{0.92 $\pm$ 0.24} & 2.26 $\pm$ 0.45 & 30.0 $\pm$ 3.5 (-19.6\% rel) & 1.04 $\pm$ 0.18 & 3.36 $\pm$ 0.53 & \textbf{74.7 $\pm$ 3.1 (-2.6\% rel)} & 1.52 $\pm$ 0.30 & \textbf{1.85 $\pm$ 0.23} \\
-Payload Extrapolation (4.80 kg) & \textbf{44.7 $\pm$ 13.3 (-26.4\% rel)} & \textbf{1.31 $\pm$ 0.41} & \textbf{2.49 $\pm$ 0.29} & 26.7 $\pm$ 16.2 (-28.6\% rel) & 1.36 $\pm$ 0.20 & 3.64 $\pm$ 0.80 & 23.3 $\pm$ 12.9 (-69.6\% rel) & 3.21 $\pm$ 1.47 & 4.35 $\pm$ 1.06 \\
-Actuator Drift (0.80$\times$ Friction) & \textbf{52.7 $\pm$ 13.3 (-13.2\% rel)} & \textbf{1.31 $\pm$ 0.35} & \textbf{2.39 $\pm$ 0.26} & 30.7 $\pm$ 14.0 (-17.9\% rel) & 1.42 $\pm$ 0.22 & 3.74 $\pm$ 0.83 & 26.7 $\pm$ 23.9 (-65.2\% rel) & 3.24 $\pm$ 1.45 & 4.38 $\pm$ 1.00 \\
-Actuator Drift (1.20$\times$ Friction) & \textbf{48.0 $\pm$ 19.3 (-20.9\% rel)} & \textbf{1.29 $\pm$ 0.46} & \textbf{2.28 $\pm$ 0.29} & 33.3 $\pm$ 16.7 (-10.7\% rel) & 1.34 $\pm$ 0.21 & 3.51 $\pm$ 1.21 & 30.0 $\pm$ 15.1 (-60.9\% rel) & 3.10 $\pm$ 1.34 & 4.19 $\pm$ 1.03 \\
+Nominal Baseline & 70.0 $\pm$ 13.9 & \textbf{0.83 $\pm$ 0.03} & \textbf{1.82 $\pm$ 0.23} & 37.3 $\pm$ 9.5 & 1.07 $\pm$ 0.28 & 2.98 $\pm$ 0.46 & \textbf{76.7 $\pm$ 5.0} & 1.14 $\pm$ 0.31 & 1.90 $\pm$ 0.18 \\
+Sensory Noise Injection (1.0\%) & 60.7 $\pm$ 9.9 (-13.3\% rel) & \textbf{0.85 $\pm$ 0.12} & 1.98 $\pm$ 0.29 & 30.0 $\pm$ 3.5 (-19.6\% rel) & 1.04 $\pm$ 0.18 & 3.36 $\pm$ 0.53 & \textbf{74.7 $\pm$ 3.1 (-2.6\% rel)} & 1.52 $\pm$ 0.30 & \textbf{1.85 $\pm$ 0.23} \\
+Payload Extrapolation (4.80 kg) & \textbf{52.0 $\pm$ 24.2 (-25.7\% rel)} & \textbf{1.14 $\pm$ 0.15} & \textbf{2.27 $\pm$ 0.51} & 26.7 $\pm$ 16.2 (-28.6\% rel) & 1.36 $\pm$ 0.20 & 3.64 $\pm$ 0.80 & 23.3 $\pm$ 12.9 (-69.6\% rel) & 3.21 $\pm$ 1.47 & 4.35 $\pm$ 1.06 \\
+Actuator Drift (0.80$\times$ Friction) & \textbf{53.3 $\pm$ 14.5 (-23.8\% rel)} & \textbf{1.18 $\pm$ 0.12} & \textbf{2.28 $\pm$ 0.32} & 30.7 $\pm$ 14.0 (-17.9\% rel) & 1.42 $\pm$ 0.22 & 3.74 $\pm$ 0.83 & 26.7 $\pm$ 23.9 (-65.2\% rel) & 3.24 $\pm$ 1.45 & 4.38 $\pm$ 1.00 \\
+Actuator Drift (1.20$\times$ Friction) & \textbf{50.0 $\pm$ 22.7 (-28.6\% rel)} & \textbf{1.14 $\pm$ 0.23} & \textbf{2.12 $\pm$ 0.28} & 33.3 $\pm$ 16.7 (-10.7\% rel) & 1.34 $\pm$ 0.21 & 3.51 $\pm$ 1.21 & 30.0 $\pm$ 15.1 (-60.9\% rel) & 3.10 $\pm$ 1.34 & 4.19 $\pm$ 1.03 \\
 \bottomrule
 \end{tabular}%
 }

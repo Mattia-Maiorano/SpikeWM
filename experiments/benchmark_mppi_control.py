@@ -29,7 +29,9 @@ from spwm.contracts.version import GLOBAL_VERSION
 from spwm.data.datasets import create_dataloaders_from_config
 from spwm.data.event_camera import EventCameraSimulator, OnlineEventCameraStream
 from spwm.data.sim_6dof import ArticulatedArmPhysicsStepper
+from spwm.data.unity_env import UnityClosedLoopEnv
 from spwm.evaluation.mppi import LatentMPPIController, resolve_effective_vel_threshold
+from spwm.evaluation.robustness import apply_background_activity_noise
 from spwm.evaluation.visualizer import plot_mppi_benchmark_results
 from spwm.models.ann_ablation import ANNWorldModel
 from spwm.models.baselines import ContinuousRSSM, DeepGRUPredictor
@@ -295,6 +297,10 @@ def run_episode(
     physics_damping_scale: float = 1.0,
     handover_dist_threshold: float = 0.026,
     baseline_handover_mode: str = "residual_gated",
+    unity_env: Optional[UnityClosedLoopEnv] = None,
+    payload_mass_override: Optional[float] = None,
+    event_noise_prob: float = 0.0,
+    event_noise_seed: Optional[int] = None,
 ) -> EpisodeResult:
     """Executes closed-loop latent MPPI reaching on a single test trajectory."""
     if baseline_handover_mode not in ("open_loop", "ungated", "residual_gated"):
@@ -302,6 +308,12 @@ def run_episode(
             f"Unsupported baseline_handover_mode={baseline_handover_mode!r}; "
             "expected 'open_loop', 'ungated', or 'residual_gated'."
         )
+    use_live_pil = physics_in_loop or (unity_env is not None)
+    noise_rng: Optional[torch.Generator] = None
+    if event_noise_prob > 0.0:
+        seed_val = (42 if event_noise_seed is None else int(event_noise_seed)) + int(traj_id)
+        noise_rng = torch.Generator(device=device).manual_seed(seed_val)
+
     p1_indices = (phase_flags == 1).nonzero()
     t_c = int(p1_indices[0].item()) if len(p1_indices) > 0 else 50
     t_grasp = min(t_c + 7, q_gt.shape[0] - 1)
@@ -313,17 +325,36 @@ def run_episode(
 
     t_start = max(5, t_c - approach_window)
     max_t = min(t_grasp + 1, events.shape[1] - 1)
+    phys_stepper: Optional[ArticulatedArmPhysicsStepper] = None
+    event_stream: Optional[OnlineEventCameraStream] = None
+    burnin_events = events
+    curr_q_phys: Optional[np.ndarray] = None
+    if unity_env is not None:
+        obs0 = unity_env.reset(
+            trajectory_id=traj_id,
+            payload_mass_override=payload_mass_override,
+            friction_scale=physics_damping_scale,
+            warmup_steps=t_start,
+            return_warmup_events=True,
+        )
+        if obs0.warmup_events is None:
+            raise RuntimeError(f"Unity bridge returned warmup_events=None for traj_id={traj_id}")
+        curr_q_phys = obs0.q_phys
+        burnin_events = obs0.warmup_events.to(device)
+        if event_noise_prob > 0.0:
+            burnin_events = apply_background_activity_noise(burnin_events, p_noise=event_noise_prob, generator=noise_rng)
+
     dyn_state = None
     if isinstance(model, _BaselineModelWrapper):
-        if physics_in_loop:
-            z_start, dyn_state, z_gt_seq = model.ground_initial(events, t_start=t_start, actions=actions)
+        if use_live_pil:
+            z_start, dyn_state, z_gt_seq = model.ground_initial(burnin_events, t_start=t_start, actions=actions)
         else:
-            z_gt_seq = model.ground_sequence(events, max_t=max_t, actions=actions)
+            z_gt_seq = model.ground_sequence(burnin_events, max_t=max_t, actions=actions)
             z_start = z_gt_seq[:, t_start]
-    elif physics_in_loop:
-        z_start, dyn_state, z_gt_seq = ground_initial_state(model, events, t_start=t_start, actions=actions)
+    elif use_live_pil:
+        z_start, dyn_state, z_gt_seq = ground_initial_state(model, burnin_events, t_start=t_start, actions=actions)
     else:
-        _, dyn_state, z_gt_seq = ground_initial_state(model, events, t_start=max_t, actions=actions)
+        _, dyn_state, z_gt_seq = ground_initial_state(model, burnin_events, t_start=max_t, actions=actions)
         z_start = z_gt_seq[:, t_start]
 
     dec_start = model.physical_decoder(z_start)
@@ -332,18 +363,17 @@ def run_episode(
     prev_u = initial_bias.clone()
     curr_z = z_start.clone()
 
-    phys_stepper: Optional[ArticulatedArmPhysicsStepper] = None
-    event_stream: Optional[OnlineEventCameraStream] = None
-    if physics_in_loop:
+    if physics_in_loop and unity_env is None:
         p_init_np = (
             p_gt[t_start].detach().cpu().numpy()
             if p_gt is not None
             else np.zeros((q_gt.shape[1],), dtype=np.float32)
         )
+        eff_mass_stepper = float(payload_mass_override) if payload_mass_override is not None else payload_mass
         phys_stepper = ArticulatedArmPhysicsStepper(
             q_init=q_gt[t_start].detach().cpu().numpy(),
             p_init=p_init_np,
-            payload_mass=payload_mass,
+            payload_mass=eff_mass_stepper,
             payload_shape=payload_shape,
             damping=0.15 * physics_damping_scale,
         )
@@ -386,17 +416,36 @@ def run_episode(
 
         # 2. Advance closed-loop state
         z_pred = model.predictor(curr_z, u_exec.unsqueeze(0)).predicted_latent
-        if physics_in_loop and phys_stepper is not None:
+        if use_live_pil and (unity_env is not None or phys_stepper is not None):
             dec_pred = model.physical_decoder(z_pred)
             q_des = dec_pred[0, :6].detach().cpu().numpy()
             dq_des = dec_pred[0, 6:12].detach().cpu().numpy()
-            q_phys_next, p_phys_next, u_pd = phys_stepper.step_pd_target(
-                q_des=q_des,
-                dq_des=dq_des,
-                payload_attached=(t >= t_c),
-            )
-            if event_stream is not None:
-                ev_online = event_stream.step(q_phys_next).to(device)
+            if unity_env is not None:
+                assert curr_q_phys is not None
+                q_cmd = q_des + 4.0 * (q_des - curr_q_phys)
+                u_pd = np.clip(q_cmd / 3.14, -1.0, 1.0).astype(np.float32)
+                obs_next = unity_env.step(
+                    action_u_t=u_pd,
+                    attach_payload=(t >= t_c),
+                    dq_target=dq_des,
+                )
+                q_phys_next = obs_next.q_phys
+                p_phys_next = obs_next.dq_phys
+                curr_q_phys = q_phys_next
+                ev_online = obs_next.events.to(device)
+                if event_noise_prob > 0.0:
+                    ev_online = apply_background_activity_noise(
+                        ev_online, p_noise=event_noise_prob, generator=noise_rng
+                    )
+            else:
+                q_phys_next, p_phys_next, u_pd = phys_stepper.step_pd_target(
+                    q_des=q_des,
+                    dq_des=dq_des,
+                    payload_attached=(t >= t_c),
+                )
+                ev_online = event_stream.step(q_phys_next).to(device) if event_stream is not None else None
+
+            if ev_online is not None:
                 u_pd_t = torch.from_numpy(u_pd).to(device).unsqueeze(0)
                 if isinstance(model, _BaselineModelWrapper):
                     if model.model_type == "ann_rate":
@@ -704,6 +753,17 @@ def main() -> None:
         help="Execute true Featherstone articulated physics + online EventCameraSimulator in the closed loop.",
     )
     parser.add_argument(
+        "--unity-pil",
+        action="store_true",
+        help="Execute closed-loop evaluation inside live Unity 6000.5.7f1 PhysX 4 with 3D EventCameraLogDiff.compute.",
+    )
+    parser.add_argument(
+        "--unity-port",
+        type=int,
+        default=0,
+        help="Optional port of an already-running Unity bridge (0 launches a managed batchmode Unity process).",
+    )
+    parser.add_argument(
         "--split",
         type=str,
         default="test",
@@ -840,41 +900,53 @@ def main() -> None:
     )
 
     start_bench = time.perf_counter()
-
-    for idx, batch in enumerate(eval_loader):
-        if idx >= total_to_eval:
-            break
-
-        traj_id = int(batch["trajectory_ids"][0].item())
-        mass, shape = load_trajectory_metadata(dataset_dir, traj_id)
-
-        ep_res = run_episode(
-            model=model,
-            controller=controller,
-            fk=fk,
-            events=batch["events"].to(device),
-            q_gt=batch["joint_positions"][0].to(device),
-            phase_flags=batch["phase_flags"][0].to(device),
-            traj_id=traj_id,
-            payload_mass=mass,
-            payload_shape=shape,
-            device=device,
-            actions=batch["actions"].to(device) if "actions" in batch else None,
-            p_gt=batch["joint_velocities"][0].to(device) if "joint_velocities" in batch else None,
-            use_handover=not args.disable_handover,
-            use_lookahead=not args.disable_lookahead,
-            physics_in_loop=args.physics_in_loop,
-            handover_dist_threshold=args.handover_dist_threshold,
-            baseline_handover_mode=args.baseline_handover_mode,
+    unity_env: Optional[UnityClosedLoopEnv] = None
+    if args.unity_pil:
+        unity_env = UnityClosedLoopEnv(
+            port=args.unity_port,
+            launch_unity=(args.unity_port == 0),
+            use_compute_shader=True,
         )
-        results.append(ep_res)
 
-        succ_str = "SUCCESS" if ep_res.grasp_success else "FAIL"
-        chronicle.log_info(
-            f"[{idx + 1:02d}/{total_to_eval:02d}] Traj {traj_id:05d} ({ep_res.elevation_plane:4s} | {mass:.2f} kg {shape:10s}): "
-            f"MinErr={ep_res.min_placement_error_cm:.2f} cm | TermErr={ep_res.terminal_placement_error_cm:.2f} cm | "
-            f"Vel={ep_res.terminal_angular_velocity:.2f} rad/s | Latency={ep_res.mean_latency_ms:.1f} ms -> {succ_str}"
-        )
+    try:
+        for idx, batch in enumerate(eval_loader):
+            if idx >= total_to_eval:
+                break
+
+            traj_id = int(batch["trajectory_ids"][0].item())
+            mass, shape = load_trajectory_metadata(dataset_dir, traj_id)
+
+            ep_res = run_episode(
+                model=model,
+                controller=controller,
+                fk=fk,
+                events=batch["events"].to(device),
+                q_gt=batch["joint_positions"][0].to(device),
+                phase_flags=batch["phase_flags"][0].to(device),
+                traj_id=traj_id,
+                payload_mass=mass,
+                payload_shape=shape,
+                device=device,
+                actions=batch["actions"].to(device) if "actions" in batch else None,
+                p_gt=batch["joint_velocities"][0].to(device) if "joint_velocities" in batch else None,
+                use_handover=not args.disable_handover,
+                use_lookahead=not args.disable_lookahead,
+                physics_in_loop=args.physics_in_loop,
+                handover_dist_threshold=args.handover_dist_threshold,
+                baseline_handover_mode=args.baseline_handover_mode,
+                unity_env=unity_env,
+            )
+            results.append(ep_res)
+
+            succ_str = "SUCCESS" if ep_res.grasp_success else "FAIL"
+            chronicle.log_info(
+                f"[{idx + 1:02d}/{total_to_eval:02d}] Traj {traj_id:05d} ({ep_res.elevation_plane:4s} | {mass:.2f} kg {shape:10s}): "
+                f"MinErr={ep_res.min_placement_error_cm:.2f} cm | TermErr={ep_res.terminal_placement_error_cm:.2f} cm | "
+                f"Vel={ep_res.terminal_angular_velocity:.2f} rad/s | Latency={ep_res.mean_latency_ms:.1f} ms -> {succ_str}"
+            )
+    finally:
+        if unity_env is not None:
+            unity_env.close()
 
     elapsed_bench = time.perf_counter() - start_bench
 
@@ -932,9 +1004,14 @@ def main() -> None:
 
     handover_telemetry = summarize_handover_telemetry(results)
     effective_baseline_mode = "open_loop" if args.disable_handover else args.baseline_handover_mode
+    eval_protocol = (
+        "unity_physx4_pil"
+        if args.unity_pil
+        else ("physics_in_loop" if args.physics_in_loop else "latent_grounded")
+    )
     summary = {
         "benchmark_name": f"{args.model_label} Closed-Loop Latent MPPI Control Benchmark",
-        "evaluation_protocol": "physics_in_loop" if args.physics_in_loop else "latent_grounded",
+        "evaluation_protocol": eval_protocol,
         "baseline_handover_mode": effective_baseline_mode,
         "split": args.split,
         "handover_dist_threshold": float(args.handover_dist_threshold),

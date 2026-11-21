@@ -538,6 +538,64 @@ namespace SPWM.Editor
 
             return logger;
         }
+
+        /// <summary>
+        /// Entry point for synchronous closed-loop Unity PhysX 4 bridge in batchmode:
+        /// Unity -batchmode -projectPath sim -executeMethod SPWM.Editor.GhostVisualizerSceneBuilder.StartClosedLoopBridge -bridgePort 5555
+        /// </summary>
+        public static void StartClosedLoopBridge()
+        {
+            Debug.Log("[SPWM.ClosedLoopBridge] Initializing Unity PhysX 4 closed-loop simulation bridge...");
+            EnsureSimulationRig();
+
+            var robotRig = Object.FindFirstObjectByType<SPWM.Robotics.ArticulatedRobotRig>();
+            var controller = Object.FindFirstObjectByType<SPWM.Robotics.ActionConditionedController>();
+            var spawner = Object.FindFirstObjectByType<SPWM.Robotics.ProceduralObjectSpawner>();
+
+            var bridges = Object.FindObjectsByType<SPWM.Robotics.NeuromorphicEventBridge>(FindObjectsSortMode.None);
+            SPWM.Robotics.NeuromorphicEventBridge globalBridge = null;
+            SPWM.Robotics.NeuromorphicEventBridge wristBridge = null;
+            foreach (var b in bridges)
+            {
+                if (b.SecondaryWristBridge != null)
+                {
+                    globalBridge = b;
+                    wristBridge = b.SecondaryWristBridge;
+                    break;
+                }
+            }
+            if (globalBridge == null || wristBridge == null)
+            {
+                throw new System.InvalidOperationException(
+                    "Could not locate both global and wrist NeuromorphicEventBridge components.");
+            }
+
+            var computeShader = AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/Shaders/EventCameraLogDiff.compute");
+            if (computeShader == null)
+            {
+                throw new System.IO.FileNotFoundException(
+                    "ComputeShader not found at Assets/Shaders/EventCameraLogDiff.compute");
+            }
+
+            int port = 5555;
+            string[] args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (args[i] == "-bridgePort" && i < args.Length - 1 && int.TryParse(args[i + 1], out int parsedPort))
+                {
+                    port = parsedPort;
+                }
+            }
+
+            var closedLoopBridge = robotRig.gameObject.GetComponent<SPWM.Robotics.UnityClosedLoopBridge>();
+            if (closedLoopBridge == null)
+            {
+                closedLoopBridge = robotRig.gameObject.AddComponent<SPWM.Robotics.UnityClosedLoopBridge>();
+            }
+            closedLoopBridge.Configure(robotRig, controller, spawner, globalBridge, wristBridge, computeShader);
+            closedLoopBridge.RunServer(port);
+            EditorApplication.Exit(0);
+        }
     }
 }
 #endif

@@ -35,6 +35,11 @@ namespace SPWM.Robotics
         public int SensorHeight => sensorHeight;
         public float EventThreshold => eventThreshold;
         public int SensorChannels => secondaryWristBridge != null ? 4 : 2;
+        public ComputeShader EventComputeShader
+        {
+            get => eventComputeShader;
+            set => eventComputeShader = value;
+        }
         public NeuromorphicEventBridge SecondaryWristBridge
         {
             get => secondaryWristBridge;

@@ -46,6 +46,7 @@ from spwm.data.datasets import (
     partition_trajectories,
 )
 from spwm.data.event_camera import EventCameraSimulator
+from spwm.data.unity_env import UnityClosedLoopEnv
 from spwm.evaluation.evaluator import RolloutEvaluator
 from spwm.evaluation.mppi import LatentMPPIController
 from spwm.evaluation.robustness import (
@@ -262,7 +263,9 @@ def evaluate_mppi_suite(
     physics_in_loop: bool = False,
     handover_dist_threshold: float = 0.026,
     baseline_handover_mode: str = "residual_gated",
-) -> List[MPPIPerturbationResult]:
+    unity_env: Optional[UnityClosedLoopEnv] = None,
+    use_handover: bool = True,
+) -> Tuple[List[MPPIPerturbationResult], Dict[str, List[Dict[str, Any]]]]:
     """Evaluates closed-loop Latent MPPI robustness across the 5 shifted conditions."""
     mppi_conditions = [
         ("Nominal Baseline", "Nominal visual telemetry, calibrated dynamics and friction", "nominal"),
@@ -274,6 +277,7 @@ def evaluate_mppi_suite(
 
     event_sim = EventCameraSimulator(height=32, width=32, event_threshold=0.08, in_channels=C_EVENT)
     results: List[MPPIPerturbationResult] = []
+    episodes_by_condition: Dict[str, List[Dict[str, Any]]] = {}
 
     for name, desc, mode in mppi_conditions:
         chronicle.log_info(f"Evaluating MPPI Downstream Condition: {name} across {len(episode_ids)} episodes...")
@@ -305,38 +309,44 @@ def evaluate_mppi_suite(
             plane = classify_elevation(target_pos[1])
             planes.append(plane)
 
-            # Prepare events and ground-truth kinematics per condition mode
-            if mode == "nominal":
+            phase_flags = (
+                torch.from_numpy(traj.phase_flags).to(device)
+                if traj.phase_flags is not None
+                else torch.zeros(traj.joint_positions.shape[0], dtype=torch.long, device=device)
+            )
+            eff_mass = 4.80 if mode == "payload_extrap" else mass
+            damping_scale = 0.80 if mode == "friction_loose" else (1.20 if mode == "friction_stiff" else 1.0)
+            payload_override: Optional[float] = 4.80 if mode == "payload_extrap" else None
+            noise_prob = 0.010 if mode == "sensory_noise" else 0.0
+
+            if unity_env is not None:
+                # Real Unity PhysX 4 handles perturbed payload mass and joint friction/damping directly;
+                # live 3D EventCameraLogDiff.compute renders events (with 1.0% noise when mode == 'sensory_noise').
                 events = event_sim.trajectory_to_events(traj).dense_events.unsqueeze(0).to(device)
                 q_gt = torch.from_numpy(traj.joint_positions).to(device)
-                phase_flags = torch.from_numpy(traj.phase_flags).to(device) if traj.phase_flags is not None else torch.zeros(q_gt.shape[0], dtype=torch.long, device=device)
+            elif mode == "nominal":
+                events = event_sim.trajectory_to_events(traj).dense_events.unsqueeze(0).to(device)
+                q_gt = torch.from_numpy(traj.joint_positions).to(device)
             elif mode == "sensory_noise":
                 nom_events = event_sim.trajectory_to_events(traj).dense_events.unsqueeze(0).to(device)
                 rng = torch.Generator(device=device).manual_seed(seed + tid)
                 events = apply_background_activity_noise(nom_events, p_noise=0.010, generator=rng)
                 q_gt = torch.from_numpy(traj.joint_positions).to(device)
-                phase_flags = torch.from_numpy(traj.phase_flags).to(device) if traj.phase_flags is not None else torch.zeros(q_gt.shape[0], dtype=torch.long, device=device)
             elif mode == "payload_extrap":
-                q_pert, p_pert = simulate_perturbed_kinematics(traj, payload_mass=4.80, friction_scale=1.0)
-                # Render events reflecting the physical payload heft dynamics
+                q_pert, _ = simulate_perturbed_kinematics(traj, payload_mass=4.80, friction_scale=1.0)
                 events = render_events_from_kinematics(q_pert).unsqueeze(0).to(device)
                 q_gt = torch.from_numpy(q_pert).to(device)
-                phase_flags = torch.from_numpy(traj.phase_flags).to(device) if traj.phase_flags is not None else torch.zeros(q_gt.shape[0], dtype=torch.long, device=device)
             elif mode == "friction_loose":
-                q_pert, p_pert = simulate_perturbed_kinematics(traj, payload_mass=None, friction_scale=0.80)
+                q_pert, _ = simulate_perturbed_kinematics(traj, payload_mass=None, friction_scale=0.80)
                 events = render_events_from_kinematics(q_pert).unsqueeze(0).to(device)
                 q_gt = torch.from_numpy(q_pert).to(device)
-                phase_flags = torch.from_numpy(traj.phase_flags).to(device) if traj.phase_flags is not None else torch.zeros(q_gt.shape[0], dtype=torch.long, device=device)
             elif mode == "friction_stiff":
-                q_pert, p_pert = simulate_perturbed_kinematics(traj, payload_mass=None, friction_scale=1.20)
+                q_pert, _ = simulate_perturbed_kinematics(traj, payload_mass=None, friction_scale=1.20)
                 events = render_events_from_kinematics(q_pert).unsqueeze(0).to(device)
                 q_gt = torch.from_numpy(q_pert).to(device)
-                phase_flags = torch.from_numpy(traj.phase_flags).to(device) if traj.phase_flags is not None else torch.zeros(q_gt.shape[0], dtype=torch.long, device=device)
             else:
                 raise ValueError(f"Unknown MPPI benchmark mode: {mode}")
 
-            eff_mass = 4.80 if mode == "payload_extrap" else mass
-            damping_scale = 0.80 if mode == "friction_loose" else (1.20 if mode == "friction_stiff" else 1.0)
             p_gt_t = torch.from_numpy(traj.joint_velocities).to(device)
             ep_res = run_episode(
                 model=model,
@@ -351,12 +361,16 @@ def evaluate_mppi_suite(
                 device=device,
                 actions=torch.from_numpy(traj.actions).unsqueeze(0).to(device),
                 p_gt=p_gt_t,
-                use_handover=True,
+                use_handover=use_handover,
                 use_lookahead=True,
                 physics_in_loop=physics_in_loop,
                 physics_damping_scale=damping_scale,
                 handover_dist_threshold=handover_dist_threshold,
                 baseline_handover_mode=baseline_handover_mode,
+                unity_env=unity_env,
+                payload_mass_override=payload_override,
+                event_noise_prob=noise_prob,
+                event_noise_seed=seed,
             )
             ep_results.append(ep_res)
             min_errors.append(ep_res.min_placement_error_cm)
@@ -422,6 +436,7 @@ def evaluate_mppi_suite(
             triggered_episodes=ho_stats["triggered_episodes"],
         )
         results.append(res)
+        episodes_by_condition[name] = [asdict(ep) for ep in ep_results]
         chronicle.log_info(
             f"  -> {name}: Success: {succ_rate:.1f}% ({int(sum(successes))}/{len(episode_ids)}) | "
             f"Accuracy: {mean_min_err:.2f} ± {std_min_err:.2f} cm | "
@@ -430,7 +445,7 @@ def evaluate_mppi_suite(
             f"(mean_w={res.mean_nonzero_handover_w:.3f})"
         )
 
-    return results
+    return results, episodes_by_condition
 
 
 def render_diagnostic_figures(
@@ -635,6 +650,9 @@ def main() -> None:
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--device", type=str, default="cpu")
     parser.add_argument("--physics-in-loop", action="store_true")
+    parser.add_argument("--unity-pil", action="store_true")
+    parser.add_argument("--unity-port", type=int, default=0)
+    parser.add_argument("--disable-handover", action="store_true")
     parser.add_argument("--skip-sensor-suite", action="store_true")
     parser.add_argument(
         "--model-type",
@@ -767,7 +785,8 @@ def main() -> None:
 
     # --- Suite 2: Downstream Latent MPPI Robustness ---
     chronicle.log_info(
-        f"--- Starting Suite 2: Latent MPPI Robustness ({len(mppi_eval_ids)} episodes, PIL={args.physics_in_loop}) ---"
+        f"--- Starting Suite 2: Latent MPPI Robustness ({len(mppi_eval_ids)} episodes, "
+        f"PIL={args.physics_in_loop}, UnityPIL={args.unity_pil}) ---"
     )
     fk = DifferentiableForwardKinematics().to(device)
     controller = LatentMPPIController(
@@ -779,28 +798,49 @@ def main() -> None:
     )
 
     t0_mppi = time.perf_counter()
-    with torch.no_grad():
-        mppi_results = evaluate_mppi_suite(
-            model=model,
-            controller=controller,
-            fk=fk,
-            episode_ids=mppi_eval_ids,
-            dataset_dir=dataset_dir,
-            device=device,
-            seed=cfg.project.seed,
-            physics_in_loop=args.physics_in_loop,
-            handover_dist_threshold=args.handover_dist_threshold,
-            baseline_handover_mode=args.baseline_handover_mode,
+    unity_env: Optional[UnityClosedLoopEnv] = None
+    if args.unity_pil:
+        unity_env = UnityClosedLoopEnv(
+            port=args.unity_port,
+            launch_unity=(args.unity_port == 0),
+            use_compute_shader=True,
         )
+    try:
+        with torch.no_grad():
+            mppi_results, mppi_episodes_by_condition = evaluate_mppi_suite(
+                model=model,
+                controller=controller,
+                fk=fk,
+                episode_ids=mppi_eval_ids,
+                dataset_dir=dataset_dir,
+                device=device,
+                seed=cfg.project.seed,
+                physics_in_loop=args.physics_in_loop,
+                handover_dist_threshold=args.handover_dist_threshold,
+                baseline_handover_mode=args.baseline_handover_mode,
+                unity_env=unity_env,
+                use_handover=not args.disable_handover,
+            )
+    finally:
+        if unity_env is not None:
+            unity_env.close()
     t_mppi = time.perf_counter() - t0_mppi
     chronicle.log_success(f"Suite 2 completed in {t_mppi:.1f}s")
 
     total_time = time.perf_counter() - t_start_total
 
     # Serialize JSON summary
+    eval_protocol = (
+        "unity_physx4_pil"
+        if args.unity_pil
+        else ("physics_in_loop" if args.physics_in_loop else "latent_grounded")
+    )
     summary_data = {
         "benchmark_name": "Zero-Shot Sim-to-Real Domain Gap & Robustness Stress Test",
         "version": GLOBAL_VERSION.formatted,
+        "evaluation_protocol": eval_protocol,
+        "use_handover": bool(not args.disable_handover),
+        "baseline_handover_mode": "open_loop" if args.disable_handover else args.baseline_handover_mode,
         "checkpoint": str(args.checkpoint),
         "split": args.split,
         "handover_dist_threshold": float(args.handover_dist_threshold),
@@ -809,6 +849,7 @@ def main() -> None:
         "mppi_benchmark_time_sec": float(t_mppi),
         "sensor_suite": [asdict(s) for s in sensor_results],
         "mppi_suite": [asdict(m) for m in mppi_results],
+        "mppi_episodes": mppi_episodes_by_condition,
     }
 
     json_path = out_dir / "robustness_metrics.json"

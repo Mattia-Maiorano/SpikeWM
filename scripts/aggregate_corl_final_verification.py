@@ -35,6 +35,35 @@ def _mean_std(vals: List[float]) -> Tuple[float, float]:
     return float(np.mean(vals)), float(np.std(vals, ddof=ddof))
 
 
+def _build_unity_physx4_pil_section() -> Dict[str, Any]:
+    """Assemble verified Unity 6000.5.7f1 PhysX 4 PIL benchmark, validation, parity, mechanism, and tuning evidence."""
+    summary = _load_json("results/unity_pil/unity_pil_summary.json")
+    val_sel = _load_json("results/unity_pil/val_checkpoint_selection.json")
+    budget_parity = _load_json("results/unity_pil/training_budget_parity.json")
+    sig_tests = _load_json("results/unity_pil/paired_significance_tests.json")
+    mech = _load_json("results/diagnostics/alif_vs_ann_mechanism.json")
+    tuning_audit = _load_json("results/ann_ablation/tuning_audit_seed42/audit_summary.json")
+
+    return {
+        "evaluation_protocol": summary["evaluation_protocol"],
+        "test_episode_ids": summary["test_episode_ids"],
+        "num_episodes": summary["num_episodes"],
+        "table2": summary["table2"],
+        "table2_classical_and_bc": summary["table2_classical_and_bc"],
+        "table3": summary["table3"],
+        "table4": summary["table4"],
+        "val_checkpoint_selection": {
+            "validation_episode_ids": val_sel["validation_episode_ids"],
+            "selection_rule": val_sel["selection_rule"],
+            "selected_checkpoints": val_sel["selected_checkpoints"],
+        },
+        "training_budget_parity": budget_parity,
+        "paired_significance_tests": sig_tests,
+        "alif_vs_ann_mechanism": mech,
+        "ann_rate_tuning_audit": tuning_audit,
+    }
+
+
 def _aggregate_pil_3seed(paths: Dict[int, str]) -> Dict[str, Any]:
     per_seed: Dict[str, Any] = {}
     keys = [
@@ -736,6 +765,7 @@ def main() -> None:
         "forensic_summary_3seed": forensic_aggregates,
         "seed_variance_audit": seed_audit,
     }
+    ssot_data["unity_physx4_pil"] = _build_unity_physx4_pil_section()
     ssot_path.write_text(json.dumps(ssot_data, indent=2) + "\n", encoding="utf-8")
 
     # Persist into results/multiseed/multiseed_metrics.json

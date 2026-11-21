@@ -95,6 +95,13 @@ PRUNED_ARRAY_KEYS: set[str] = {
     "step_error_profile_around_tc",
     "episodes",
     "evaluations_history",
+    "phase0_val_loss_curve",
+    "phase1_to_4_val_loss_curve",
+    "val_loss_curve",
+    "ContinuousRateMemory_forward_source",
+    "ContinuousRateDynamics_step_source",
+    "test_episode_ids",
+    "validation_episode_ids",
 }
 
 
@@ -116,6 +123,7 @@ def _prune_data(rel_path: str, data: Any) -> Any:
         open_c = data["open_curve_mean"]
         hand_c = data["handover_curve_mean"]
         cfv = data["corl_final_verification"]
+        upil = data["unity_physx4_pil"]
         pruned_ssot: dict[str, Any] = {
             "n_test": data["n_test"],
             "horizon": data["horizon"],
@@ -130,6 +138,7 @@ def _prune_data(rel_path: str, data: Any) -> Any:
                 }
                 for h in (1, 5, 10, 25, 50, 80, 100)
             },
+            "unity_physx4_pil": _prune_data("unity_physx4_pil_sub", upil),
             "val25_checkpoint_selection": cfv["val25_checkpoint_selection"],
             "val_handover_threshold_sweep": cfv["val_handover_threshold_sweep"],
             "energy_summary": cfv["energy_summary"],
@@ -312,21 +321,16 @@ def _render_file_block(rel_path: str, desc: str) -> tuple[str, int, int]:
 
 def build_paper_context() -> None:
     parts: list[str] = [
-        "# PAPER_CONTEXT — SPWM-v0.12.4 Complete Architecture, Training, Config & SSOT Benchmark Context\n",
+        "# PAPER_CONTEXT — SPWM-v0.13.0 Complete Architecture, Unity PhysX 4 PIL & SSOT Benchmark Context\n",
         "> Compact, zero-truncation compilation of all verified architecture/training/world documentation, configuration YAMLs, and 3-seed SSOT benchmark JSONs/LaTeX tables.\n",
         "> Ordered with **Section 1 (Architecture, Training, World Physics & Config YAMLs)** first and **Section 2 (Deduplicated 3-Seed SSOT Benchmarks & LaTeX Tables)** second so the entire document fits comfortably inside a single context window.\n\n",
         "## 0. Authoritative Guardrails for Paper Writing (Read First)\n\n",
-        "1. **Lead Strictly with 3-Seed `mean ± std` (`Seeds 42, 101, 2024`):**\n",
-        "   - **Headline Closed-Loop PIL Grasp Success (`50` unseen test episodes `[3600, 3649]`, $t \\ge t_c$):** SPWM ($N=25$ validation-selected checkpoints from `[3200, 3224]`): **`60.7 ± 2.3%`** (`58.0% / 62.0% / 62.0%`), min error **`0.88 ± 0.11 cm`**, terminal error **`2.01 ± 0.12 cm`**, 2-thread CPU latency **`26.6 ms/step`**. (Original $N=6$ Tier-2 selection is **`58.0 ± 27.1%`**, reported only to contrast small-sample validation variance).\n",
-        "   - **3-Seed ALIF Energy & Sparsity SSOT (`N=400` test split `[3600, 3999]`):** Firing rate **`12.15 ± 0.19%`** (`12.27% / 12.26% / 11.93%`), **`8,150 ± 129 SOPs/step`**, Loihi-2 standby core energy **`12.22 ± 0.19 nJ/step`** (**`0.244 ± 0.004 mW`** @ `20 Hz`, **`4.94 ± 0.08×`** vs. Orin GPU core `60.36 nJ/step`), full E2E closed-loop step energy **`1.0979 mJ/step`** (`21.96 mW`, matching `ANN-Rate`). Do **not** use single-seed Seed-42 energy (`12.34 nJ`, `4.89×`) or single-batch training-loop Tier-2 validation numbers (`100%` on $N=6$, `16.89%` spike rate) as headline test metrics.\n",
-        "2. **CPU Wall-Clock Latency vs. GPU Rollout MACs (Do Not Conflate):**\n",
-        "   - All PIL latencies in Table 2 (`26.6 ms/step` for SPWM vs. `57.7 ms/step` for Equalized Deep GRU and `46.5 ms/step` for Continuous RSSM) are **2-thread CPU wall-clock measurements**, whereas Table 5 models **Jetson Orin GPU** energy (`1.219 GMACs` vs. `1.942 GMACs` and `2.358 GMACs` across $7,680$ batched MPPI rollouts/step). Frame SPWM's advantage over Deep GRU strictly as a **`2.17×` 2-thread CPU wall-clock planning speedup** and a **`1.59×` reduction in batched MPPI rollout MACs / E2E energy**.\n",
-        "3. **Strict Best-Per-Metric Table Bolding:**\n",
-        "   - In Table 2 and Table 4, Equalized Deep GRU (Residual-Gated) achieves the highest in-distribution nominal (`76.7 ± 5.0%`) and `1.0%` sensory-noise (`74.7 ± 3.1%`) grasp success and lowest terminal error (`1.90 cm` / `1.85 cm`), while SPWM achieves the lowest minimum placement error (`0.88 cm` / `0.92 cm`) and **dominates all three zero-shot physical OOD shifts** (`44.7 ± 13.3%` vs. `23.3 ± 12.9%` at `4.80 kg` payload; `52.7 ± 13.3%` vs. `26.7 ± 23.9%` at `0.80×` friction; `48.0 ± 19.3%` vs. `30.0 ± 15.1%` at `1.20×` friction — where Deep GRU collapses by `-60.9%` to `-69.6%` relative). Bold only the true best value in every column/row.\n",
-        "4. **Keep Manuscript Prose Clean of Internal File/Env Artifacts:**\n",
-        "   - In manuscript prose and LaTeX captions, refer to curriculum checkpoints by their algorithmic names (**Tier-2 Val-Best (EMA)**, **Latch Phase 1 (Warmup)**, **Latch Phase 2 (Sensory Fade-Out)**, **Latch Phase 3 (AR(1) Noise Ramp)**, **Latch Phase 4 (DAgger Fine-Tuning)**) and refer to CPU timing as **2-thread CPU wall-clock latency** rather than raw `.pt` filenames or shell environment variables.\n\n",
-        "---\n\n",
-        "## 1. Architecture, Training Curriculum, World Physics & Configuration YAMLs\n\n",
+        "1. **Lead Strictly with Synchronous Unity `6000.5.7f1` PhysX 4 PIL (`--unity-pil`, Seeds `42, 101, 2024`, Identical `N=25` Validation Selection `[3200, 3224]`):**\n",
+        "   - **Headline Closed-Loop Unity-PIL Benchmark (`50` unseen test episodes `[3600, 3649]`, $t \\ge t_c$, 3D `EventCameraLogDiff.compute`):** SPWM Stage 4b (`38.0 ± 12.0%`, `57/150`, `0.89 ± 0.09 cm` min error, `1.99 ± 0.35 cm` terminal error, `22.3 ms/step`, `17.3%` episodes / `2.8%` $\\phi_t=1$ steps with live `w_t > 0` handover) vs. SPWM Stage 4a ($w_t \\equiv 0$, `34.7 ± 15.1%`, `2.25 cm` terminal err, Wilcoxon `p=0.000355`), Continuous RSSM (`12.0 ± 5.3%` residual-gated, Exact McNemar `p=2.71e-7`), ANN-Rate (`42.7 ± 14.2%`, McNemar `p=0.457`, Wilcoxon min err `p=0.0183` / term err `p=0.0101`), Equalized Deep GRU (`57.3 ± 9.5%`, `38.7 ms/step`, `1.11 cm` min err vs. SPWM `0.89 cm` Wilcoxon `p=0.00105`).\n",
+        "   - **Zero-Shot Unity-PIL Robustness (`N=150` Pooled Paired Tests):** SPWM Stage 4b achieves statistically significantly lower minimum placement error than both Deep GRU (`p <= 0.00148`, `1.70e-15` at `1.0%` noise) and ANN-Rate (`p <= 0.0464`) across all 5 conditions, outperforms ANN-Rate on `4.80 kg` payload extrapolation (`24.0%` vs. `20.7%`), and beats Stage 4a ($w_t=0$) across all 5 conditions via live 3D visual loop closure.\n",
+        "   - **3-Seed ALIF Energy & Sparsity SSOT (`N=400` test split `[3600, 3999]`):** Firing rate **`12.15 ± 0.19%`** (`12.27% / 12.26% / 11.93%`), **`8,150 ± 129 SOPs/step`**, Loihi-2 standby core energy **`12.22 ± 0.19 nJ/step`** (**`0.244 ± 0.004 mW`** @ `20 Hz`, **`4.94 ± 0.08×`** vs. Orin GPU core `60.36 nJ/step`), full E2E closed-loop step energy **`1.0979 mJ/step`** (`21.96 mW`, matching `ANN-Rate`). Do **not** use single-seed Seed-42 energy (`12.34 nJ`, `4.89×`) or legacy Python ODE metrics as headline results.\n",
+        "2. **Strict Best-Per-Metric Table Bolding & Algorithmic Naming:**\n",
+        "   - Refer to curriculum checkpoints cleanly by their algorithmic names (**Tier-2 Val-Best (EMA)**, **Latch Phase 1–4**). Bold only the true best mean value in each column.\n\n",
     ]
 
     total_raw_bytes = 0

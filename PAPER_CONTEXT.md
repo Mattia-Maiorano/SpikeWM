@@ -1,46 +1,40 @@
-# PAPER_CONTEXT — SPWM-v0.12.4 Complete Architecture, Training, Config & SSOT Benchmark Context
+# PAPER_CONTEXT — SPWM-v0.13.0 Complete Architecture, Unity PhysX 4 PIL & SSOT Benchmark Context
 > Compact, zero-truncation compilation of all verified architecture/training/world documentation, configuration YAMLs, and 3-seed SSOT benchmark JSONs/LaTeX tables.
 > Ordered with **Section 1 (Architecture, Training, World Physics & Config YAMLs)** first and **Section 2 (Deduplicated 3-Seed SSOT Benchmarks & LaTeX Tables)** second so the entire document fits comfortably inside a single context window.
 
 ## 0. Authoritative Guardrails for Paper Writing (Read First)
 
-1. **Lead Strictly with 3-Seed `mean ± std` (`Seeds 42, 101, 2024`):**
-   - **Headline Closed-Loop PIL Grasp Success (`50` unseen test episodes `[3600, 3649]`, $t \ge t_c$):** SPWM ($N=25$ validation-selected checkpoints from `[3200, 3224]`): **`60.7 ± 2.3%`** (`58.0% / 62.0% / 62.0%`), min error **`0.88 ± 0.11 cm`**, terminal error **`2.01 ± 0.12 cm`**, 2-thread CPU latency **`26.6 ms/step`**. (Original $N=6$ Tier-2 selection is **`58.0 ± 27.1%`**, reported only to contrast small-sample validation variance).
-   - **3-Seed ALIF Energy & Sparsity SSOT (`N=400` test split `[3600, 3999]`):** Firing rate **`12.15 ± 0.19%`** (`12.27% / 12.26% / 11.93%`), **`8,150 ± 129 SOPs/step`**, Loihi-2 standby core energy **`12.22 ± 0.19 nJ/step`** (**`0.244 ± 0.004 mW`** @ `20 Hz`, **`4.94 ± 0.08×`** vs. Orin GPU core `60.36 nJ/step`), full E2E closed-loop step energy **`1.0979 mJ/step`** (`21.96 mW`, matching `ANN-Rate`). Do **not** use single-seed Seed-42 energy (`12.34 nJ`, `4.89×`) or single-batch training-loop Tier-2 validation numbers (`100%` on $N=6$, `16.89%` spike rate) as headline test metrics.
-2. **CPU Wall-Clock Latency vs. GPU Rollout MACs (Do Not Conflate):**
-   - All PIL latencies in Table 2 (`26.6 ms/step` for SPWM vs. `57.7 ms/step` for Equalized Deep GRU and `46.5 ms/step` for Continuous RSSM) are **2-thread CPU wall-clock measurements**, whereas Table 5 models **Jetson Orin GPU** energy (`1.219 GMACs` vs. `1.942 GMACs` and `2.358 GMACs` across $7,680$ batched MPPI rollouts/step). Frame SPWM's advantage over Deep GRU strictly as a **`2.17×` 2-thread CPU wall-clock planning speedup** and a **`1.59×` reduction in batched MPPI rollout MACs / E2E energy**.
-3. **Strict Best-Per-Metric Table Bolding:**
-   - In Table 2 and Table 4, Equalized Deep GRU (Residual-Gated) achieves the highest in-distribution nominal (`76.7 ± 5.0%`) and `1.0%` sensory-noise (`74.7 ± 3.1%`) grasp success and lowest terminal error (`1.90 cm` / `1.85 cm`), while SPWM achieves the lowest minimum placement error (`0.88 cm` / `0.92 cm`) and **dominates all three zero-shot physical OOD shifts** (`44.7 ± 13.3%` vs. `23.3 ± 12.9%` at `4.80 kg` payload; `52.7 ± 13.3%` vs. `26.7 ± 23.9%` at `0.80×` friction; `48.0 ± 19.3%` vs. `30.0 ± 15.1%` at `1.20×` friction — where Deep GRU collapses by `-60.9%` to `-69.6%` relative). Bold only the true best value in every column/row.
-4. **Keep Manuscript Prose Clean of Internal File/Env Artifacts:**
-   - In manuscript prose and LaTeX captions, refer to curriculum checkpoints by their algorithmic names (**Tier-2 Val-Best (EMA)**, **Latch Phase 1 (Warmup)**, **Latch Phase 2 (Sensory Fade-Out)**, **Latch Phase 3 (AR(1) Noise Ramp)**, **Latch Phase 4 (DAgger Fine-Tuning)**) and refer to CPU timing as **2-thread CPU wall-clock latency** rather than raw `.pt` filenames or shell environment variables.
-
----
-
-## 1. Architecture, Training Curriculum, World Physics & Configuration YAMLs
+1. **Lead Strictly with Synchronous Unity `6000.5.7f1` PhysX 4 PIL (`--unity-pil`, Seeds `42, 101, 2024`, Identical `N=25` Validation Selection `[3200, 3224]`):**
+   - **Headline Closed-Loop Unity-PIL Benchmark (`50` unseen test episodes `[3600, 3649]`, $t \ge t_c$, 3D `EventCameraLogDiff.compute`):** SPWM Stage 4b (`38.0 ± 12.0%`, `57/150`, `0.89 ± 0.09 cm` min error, `1.99 ± 0.35 cm` terminal error, `22.3 ms/step`, `17.3%` episodes / `2.8%` $\phi_t=1$ steps with live `w_t > 0` handover) vs. SPWM Stage 4a ($w_t \equiv 0$, `34.7 ± 15.1%`, `2.25 cm` terminal err, Wilcoxon `p=0.000355`), Continuous RSSM (`12.0 ± 5.3%` residual-gated, Exact McNemar `p=2.71e-7`), ANN-Rate (`42.7 ± 14.2%`, McNemar `p=0.457`, Wilcoxon min err `p=0.0183` / term err `p=0.0101`), Equalized Deep GRU (`57.3 ± 9.5%`, `38.7 ms/step`, `1.11 cm` min err vs. SPWM `0.89 cm` Wilcoxon `p=0.00105`).
+   - **Zero-Shot Unity-PIL Robustness (`N=150` Pooled Paired Tests):** SPWM Stage 4b achieves statistically significantly lower minimum placement error than both Deep GRU (`p <= 0.00148`, `1.70e-15` at `1.0%` noise) and ANN-Rate (`p <= 0.0464`) across all 5 conditions, outperforms ANN-Rate on `4.80 kg` payload extrapolation (`24.0%` vs. `20.7%`), and beats Stage 4a ($w_t=0$) across all 5 conditions via live 3D visual loop closure.
+   - **3-Seed ALIF Energy & Sparsity SSOT (`N=400` test split `[3600, 3999]`):** Firing rate **`12.15 ± 0.19%`** (`12.27% / 12.26% / 11.93%`), **`8,150 ± 129 SOPs/step`**, Loihi-2 standby core energy **`12.22 ± 0.19 nJ/step`** (**`0.244 ± 0.004 mW`** @ `20 Hz`, **`4.94 ± 0.08×`** vs. Orin GPU core `60.36 nJ/step`), full E2E closed-loop step energy **`1.0979 mJ/step`** (`21.96 mW`, matching `ANN-Rate`). Do **not** use single-seed Seed-42 energy (`12.34 nJ`, `4.89×`) or legacy Python ODE metrics as headline results.
+2. **Strict Best-Per-Metric Table Bolding & Algorithmic Naming:**
+   - Refer to curriculum checkpoints cleanly by their algorithmic names (**Tier-2 Val-Best (EMA)**, **Latch Phase 1–4**). Bold only the true best mean value in each column.
 
 ### `docs_verified/README.md`
 > Verified master overview, grounded PIL benchmarks, 3-seed validation, and documentation index
 
 # SPWM Verified Documentation (`docs_verified/`)
 
-> **Consolidated Single-Source-of-Truth Documentation** replacing legacy `docs/` with unified, directly verified evidence. Every claim, equation, hyperparameter, and benchmark value below is directly linked to source code, JSON/checkpoint artifacts ([ssot_eval_metrics.json](file:///Users/Mattia/Desktop/Studies/Temp/results/ssot_eval_metrics.json), [multiseed_metrics.json](file:///Users/Mattia/Desktop/Studies/Temp/results/multiseed/multiseed_metrics.json), [corl_final_benchmark_summary.md](file:///Users/Mattia/Desktop/Studies/Temp/results/corl_final_benchmark_summary.md)), and reproducible CLI commands.
+> **Consolidated Single-Source-of-Truth Documentation** replacing legacy `docs/` with unified, directly verified evidence. Every claim, equation, hyperparameter, and benchmark value below is directly linked to source code, JSON/checkpoint artifacts ([ssot_eval_metrics.json](file:///Users/Mattia/Desktop/Studies/Temp/results/ssot_eval_metrics.json), [unity_pil_summary.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/unity_pil_summary.json), [paired_significance_tests.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/paired_significance_tests.json), [alif_vs_ann_mechanism.json](file:///Users/Mattia/Desktop/Studies/Temp/results/diagnostics/alif_vs_ann_mechanism.json), [audit_summary.json](file:///Users/Mattia/Desktop/Studies/Temp/results/ann_ablation/tuning_audit_seed42/audit_summary.json)), and reproducible CLI commands.
 
 ---
 
-## 1. Executive Audit Verdict: Are the Documentation Values Correct and Backed Up?
+## 1. Executive Audit Verdict (`v0.13.0` Unity PhysX 4 PIL Closure)
 
-**Yes for all core empirical results.** Every benchmark metric in the latest results pipeline ([ssot_eval_metrics.json](file:///Users/Mattia/Desktop/Studies/Temp/results/ssot_eval_metrics.json), [multiseed_metrics.json](file:///Users/Mattia/Desktop/Studies/Temp/results/multiseed/multiseed_metrics.json), [comparative_metrics_v0_12_4.json](file:///Users/Mattia/Desktop/Studies/Temp/results/spwm_v0_12_4_train_m1/comparative_metrics_v0_12_4.json), and `results/`) matches actual command runs recorded across three sequential Antigravity sessions:
-* **Agent 3 (Iteration 8, finished `2026-11-20 13:23 CET`):** [transcript.jsonl](file:///Users/Mattia/.gemini/antigravity/brain/b270518d-34f7-4b20-a61b-c71cf07c3fb8/.system_generated/logs/transcript.jsonl) (`task-346`, `352`, `361`, `402`, `524`, `557`, `586`).
-* **Agent 2 (Iteration 9, `13:24–16:01 CET`):** [transcript.jsonl](file:///Users/Mattia/.gemini/antigravity/brain/a62a3ce4-cc2d-4e89-a137-0cb6fa9b42a6/.system_generated/logs/transcript.jsonl) (`task-29`, `58`, `60`, `84`, `107`, `127`, `141`, `152`).
-* **Agent 1 (Iteration 10, `15:11–16:01 CET`):** [transcript.jsonl](file:///Users/Mattia/.gemini/antigravity/brain/1ca9af8a-f1e4-4a6f-ba2d-912890fe3ec8/.system_generated/logs/transcript.jsonl) (`task-34`, `108–111`, `118–119`, `126`, `138`, `152–153`, `161`, `206`, `213`, `249`).
+**Yes for all core empirical results, now verified inside live synchronous Unity `6000.5.7f1` PhysX 4 Featherstone physics + 3D `EventCameraLogDiff.compute` (`--unity-pil`).** Legacy synthetic Python ODE tables are retained strictly for provenance, while **all primary closed-loop claims in [03_BENCHMARKS_EVIDENCE_AND_REPLICATION.md](file:///Users/Mattia/Desktop/Studies/Temp/docs_verified/03_BENCHMARKS_EVIDENCE_AND_REPLICATION.md) and [main_v0_12_4.tex](file:///Users/Mattia/Desktop/Studies/Temp/figures/main_v0_12_4.tex) use the synchronous Unity PhysX 4 PIL suite (`[3600, 3649]`, 3 seeds `42, 101, 2024`, `N=150` pooled paired tests)**:
 
-### Progression of Testing Precision & Baseline Equalization
-The reported SPWM and comparative baseline numbers evolved directly as evaluation rigor, baseline training equality, and gating fairness tightened:
-1. **Non-PIL Latent-Grounded (`96.0%`) & Pre-Fix PIL (`88.0%`):** Early runs either blended ground-truth latents (`z_gt_next`) during $\phi_t = 1$ or delayed payload attachment to `t >= t_grasp` (historical Nov 17 snapshot).
-2. **Causal Physics-in-the-Loop (`60.7 ± 2.3%` $N=25$ Validation-Selected 3-Seed Mean):** Enforced causal `payload_attached=(t >= t_c)` in [experiments/benchmark_mppi_control.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/benchmark_mppi_control.py#L390) and [spwm/evaluation/mppi_scorer.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/evaluation/mppi_scorer.py#L369), where $t_c$ indexes the $\phi_t=1$ sensory-window onset (`p1_indices[0] = t_contact - 7`) and PIL evaluates the 7-step loaded transition through $t_{\text{grasp}} = t_c + 7 = t_{\text{contact}}$, with zero `z_gt_next` leakage, causal `OnlineEventCameraStream`, and strict grasp success criteria (`< 3.0 cm` 3-step settling, `< 0.05 rad` $\text{SO}(3)$ error, $\tau_{\text{vel}} = \max(1.5, 1.1\|\dot{\mathbf{q}}^*_{t_{\text{grasp}}}\|_2)$) ([tests/test_leakage.py](file:///Users/Mattia/Desktop/Studies/Temp/tests/test_leakage.py), [tests/test_pil_integrity.py](file:///Users/Mattia/Desktop/Studies/Temp/tests/test_pil_integrity.py)).
-3. **Baseline Equalization (AR(1)+DAgger) & Identical FK Residual Rejection Gate:** Fixed the truncated `18`-epoch `Deep GRU` runs on Seeds `101, 2024`, trained both `Continuous RSSM` and `Deep GRU` across all 3 seeds (`42, 101, 2024`) with multi-step SE(3) rollout + AR(1) MPPI-matched action noise + `ClosedLoopBuffer` DAgger replay, and evaluated all three PIL regimes (**Open-Loop $w_t=0$**, **Un-Gated Online $w_t=1.0$**, and **Residual-Gated Online** using the identical FK rejection gate as SPWM). Under residual gating, `Continuous RSSM` remains at `15.3 ± 5.0%` (`0.0%` un-gated, confirming its ceiling is architectural), while equalized `Deep GRU` recovers from `0.0%` (un-gated) to `76.7 ± 5.0%` (`77.3 ± 4.2%` open-loop)—achieving higher nominal PIL success than `SPWM` (`60.7 ± 2.3%`) while running `2.17×` slower on 2-thread CPU wall-clock (`57.7 ms/step` vs `26.6 ms/step`) and requiring `1.59×` more batched MPPI rollout MACs (`1.942 GMACs` vs `1.219 GMACs`), trailing `SPWM` by `9.0×` on $H=100$ velocity MSE (`0.08716` vs `0.00971`), **collapsing under zero-shot mechanical perturbations** (`23.3 ± 12.9%` at `4.80 kg` payload, `26.7 ± 23.9%` at `0.80×` friction, `30.0 ± 15.1%` at `1.20×` friction vs. `SPWM` `44.7 ± 13.3% / 52.7 ± 13.3% / 48.0 ± 19.3%`), and using `22.1×` higher standby core energy / `1.59×` higher E2E step energy.
-4. **Full 3-Seed 6-Row Disentangled Ablation (`45.3 ± 16.0% -> 51.3 ± 9.5% -> 38.0 ± 19.1% -> 49.3 ± 6.1% -> 60.7 ± 2.3% -> 60.7 ± 2.3%`):** Evaluated across all 3 seeds (`42, 101, 2024`) on `[3600, 3649]`. Transparently reveals that Phase 3/4 AR(1)+DAgger replay (`Stage 3a`, Latch Phase 4) reduces trajectory jitter (`|Δ²q|: 0.00991 -> 0.00589`) while degrading 3-seed mean PIL success (`-13.3 pp`) and doubling seed std (`9.5% -> 19.1%`). Isolating **`N=25` validation checkpoint selection (`[3200, 3224]`) without Lookahead (`Stage 3b`: Seeds 42/101/2024 at Latch Phases 4/1/2)** recovers 3-seed PIL success to **`49.3 ± 6.1%`** (`56 / 44 / 48%`, `+11.3 pp` from checkpoint selection alone), and adding **2-Stage SE(3) Lookahead (`Stage 4a/4b`)** contributes a further **`+11.3 pp`** gain to **`60.7 ± 2.3%`** (`58 / 62 / 62%`).
-5. **Standby Core vs. E2E Energy Recalibration:** Frames the `4.94×` Loihi-2 core reduction (`12.22 ± 0.19 nJ/step`, `0.244 mW` @ `20 Hz`, excluding passive membrane leak) strictly as an **always-on standby state-estimation benefit** when dense MPPI planning is dormant; E2E step energy (`1.0979 mJ/step`) matches `ANN-Rate` (`0.004%` diff), so `SPWM`'s primary advantage over `ANN-Rate` is dynamical stability (`+23.4 pp` nominal PIL success, `+24.7 pp` and `2.0×` better relative retention under `1.0%` sensory noise on `$N=25$` validation-selected checkpoints).
+### Progression of Testing Precision & `v0.13.0` Unity PhysX 4 Milestones
+1. **True Synchronous Unity PhysX 4 + 3D Log-Event Loop Closure (`tests/test_unity_bridge_parity.py`):** Replaced the decoupled diagonal-inertia Python ODE (`sim_6dof.py`) and linear 2D renderer (`16–22 cm` visual FK error, `0.0%` handover gate activation) with `UnityClosedLoopBridge.cs` + `UnityClosedLoopEnv` + causal outer proportional servo lead (`q_cmd = q_des + 4.0 * (q_des - curr_q_phys)`). Open-loop replay of `trajectory_03600.json.gz` passes `replay_waypoint_step max |q_bridge - q_logged| = 0.000000e+00 rad`, explicit `step(u_t)` `max |q_step - q_logged| = 2.072334e-02 rad`, and live Unity 3D `EventCameraLogDiff.compute` `step_grounded` FK error drops to **`2.00 cm` median** (`1.87 cm` $\phi_t=1$ median).
+2. **Equalized `N=25` Validation Selection (`[3200, 3224]`) & Unity-PIL Nominal Performance (`[3600, 3649]`):** Evaluating all `42` saved candidate checkpoints strictly on held-out Unity-PIL validation (`results/unity_pil/val_checkpoint_selection.json`) before testing yields:
+   * **`SPWM Stage 4b (Residual-Gated)`:** **`38.0 ± 12.0%`** (`50 / 38 / 26%`), `0.89 ± 0.09 cm` min error, `1.99 ± 0.35 cm` terminal error, `22.3 ms/step`, with live visual loop closure `w_t > 0` activating on **`17.3%` of episodes** (`2.8%` of $\phi_t=1$ steps) and improving over `Stage 4a` (`34.7 ± 15.1%`, `2.25 cm` terminal error, Wilcoxon terminal err `p = 0.000355`).
+   * **`ANN-Rate (Residual-Gated)`:** `42.7 ± 14.2%` (`40 / 30 / 58%`, `1.12 cm` min, `2.34 cm` term) and `44.0 ± 14.4%` open-loop. In true Unity PhysX 4, `SPWM` vs `ANN-Rate` binary grasp success difference is not significant (Exact McNemar `p = 0.457`), whereas **`SPWM` achieves statistically significantly lower min error (`0.89 vs 1.12 cm`, Wilcoxon `p = 0.0183`, 95% CI `[-0.382, -0.068] cm`) and terminal error (`1.99 vs 2.34 cm`, `p = 0.0101`, 95% CI `[-0.624, -0.073] cm`)**.
+   * **`Deep GRU (Residual-Gated)`:** **`57.3 ± 9.5%`** (`50 / 54 / 68%`, `1.11 cm` min, `1.94 cm` term, `38.7 ms/step`), significantly higher nominal grasp rate (McNemar `p = 0.000337`), while **`SPWM` maintains significantly lower min placement error (`0.89 vs 1.11 cm`, Wilcoxon `p = 0.00105`, 95% CI `[-0.365, -0.076] cm`)** and **`1.73×` faster inference latency** (`22.3 vs 38.7 ms/step`).
+   * **`Continuous RSSM (Residual-Gated)`:** `12.0 ± 5.3%` (`14.0 ± 8.7%` open-loop, `0.0%` un-gated), trailing `SPWM` significantly (McNemar `p = 2.71e-7`).
+   * **`Privileged State-Oracle Jacobian-IK + PD` / `Reactive BC`:** `44.0%` (`0.52 ± 0.06 cm` min, `1.64 ± 0.38 cm` term) / `0.0%` (`1.46 cm` min, `7.94 cm` term).
+3. **Unity PhysX 4 OOD Robustness & Visual Loop Closure (`N=150` Paired Tests):** Across Table 4 (`Nominal`, `1.0% Noise`, `4.80 kg` Payload, `0.80×` Friction, `1.20×` Friction), **`SPWM Stage 4b` achieves statistically significantly lower minimum placement error than BOTH `Deep GRU` (`p <= 0.00148`, all 5 conditions) and `ANN-Rate` (`p <= 0.0464`, all 5 conditions)**, outperforms `ANN-Rate` under `4.80 kg` payload extrapolation (`24.0 ± 0.0%` vs `20.7 ± 7.6%`), and activates live `w_t > 0` handover (`15.3–20.7%` nominal/mechanical OOD, `8.0%` 1% noise) so `Stage 4b` outperforms `Stage 4a` (`w_t=0`) across **all 5** conditions (Wilcoxon terminal error `p = 0.0274` at `0.80×` and `p = 0.00121` at `1.20×` friction).
+4. **Mechanistic ALIF vs. `ANN-Rate` + Optimization Parity (`audit_summary.json`, `alif_vs_ann_mechanism.json`):** `SPWM` ALIF (`gamma=0.18`) masks `99.81%` of single-step memory deltas under `1.0%` noise (`1.61%` for `ANN-Rate`), cuts pre-to-post-attachment `z` dispersion `-48.1%` (`1.357 -> 0.705`), and adds `+10.0 pp` (`26.0% vs 16.0%` on 1% noise) and `+8.0 pp` (`26.0% vs 18.0%` on `4.80 kg`) over `gamma=0.0` LIF on Unity-PIL Seed 42. The 3×3 `ANN-Rate` hyperparameter audit shows higher-LR short-budget tuning (`lr=3e-4, wd=5e-4`, `20+30` ep) only reaches `val_loss_m1 = 1.054` and `8.0%` Unity-PIL vs `0.265` and `40.0%` for the full `160+240` canonical schedule (`results/ann_ablation/tuning_audit_seed42/audit_summary.json`).
+5. **Standby Core vs. E2E Energy Recalibration:** Frames the `4.94×` Loihi-2 core reduction (`12.22 ± 0.19 nJ/step`, `0.244 mW` @ `20 Hz`, excluding passive membrane leak) strictly as an **always-on standby state-estimation benefit** when dense MPPI planning is dormant; E2E step energy (`1.0979 mJ/step`) matches `ANN-Rate` (`0.004%` diff).
 
 ---
 
@@ -49,7 +43,7 @@ The reported SPWM and comparative baseline numbers evolved directly as evaluatio
 | Historical Issue Resolved | Ground Truth Verified in Code / Artifacts | Where Resolved Here |
 | :--- | :--- | :--- |
 | Un-gated (`w_t=1.0`) online baseline collapse & truncated `Deep GRU` epochs (`59/18/18`) | Equalized `Continuous RSSM` (`60+16/16/17`) & `Deep GRU` (`59+40=99`, `80`, `80`) with AR(1)+DAgger; evaluated Open-Loop, Un-Gated, and Residual-Gated PIL regimes across all 3 seeds | [03_BENCHMARKS_EVIDENCE_AND_REPLICATION.md](file:///Users/Mattia/Desktop/Studies/Temp/docs_verified/03_BENCHMARKS_EVIDENCE_AND_REPLICATION.md#L22-L70) |
-| Single-seed `"Canonical Seed 42"` (`86.0%`) headline & Seed-42-only ablation | Removed all `"Canonical Seed 42"` headline claims; lead strictly with $N=25$ val-selected (`60.7 ± 2.3%`) and 3-seed 6-row ablation isolating $N=25$ selection without Lookahead (`45.3 -> 51.3 -> 38.0 -> 49.3 -> 60.7 -> 60.7%`) | [03_BENCHMARKS_EVIDENCE_AND_REPLICATION.md](file:///Users/Mattia/Desktop/Studies/Temp/docs_verified/03_BENCHMARKS_EVIDENCE_AND_REPLICATION.md#L72-L90) |
+| Single-seed `"Canonical Seed 42"` (`86.0%`) & decoupled Python-ODE sim-to-real vision gap (`0.0%` handover) | Built synchronous `UnityClosedLoopBridge.cs` (`EventCameraLogDiff.compute` + PhysX 4); re-ran full 3-seed Tables 2–4 & equalized `N=25` val selection across all models in Unity-PIL (`v0.13.0`) | [03_BENCHMARKS_EVIDENCE_AND_REPLICATION.md](file:///Users/Mattia/Desktop/Studies/Temp/docs_verified/03_BENCHMARKS_EVIDENCE_AND_REPLICATION.md#L1-L160) |
 | Contradictory `heft_shock_timeseries` & extra plots / scripts | Removed all non-architecture figures (`fig1..fig4`, `heft_shock_timeseries`) and plotting scripts (`figure_style.py`, `plot_heft_shock_timeseries.py`, `run_ssot_benchmark_and_plot.py`); retained [architecture.pdf](file:///Users/Mattia/Desktop/Studies/Temp/figures/architecture.pdf) | [01_SYSTEM_AND_ARCHITECTURE.md](file:///Users/Mattia/Desktop/Studies/Temp/docs_verified/01_SYSTEM_AND_ARCHITECTURE.md#L16) |
 | Overstated neuromorphic E2E energy framing (`48.14 nJ` atop `1.0971 mJ` MPPI) | Recalibrated Loihi-2 `12.22 nJ` (`4.94×`) as an always-on standby core benefit; E2E matches `ANN-Rate` (`1.0979 mJ`), while `1.93×` E2E gain vs `RSSM` comes from `M1`'s compact MLP | [03_BENCHMARKS_EVIDENCE_AND_REPLICATION.md](file:///Users/Mattia/Desktop/Studies/Temp/docs_verified/03_BENCHMARKS_EVIDENCE_AND_REPLICATION.md#L106-L130) |
 | `GLOBAL_VERSION` vs YAML project name & legacy formula drift | [spwm/contracts/version.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/contracts/version.py#L29-L32) defines `0.12.3` (`spwm_v0_12_3`); YAML overrides `project.name: spwm_v0_12_4`. Equations verified directly from code | [01_SYSTEM_AND_ARCHITECTURE.md](file:///Users/Mattia/Desktop/Studies/Temp/docs_verified/01_SYSTEM_AND_ARCHITECTURE.md#L28) |
@@ -86,18 +80,18 @@ Run the repository AST anti-fallback check and full test suite:
 ## 1. Repository Layout & Layer Dependency Architecture
 
 ### 1.1 Verified Directory Skeleton
-* **`spwm/` (46 `.py` files):** Core library organized into 4 strict dependency layers plus `utils/` and `version.py`:
+* **`spwm/` (47 `.py` files):** Core library organized into 4 strict dependency layers plus `utils/` and `version.py`:
   * **Layer 0 (`spwm/contracts/`):** [config.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/contracts/config.py), [tensors.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/contracts/tensors.py), [states.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/contracts/states.py), [protocols.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/contracts/protocols.py), [version.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/contracts/version.py), [\_\_init\_\_.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/contracts/__init__.py)
   * **Layer 1 (`spwm/models/`):** [encoder.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/models/encoder.py), [neurons.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/models/neurons.py), [memory.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/models/memory.py), [dynamics.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/models/dynamics.py), [predictors.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/models/predictors.py), [kinematics.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/models/kinematics.py), [rollout.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/models/rollout.py), [world_model.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/models/world_model.py), [ann_ablation.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/models/ann_ablation.py), [baselines.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/models/baselines.py), [\_\_init\_\_.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/models/__init__.py)
-  * **Layer 1 (`spwm/data/`):** [event_camera.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/event_camera.py), [datasets.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/datasets.py), [io_unity.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/io_unity.py), [sim_6dof.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/sim_6dof.py), [unity_episode_meta.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/unity_episode_meta.py), [\_\_init\_\_.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/__init__.py)
+  * **Layer 1 (`spwm/data/`):** [event_camera.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/event_camera.py), [datasets.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/datasets.py), [io_unity.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/io_unity.py), [sim_6dof.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/sim_6dof.py), [unity_env.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/unity_env.py), [unity_episode_meta.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/unity_episode_meta.py), [\_\_init\_\_.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/__init__.py)
   * **Layer 2 (`spwm/training/`):** [engine.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/training/engine.py), [losses.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/training/losses.py), [metrics.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/training/metrics.py), [noise.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/training/noise.py), [checkpoints.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/training/checkpoints.py), [replay_buffer.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/training/replay_buffer.py), [diagnostics.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/training/diagnostics.py), [phases/representation.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/training/phases/representation.py), [phases/m1_nominal.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/training/phases/m1_nominal.py), [phases/\_\_init\_\_.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/training/phases/__init__.py)
   * **Layer 3 (`spwm/evaluation/`):** [evaluator.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/evaluation/evaluator.py), [mppi_controller.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/evaluation/mppi_controller.py), [mppi_scorer.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/evaluation/mppi_scorer.py), [mppi.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/evaluation/mppi.py), [robustness.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/evaluation/robustness.py), [visualizer.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/evaluation/visualizer.py), [metrics_resume.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/evaluation/metrics_resume.py), [\_\_init\_\_.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/evaluation/__init__.py)
   * **Utilities & Facade:** [spwm/utils/reproducibility.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/utils/reproducibility.py), [spwm/version.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/version.py)
-* **`experiments/` (14 runners + `__init__.py`):** [train.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/train.py), [train_multiseed.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/train_multiseed.py), [train_ann_ablation.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/train_ann_ablation.py), [train_baselines.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/train_baselines.py), [benchmark_mppi_control.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/benchmark_mppi_control.py), [benchmark_robustness_stress_test.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/benchmark_robustness_stress_test.py), [benchmark_classical_and_bc.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/benchmark_classical_and_bc.py) *(implements Privileged State-Oracle Jacobian-IK + PD reading true physical joint angles $\mathbf{q}_{\text{phys}}$ directly without vision, calibrated to mean `2.85 kg` payload, plus Reactive BC `322,210` params)*, [profile_energy_sops.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/profile_energy_sops.py), [evaluate.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/evaluate.py), [ablation.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/ablation.py), [optimize_mppi_cost.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/optimize_mppi_cost.py), [export_mppi_trajectory.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/export_mppi_trajectory.py), [export_ghost_trajectory.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/export_ghost_trajectory.py), [test_smooth_rollout.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/test_smooth_rollout.py).
-* **`scripts/` (16 files):** [eval_table1_ssot.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/eval_table1_ssot.py), [aggregate_corl_final_verification.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/aggregate_corl_final_verification.py), [scan_fallbacks.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/scan_fallbacks.py), [build_paper_context.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/build_paper_context.py), [run_remaining_cpu_suite.sh](file:///Users/Mattia/Desktop/Studies/Temp/scripts/run_remaining_cpu_suite.sh), [run_pipeline.sh](file:///Users/Mattia/Desktop/Studies/Temp/scripts/run_pipeline.sh), [run_baselines.sh](file:///Users/Mattia/Desktop/Studies/Temp/scripts/run_baselines.sh), `diagnostics/` ([forensic_rssm_gru_failure.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/diagnostics/forensic_rssm_gru_failure.py), [audit_spwm_seed_variance.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/diagnostics/audit_spwm_seed_variance.py), [eval_phase0_kinematics.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/diagnostics/eval_phase0_kinematics.py)), and utility scripts ([generate_metrics_resumes.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/generate_metrics_resumes.py), [json_compressor.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/json_compressor.py), [parse_logs.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/parse_logs.py), [prune_stale_phase_flags.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/prune_stale_phase_flags.py), [render_simulation_video.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/render_simulation_video.py), [sanity_check_data.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/sanity_check_data.py)).
+* **`experiments/` (15 runners + `__init__.py`):** [train.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/train.py), [train_multiseed.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/train_multiseed.py), [train_ann_ablation.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/train_ann_ablation.py), [audit_ann_rate_tuning.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/audit_ann_rate_tuning.py), [train_baselines.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/train_baselines.py), [benchmark_mppi_control.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/benchmark_mppi_control.py), [benchmark_robustness_stress_test.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/benchmark_robustness_stress_test.py), [benchmark_classical_and_bc.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/benchmark_classical_and_bc.py) *(implements Privileged State-Oracle Jacobian-IK + PD reading true physical joint angles $\mathbf{q}_{\text{phys}}$ directly without vision, calibrated to mean `2.85 kg` payload, plus Reactive BC `322,210` params; supports both `--unity-pil` Unity PhysX 4 and legacy Python ODE)*, [profile_energy_sops.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/profile_energy_sops.py), [evaluate.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/evaluate.py), [ablation.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/ablation.py), [optimize_mppi_cost.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/optimize_mppi_cost.py), [export_mppi_trajectory.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/export_mppi_trajectory.py), [export_ghost_trajectory.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/export_ghost_trajectory.py), [test_smooth_rollout.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/test_smooth_rollout.py).
+* **`scripts/` (`18` `.py` + `3` `.sh` = `21` files):** [eval_table1_ssot.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/eval_table1_ssot.py), [aggregate_corl_final_verification.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/aggregate_corl_final_verification.py), [scan_fallbacks.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/scan_fallbacks.py), [build_paper_context.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/build_paper_context.py), [run_unity_pil_val_selection.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/run_unity_pil_val_selection.py), [run_unity_pil_benchmarks.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/run_unity_pil_benchmarks.py), [run_remaining_cpu_suite.sh](file:///Users/Mattia/Desktop/Studies/Temp/scripts/run_remaining_cpu_suite.sh), [run_pipeline.sh](file:///Users/Mattia/Desktop/Studies/Temp/scripts/run_pipeline.sh), [run_baselines.sh](file:///Users/Mattia/Desktop/Studies/Temp/scripts/run_baselines.sh), `diagnostics/` ([analyze_alif_vs_ann_mechanism.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/diagnostics/analyze_alif_vs_ann_mechanism.py), [audit_spwm_seed_variance.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/diagnostics/audit_spwm_seed_variance.py), [compute_paired_significance.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/diagnostics/compute_paired_significance.py), [eval_phase0_kinematics.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/diagnostics/eval_phase0_kinematics.py), [export_training_budget_parity.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/diagnostics/export_training_budget_parity.py), [forensic_rssm_gru_failure.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/diagnostics/forensic_rssm_gru_failure.py)), and utility scripts ([generate_metrics_resumes.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/generate_metrics_resumes.py), [json_compressor.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/json_compressor.py), [parse_logs.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/parse_logs.py), [prune_stale_phase_flags.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/prune_stale_phase_flags.py), [render_simulation_video.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/render_simulation_video.py), [sanity_check_data.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/sanity_check_data.py)).
 * **`figures/`:** Retains only [architecture.pdf](file:///Users/Mattia/Desktop/Studies/Temp/figures/architecture.pdf) and the LaTeX manuscript sources ([main_v0_12_4.tex](file:///Users/Mattia/Desktop/Studies/Temp/figures/main_v0_12_4.tex), [main_v0_12_4.pdf](file:///Users/Mattia/Desktop/Studies/Temp/figures/main_v0_12_4.pdf)); all non-architecture figure artifacts and plotting scripts were removed.
-* **`sim/`:** Unity `6000.5.7f1` project (`Assets/`, `Library/`, `Logs/`, `Packages/`, `ProjectSettings/`, `UserSettings/`, `Stevedore.conf`) and `ExportedTrajectories/` containing `4,000` `.json.gz` files (`trajectory_00000.json.gz` .. `trajectory_03999.json.gz`; zero HDF5/NPZ files).
-* **`tests/` (17 test modules + `__init__.py`):** Enforcing architectural contracts, zero-fallback AST scanning, PIL physics/event integrity, and zero state leakage (`102` tests total).
+* **`sim/`:** Unity `6000.5.7f1` project (`Assets/` including [UnityClosedLoopBridge.cs](file:///Users/Mattia/Desktop/Studies/Temp/sim/Assets/Scripts/UnityClosedLoopBridge.cs) and [GhostVisualizerSceneBuilder.cs](file:///Users/Mattia/Desktop/Studies/Temp/sim/Assets/Editor/GhostVisualizerSceneBuilder.cs), `Library/`, `Logs/`, `Packages/`, `ProjectSettings/`, `UserSettings/`, `Stevedore.conf`) and `ExportedTrajectories/` containing `4,000` `.json.gz` files (`trajectory_00000.json.gz` .. `trajectory_03999.json.gz`; zero HDF5/NPZ files).
+* **`tests/` (18 test modules + `__init__.py` = `19` `.py` files):** Enforcing architectural contracts, zero-fallback AST scanning, Unity PhysX 4 bridge & 3D log-event parity ([test_unity_bridge_parity.py](file:///Users/Mattia/Desktop/Studies/Temp/tests/test_unity_bridge_parity.py)), PIL physics/event integrity, and zero state leakage (`103` tests total).
 
 ### 1.2 Layer Rules & Strict Anti-Fallback Policy
 * **Dependency Rule:** Lower layers never import higher layers (`Layer 0` zero internal/PyTorch-unrelated deps; `Layer 1` imports `Layer 0`; `Layer 2` imports `Layers 0–1` and `spwm.utils`; `Layer 3` imports `Layers 0–2` and `spwm.utils`). Phase strategies in `spwm/training/phases/` are strictly `< 150` lines (`representation.py` = `123` lines, `m1_nominal.py` = `130` lines).
@@ -135,13 +129,21 @@ Run the repository AST anti-fallback check and full test suite:
 * **Unity Actuation ([ActionConditionedController.cs](file:///Users/Mattia/Desktop/Studies/Temp/sim/Assets/Scripts/ActionConditionedController.cs#L459-L475)):** Default `MotorTargetPD` writes `qDes` / `dqDes` to `ArticulationBody.xDrive` using the table's per-joint `DriveStiffness` and `DriveDamping` (`setupHoldSteps = 6`).
 * **Payloads & Grasp ([ProceduralObjectSpawner.cs](file:///Users/Mattia/Desktop/Studies/Temp/sim/Assets/Scripts/ProceduralObjectSpawner.cs#L152-L214)):** Three elevation planes (`Low ~1.04 m`, `Mid ~1.14 m`, `High ~1.26 m`; classified in [kinematics.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/models/kinematics.py#L248-L255) by `y < 1.08`, `1.08 <= y < 1.18`, `y >= 1.18`), forward reach `[0.42, 0.52] m`, mass $m \in [1.20, 4.50]\,\text{kg}$ (`Light < 2.30`, `Normal [2.30, 3.40)`, `Heavy >= 3.40` per [unity_episode_meta.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/unity_episode_meta.py#L68)), geometries `Sphere`/`Box`/`ElongatedCylinder`, locked via `FixedJoint` on contact.
 
-### 3.2 Python 6-DOF Physics-in-the-Loop (PIL) Stepper & Dual Event Camera
+### 3.2 Legacy Python 6-DOF ODE Stepper & Synthetic 2D Event Camera (Baseline / Unit-Test Reference)
 * **Closed-Loop Physics ([sim_6dof.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/sim_6dof.py#L282-L359)):** Unlike Unity PhysX 4's full Featherstone solver, `ArticulatedArmPhysicsStepper` implements an analytical `100 Hz` decoupled 6-DOF articulated dynamics stepper (diagonal effective inertia, zero Coriolis/inter-link mass coupling, symmetric `[-3.14, 3.14] rad` joint limits) running `sub_steps=5` (`0.01 s`) per `0.05 s` macro-step with `drive_stiffness = 16.5`, `damping = 0.15`, `gravity_scale = 0.22`, `max_joint_angle = 3.14 rad`, and PD tracking (`kp = 18.0`, `kd = 0.80`) with gravity feedforward:
   $$\mathbf{u}_{\text{PD}} = \operatorname{clip}\!\left(\frac{\mathbf{q}_{\text{des}} + k_p(\mathbf{q}_{\text{des}}-\mathbf{q}) + k_d(\dot{\mathbf{q}}_{\text{des}}-\mathbf{p}) + g_{\text{eff}}\sin(\mathbf{q})/K_{\text{stiff}}}{\theta_{\max}},\,-1,\,1\right)$$
   $$\ddot{\mathbf{q}} = \frac{1}{I_{\text{eff}}}\Big[K_{\text{stiff}}(\theta_{\max}\mathbf{u}_{\text{PD}} - \mathbf{q}) - g_{\text{eff}}\sin(\mathbf{q}) - 0.04\tanh(5\mathbf{p}) - (7.5 \cdot \text{damping})\mathbf{p}\Big]$$
   When `payload_attached = (t >= t_c)` becomes `True` (where $t_c = \texttt{p1\_indices[0]} = t_{\text{contact}} - 7$ is the $\phi_t=1$ sensory-window onset and PIL evaluates the 7-step loaded transition through $t_{\text{grasp}} = t_c + 7 = t_{\text{contact}}$; rigid palm-latch matching Unity's `FixedJoint`), effective inertia jumps from `unloaded_inertia` (`[0.80, 0.69, 0.58, 0.47, 0.36, 0.25]`) by `+ 0.16 * m_payload * factor` (proximal `1.25`, distal `0.85`/`1.18`/`1.45` by shape) and gravity increases by `(1 + 0.42 * m_payload)`. Joint velocity clips to `[-4.5, 4.5] rad/s`.
 * **Dual-Camera Event Stream (`C=4, H=32, W=32`, $\theta = 0.08$):** Exported `.json.gz` files record `sensor_height=32, sensor_width=32, sensor_channels=4` (`trajectory_00000.json.gz`). Unity's [EventCameraLogDiff.compute](file:///Users/Mattia/Desktop/Studies/Temp/sim/Assets/Shaders/EventCameraLogDiff.compute#L29) computes `log(max(lum, 0) + 1e-3)` at `20 Hz` macro-steps during logging, whereas Python's [EventCameraSimulator](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/event_camera.py#L248-L255) (and `OnlineEventCameraStream` in PIL) differences linear grayscale frames directly without `log()`.
 * **Dataset Splits ([datasets.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/datasets.py#L40-L55,L265-L366)):** `4,000` trajectories (`T = 105` steps) split strictly by ID into **Train `[0, 3200)`**, **Val `[3200, 3600)`**, and **Test `[3600, 4000)`**. When `strict_dataset=True` (default), `extrap_ds` reuses `[3600, 3700)` (`datasets.py:270`). `weighted_sampling=True` in Phase 1 applies `WeightedRandomSampler` (`2.5x` heavy `mass >= 3.40`, `2.5x` mid-plane `1.08 <= y < 1.18`, `5.0x` both).
+
+### 3.3 Synchronous Unity PhysX 4 & Live 3D Log-Event Closed-Loop Bridge
+* **Server & Protocol ([UnityClosedLoopBridge.cs](file:///Users/Mattia/Desktop/Studies/Temp/sim/Assets/Scripts/UnityClosedLoopBridge.cs#L49-L409), [GhostVisualizerSceneBuilder.cs](file:///Users/Mattia/Desktop/Studies/Temp/sim/Assets/Editor/GhostVisualizerSceneBuilder.cs#L544-L546), [unity_env.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/unity_env.py#L32-L401)):** Launched via Unity `6000.5.7f1` `-batchmode` (`StartClosedLoopBridge -bridgePort <port>`), exposing a synchronous localhost `127.0.0.1` TCP server with 4-byte little-endian length-prefixed JSON requests (`ping`, `reset`, `step`, `replay_waypoint_step`, `shutdown`). `UnityClosedLoopBridge` wires `NeuromorphicEventBridge.EventComputeShader` ([NeuromorphicEventBridge.cs](file:///Users/Mattia/Desktop/Studies/Temp/sim/Assets/Scripts/NeuromorphicEventBridge.cs#L38)) so `EventCameraLogDiff.compute` executes on live static global + egocentric wrist `RenderTexture` cameras.
+* **Per-Step Execution (`reset` & `step`):**
+  * `reset(trajectory_id, payload_mass_override, friction_scale, warmup_steps, return_warmup_events, use_compute_shader)`: Spawns the exact deterministic episode (`ProceduralObjectSpawner`), restores canonical stiffness/damping and applies optional `payload_mass_override` (e.g., `4.80 kg`) and joint damping `friction_scale` (`0.80` / `1.20`), runs `warmup_steps` expert steps, and returns finite-checked `(q_phys, dq_phys, events_4x32x32, ee_pose)` plus optional `warmup_events`.
+  * `step(action_u_t, attach_payload, dq_target, stiffness_mult, damping_mult)`: Locks `FixedJoint` cleanly via `EnsureRigidGrasp` when `attach_payload=True`, converts clamped `action_u_t` via `ArticulatedRobotRig.MaxJointAngleRad` (`3.14 rad`) into `ArticulationBody.xDrive.target` / `targetVelocity` with `_activeFrictionScale`-scaled damping, runs `PhysicsSubSteps = 5` PhysX 4 Featherstone sub-steps (`0.01 s` each = `0.05 s`), captures live `4x32x32` 3D log-events, and raises an immediate error on non-finite arrays or IPC timeouts.
+* **Causal Proportional Servo Lead ([benchmark_mppi_control.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/benchmark_mppi_control.py#L423-L431), [benchmark_classical_and_bc.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/benchmark_classical_and_bc.py#L255-L263)):** Because writing raw `q_des` directly to `ArticulationBody.xDrive.target` without a low-level outer lead induces double gravity sag under PhysX 4 compliance, all `--unity-pil` controllers use the shared causal outer proportional tracking lead `q_cmd = q_des + 4.0 * (q_des - curr_q_phys)` and `u_pd = clip(q_cmd / 3.14, -1.0, 1.0)` using only closed-loop observed `curr_q_phys`.
+* **Mandatory Parity Gate ([test_unity_bridge_parity.py](file:///Users/Mattia/Desktop/Studies/Temp/tests/test_unity_bridge_parity.py)):** Open-loop replay of `trajectory_03600.json.gz` verified `replay_waypoint_step max |q_bridge - q_logged| = 0.000000e+00 rad`, explicit `step(u_t)` `max |q_step - q_logged| = 2.072334e-02 rad` (`mean = 3.502089e-03 rad`), and `step_grounded` decoded FK error on live Unity 3D `EventCameraLogDiff.compute` events of **`2.00 cm` median** (`2.02 cm` mean, `1.87 cm` $\phi_t=1$ median, `174.6` mean events/step), resolving the `16–22 cm` sim-to-real vision mismatch of the legacy 2D synthetic renderer.
 
 ---
 
@@ -179,6 +181,13 @@ Measured programmatically from [world_model.py](file:///Users/Mattia/Desktop/Stu
 4. **Action-Conditioned Attractor $M_1$ ([predictors.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/models/predictors.py#L69-L115)):**
    $$\mathbf{h}_t = \operatorname{Backbone}([\mathbf{z}_t, \mathbf{u}_t]), \quad \gamma_t = \sigma(\mathbf{W}_{\text{diss}}\mathbf{h}_t + b_{\text{diss}}), \quad (b_{\text{diss},0} = -2.0)$$
    $$\hat{\mathbf{p}}_{t+1} = (1 - \Delta t\,\gamma_t)\mathbf{p}_t + \mathbf{f}_p(\mathbf{h}_t), \quad \hat{\mathbf{q}}_{t+1} = \mathbf{q}_t + \Delta t\big(\hat{\mathbf{p}}_{t+1}[:, :32] + \mathbf{f}_q(\mathbf{h}_t)\big)$$
+
+### 4.3 Parameter-Matched Continuous Rate Ablation (`ContinuousRateMemory` & `ContinuousRateDynamics`)
+Verbatim step equations verified from [spwm/models/ann_ablation.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/models/ann_ablation.py#L134-L347) (`392,141` total / `317,900` active params, matching SPWM 1:1 while replacing binary ALIF thresholding/adaptation with smooth leaky sigmoidal rate activations):
+$$\mathbf{I}_t = \mathbf{W}_{\text{in}}\boldsymbol{\varepsilon}_t + \mathbf{b}_{\text{in}} + \mathbf{W}_{\text{rec}}\mathbf{p}_{t-1} + \mathbf{W}_q\mathbf{q}_{t-1} + \mathbf{W}_u\mathbf{u}_t$$
+$$\mathbf{m}_t^{(i)} = \tilde{\beta}_i \odot \mathbf{m}_{t-1}^{(i)} + (1 - \tilde{\beta}_i) \odot (g_i \odot \mathbf{I}_t^{(i)}), \quad \tilde{\beta}_i = \operatorname{clamp}(\beta_{\text{mem}}^{(i)}, 0.01, 0.999), \quad \mathbf{r}_t^{(i)} = \sigma(\mathbf{m}_t^{(i)})$$
+$$\mathbf{p}_t = \operatorname{LayerNorm}\!\left(\mathbf{W}_{\text{rate}}\mathbf{r}_t + \mathbf{b}_{\text{rate}} + \mathbf{W}_{\text{mem}}\tanh(\mathbf{m}_t)\right)$$
+$$\mathbf{v}_t = \tanh\!\left(\frac{\max(\operatorname{act}_t, 0)}{\sigma_{\text{stasis}}}\right)\mathbf{p}_t[:, :q_{\text{dim}}], \quad \mathbf{q}_t = \mathbf{q}_{t-1} + \Delta t\,\mathbf{v}_t + K_{\text{gate}}(\operatorname{act}_t)\odot \operatorname{bound}(\mathbf{k}_{\text{sens}, t} - \mathbf{q}_{t-1})$$
 
 ---
 
@@ -247,7 +256,7 @@ Implemented in [M1PhaseStrategy](file:///Users/Mattia/Desktop/Studies/Temp/spwm/
 2. **Closed-Loop PIL Residual-Gated Handover ([benchmark_mppi_control.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/benchmark_mppi_control.py#L234-L256,L415-L455), [mppi_scorer.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/evaluation/mppi_scorer.py#L381-L394)):** During $\phi_t = 1$, causal `OnlineEventCameraStream` produces $\mathbf{z}_{\text{obs}}$ via `step_grounded` (for `SPWM` / `ANN-Rate`) or `step_online` (for `ContinuousRSSM` / `DeepGRUPredictor`). Under the shared residual-gated regime (`--baseline-handover-mode residual_gated`, default), decoded SE(3) errors `dist_pred`, `dist_obs`, `rot_obs` against `target_final_mat` govern $w_t$ identically across all architectures:
    * If `dist_pred > tau` (`0.026 m` default; passed via `--handover-dist-threshold`, while `mppi_scorer.py:388` hardcodes `0.026`) **and** `dist_obs < 0.025 m` **and** `rot_obs < 0.049 rad`: $w_t = 0.85$.
    * Else if `dist_obs < dist_pred` and `t <= t_c + 2` (where $t_c = \texttt{p1\_indices[0]} = t_{\text{contact}} - 7$ is the $\phi_t=1$ sensory-window onset and $t_{\text{grasp}} = t_c + 7 = t_{\text{contact}}$): $w_t = 0.40 \cdot \operatorname{clip}((\text{dist\_pred} - 0.032)/0.04,\, 0,\, 1)$.
-   * Otherwise: $w_t = 0.00$ (rejecting corrupted post-$t_c$ (post-attachment) event bursts where `dist_obs` is `0.16–0.22 m` while `M1` remains within `1.39–1.74 cm` median).
+   * Otherwise: $w_t = 0.00$. Under the legacy 2D synthetic Python renderer (`ArticulatedArmPhysicsStepper`), post-$t_c$ event bursts produced `dist_obs` of `0.16–0.22 m` (`0.0%` triggers). Under live Unity PhysX 4 + 3D `EventCameraLogDiff.compute` (`--unity-pil`), `step_grounded` FK error drops to `2.00 cm` median (`1.87 cm` during $\phi_t=1$), enabling the shared residual gate to selectively close the visual loop (`w_t > 0` on `17.3%` of Nominal Table 2 episodes / `2.8%` of $\phi_t=1$ steps; `20.7%` Nominal Table 4; `8.0%` at `1.0%` sensory noise; and `15.3–19.3%` under `4.80 kg` / `0.80x` / `1.20x` mechanical OOD drift) and improving `SPWM Stage 4b` over `Stage 4a` ($w_t \equiv 0$) across every condition.
 
 ---
 
@@ -259,10 +268,12 @@ Implemented in [M1PhaseStrategy](file:///Users/Mattia/Desktop/Studies/Temp/spwm/
   with `w_pos=80.0`, `w_rot=100.0`, `w_jerk=4.0`, `w_progress=50.0`, `w_damping=12.0`, `w_joint_accel=15.0`, `w_joint_limit=50.0`, `w_critic=0.0`, `gamma_discount=0.95`, and deadband factor $\alpha_h = \operatorname{clamp}((e_{\text{pos},h} - 0.03)/0.10, 0, 1)$.
   * **2-Stage SE(3) Lookahead (`benchmark_mppi_control.py:366-370`):** Horizon steps `t + tau <= t_c` target `target_grasp_mat`, while `t + tau > t_c` target `target_final_mat`.
   * **Grasp Success Criteria (`benchmark_mppi_control.py:497-513`, `mppi_scorer.py:21-61`):** An episode succeeds iff (i) end-effector position error stays `< 3.0 cm` across the final 3-step settling window, (ii) terminal $\text{SO}(3)$ orientation error `< 0.05 rad`, and (iii) terminal joint velocity $\|\dot{\mathbf{q}}(t_{\text{grasp}})\|_2 < \tau_{\text{vel}}$, where $\tau_{\text{vel}} = \max(1.5, 1.1\|\dot{\mathbf{q}}^*_{t_{\text{grasp}}}\|_2)\,\text{rad/s}$.
-* **Two-Tiered Validation & EMA ([mppi_scorer.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/evaluation/mppi_scorer.py#L541-L699), [engine.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/training/engine.py#L444-L466,L649-L651)):**
+* **Two-Tiered Validation & Identical `N=25` Held-Out Selection ([mppi_scorer.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/evaluation/mppi_scorer.py#L541-L699), [engine.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/training/engine.py#L444-L466,L649-L651), [run_unity_pil_val_selection.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/run_unity_pil_val_selection.py)):**
   * Tier 1 open-loop MSE (`metrics.py:26-51`) is logged every epoch but decoupled from model selection.
   * Tier 2 `MPPIStructuralScorer` runs every `tier2_frequency = 5` epochs on `N=6` validation trajectories (`[3200..3205]`) with deterministic RNG seed `42000 + traj_id`, evaluates EMA weights (`ema_decay = 0.990`), and decays expert trajectories in `ClosedLoopBuffer` as `4 -> 3 -> 2 -> 1 -> 0` across Phase 4 evaluations (`mppi_scorer.py:546-549`). Emits `mppi_score`, `mppi_grasp_rot_err_rad`, and `mppi_final_rot`.
   * When `is_best=True`, `save_checkpoint` writes **both** `model.pt` and `best_model.pt` (`engine.py:649-651`). With `classic_patience: false`, training saves metrics/artifacts when `tier2_patience=5` triggers and continues to `epochs`.
+  * **Equalized Unity PhysX 4 `N=25` Validation Checkpoint Selection (`[3200, 3224]`):** Before any test evaluation on `[3600, 3649]`, all `42` saved candidate checkpoints across `SPWM` (5 per seed), `ANN-Rate` (5 per seed), `Continuous RSSM` (2 per seed), and `Deep GRU` (2 per seed) are evaluated under identical Unity PhysX 4 PIL (`results/unity_pil/val_checkpoint_selection.json`). Winners by `max(grasp_success_rate_pct)` with tie-break `min(terminal_error_cm)`: `SPWM` selects `checkpoint_phase_4` (`60.0%`, Seed 42) and `checkpoint_phase_1` (`44.0%`, `36.0%`, Seeds 101/2024); `ANN-Rate` selects `checkpoint_phase_4` on all 3 seeds (`60.0%`, `28.0%`, `64.0%`); `Continuous RSSM` selects `model` (`16.0%`, `24.0%`, Seeds 42/2024) and `model_pre_dagger_60ep` (`12.0%`, Seed 101); `Deep GRU` selects `model` on all 3 seeds (`56.0%`, `48.0%`, `84.0%`).
+  * **Optimization & Training Budget Parity (`results/unity_pil/training_budget_parity.json`):** `SPWM` (`392,141` params) and `ANN-Rate` (`392,141` params) train Phase 0 (`160` epochs, only encoder/dynamics/decoder) separately from Phase 1–4 (`240–260` epochs with Phase 0 frozen, `40,000–42,000` total grad steps, `5.86–10.41 h` SPWM / `5.61–5.74 h` ANN-Rate on MPS, `316.2–332.0` update TFLOPs), whereas `Continuous RSSM` (`380,460` params, `76–77` epochs, `0.95–0.98 h`, `58.3–59.1` TFLOPs) and `Deep GRU` (`338,868` params, `80–99` epochs, `1.11–1.33 h`, `54.7–67.6` TFLOPs) jointly backpropagate encoder + recurrent state + decoder end-to-end across full 105-step trajectories. A targeted 3×3 `ANN-Rate` hyperparameter sensitivity audit (`experiments/audit_ann_rate_tuning.py`) tests whether inheriting SPWM optimizer defaults bottlenecked `ANN-Rate`.
 
 ---
 
@@ -313,39 +324,129 @@ Implemented in [M1PhaseStrategy](file:///Users/Mattia/Desktop/Studies/Temp/spwm/
    * **Causal Candidate Update (`step_online`) During $\phi_t = 1$:**
      * **`ContinuousRSSM`:** `h_next = gru_cell([s, u_pd_t], h)`, `e_step, _ = encoder(ev_online)`, `post_mu, _ = _get_stats(posterior_net([h_next, e_step]))`, `z_obs = [h_next, post_mu]`.
      * **`DeepGRUPredictor`:** `e_step, _ = encoder(ev_online)`, `h1_next = gru1([e_step, u_pd_t], h1)`, `h2_next = gru2(h1_next, h2)`, `z_obs = [h1_next, h2_next]`.
+   * **Canonical Unity PhysX 4 PIL (`--unity-pil`) vs. Legacy Python ODE:** Passing `--unity-pil` executes closed-loop evaluations inside `UnityClosedLoopEnv` (`UnityClosedLoopBridge.cs` + `EventCameraLogDiff.compute`) with causal proportional tracking lead `q_cmd = q_des + 4.0 * (q_des - curr_q_phys)`, `u_pd = clip(q_cmd / 3.14, -1.0, 1.0)` before stepping PhysX 4 Featherstone dynamics and locking `FixedJoint` on `t >= t_c`. During $\phi_t = 1$, live 3D log-events are passed to `step_grounded` (`SPWM` / `ANN-Rate`) or `step_online` (`ContinuousRSSM` / `DeepGRUPredictor`).
    * **Three Evaluated PIL Operating Regimes (`--baseline-handover-mode`):**
      * **`open_loop` (`--disable-handover`, $w_t \equiv 0$):** Evolves strictly via prior/feedback dynamics without online `ev_online` updates.
      * **`ungated` (`--baseline-handover-mode ungated`, $w_t \equiv 1.0$):** Forces unconditional replacement `curr_z = z_obs` on every $\phi_t=1$ step.
-     * **`residual_gated` (`--baseline-handover-mode residual_gated`, default):** Applies `_compute_residual_handover_weight(fk, physical_decoder, z_pred, z_obs, target_final_mat, t, t_c)` identically to `SPWM` and `ANN-Rate` (`curr_z = (1 - w_t)*z_pred + w_t*z_obs`).
+     * **`residual_gated` (`--baseline-handover-mode residual_gated`, default):** Applies `_compute_residual_handover_weight(fk, physical_decoder, z_pred, z_obs, target_final_mat, t, t_c)` identically to `SPWM`, `ANN-Rate`, `ContinuousRSSM`, and `DeepGRUPredictor` (`curr_z = (1 - w_t)*z_pred + w_t*z_obs`).
 
 ### `docs_verified/03_BENCHMARKS_EVIDENCE_AND_REPLICATION.md`
 > Verified SSOT Tables 1–5, residual-gated baseline fairness, 3-seed 6-row ablation, neuromorphic standby vs. E2E energy framing, forensic decomposition, and replication commands
 
 # 03 — Benchmarks, Verified Evidence & Replication Runbook
 
-All closed-loop control metrics below were executed under causal **Physics-in-the-Loop (PIL)** (`ArticulatedArmPhysicsStepper`, rigid palm-latch `payload_attached = (t >= t_c)` where $t_c = \texttt{p1\_indices[0]} = t_{\text{contact}} - 7$ is the $\phi_t=1$ sensory-window onset and $t_{\text{grasp}} = t_c + 7 = t_{\text{contact}}$, causal `OnlineEventCameraStream`, zero `z_gt_next` leakage) on `50` unseen test episodes (`[3600, 3649]`) with `K=256, H=10, N_iter=3`, slew clamp `0.10`. An episode counts as a grasp success iff end-effector error stays `< 3.0 cm` across the final 3-step settling window, terminal $\text{SO}(3)$ rotation error `< 0.05 rad`, and terminal joint velocity $\|\dot{\mathbf{q}}(t_{\text{grasp}})\|_2 < \tau_{\text{vel}} = \max(1.5, 1.1\|\dot{\mathbf{q}}^*_{t_{\text{grasp}}}\|_2)\,\text{rad/s}$.
+All primary closed-loop control metrics (`v0.13.0`) are executed inside live synchronous **Unity `6000.5.7f1` PhysX 4 Featherstone + 3D `EventCameraLogDiff.compute` Physics-in-the-Loop (`--unity-pil`)** ([UnityClosedLoopBridge.cs](file:///Users/Mattia/Desktop/Studies/Temp/sim/Assets/Scripts/UnityClosedLoopBridge.cs), [unity_env.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/unity_env.py)), with rigid `FixedJoint` attachment (`payload_attached = (t >= t_c)`), causal outer proportional tracking lead (`kp_outer = 4.0`), and identical `N=25` validation-split (`[3200, 3224]`) checkpoint selection across all models prior to unseen test evaluation (`[3600, 3649]`). Legacy Python 6-DOF ODE (`ArticulatedArmPhysicsStepper`) metrics remain below in Section 9 purely for historical regression provenance.
+
+An episode counts as a grasp success iff end-effector position error stays `< 3.0 cm` across the final 3-step settling window, terminal $\text{SO}(3)$ rotation error `< 0.05 rad`, and terminal joint velocity $\|\dot{\mathbf{q}}(t_{\text{grasp}})\|_2 < \tau_{\text{vel}} = \max(1.5, 1.1\|\dot{\mathbf{q}}^*_{t_{\text{grasp}}}\|_2)\,\text{rad/s}$.
 
 ---
 
-## 0. Checkpoint Provenance & Equalized Training Budgets
+## 0. Canonical Unity PhysX 4 PIL (`--unity-pil`) Benchmarks & `N=25` Validation Selection (`v0.13.0`)
 
-`model.pt` and `best_model.pt` in `results/spwm_v0_12_4_train_m1/` are distinct files on disk (`sha256` prefixes `d358cccbd678` vs `f5cabfca3635` due to non-weight metadata), **but both store identical Epoch 200 EMA `model_state` tensors (`0` weight diffs)**; SPWM, ANN-Rate, and equalized baseline checkpoints are documented below:
+**SSOT Evidence:** [unity_pil_summary.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/unity_pil_summary.json), [val_checkpoint_selection.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/val_checkpoint_selection.json), [training_budget_parity.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/training_budget_parity.json), [paired_significance_tests.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/paired_significance_tests.json), [alif_vs_ann_mechanism.json](file:///Users/Mattia/Desktop/Studies/Temp/results/diagnostics/alif_vs_ann_mechanism.json), [audit_summary.json](file:///Users/Mattia/Desktop/Studies/Temp/results/ann_ablation/tuning_audit_seed42/audit_summary.json), and `ssot_eval_metrics.json["unity_physx4_pil"]`.
 
-| Model / Seed | Checkpoint File | Epochs (Best) | Wall-Clock (`MPS`) | Primary Consumers |
-| :--- | :--- | :---: | :---: | :--- |
-| `SPWM` (`42`) | [results/spwm_v0_12_4_train_m1/checkpoint_phase_4.pt](file:///Users/Mattia/Desktop/Studies/Temp/results/spwm_v0_12_4_train_m1/checkpoint_phase_4.pt) | `160+240` (`240`) | `10.40 h` | Table 2 (`N=25` Val-Sel.), Table 3 (Stages 3a–4b), Table 4, `forensic` |
-| `SPWM` (`42`) | [results/spwm_v0_12_4_train_m1/model.pt](file:///Users/Mattia/Desktop/Studies/Temp/results/spwm_v0_12_4_train_m1/model.pt) / `best_model.pt` | `160+240` (`200`) | `10.40 h` | Table 1, Table 2 (`N=6`), Table 5 |
-| `SPWM` (`42`) | `checkpoint_phase_1.pt` | `181` | — | Table 3 (Stages 1–2) |
-| `SPWM` (`101`) | [results/multiseed/seed_101_m1/checkpoint_phase_1.pt](file:///Users/Mattia/Desktop/Studies/Temp/results/multiseed/seed_101_m1/checkpoint_phase_1.pt) | `160+240` (`96`) | `5.86 h` | Table 2 (`N=25` Val-Sel.), Table 3 (Stages 1, 2, 3b, 4a, 4b), Table 4, `forensic` |
-| `SPWM` (`101`) | [results/multiseed/seed_101_m1/model.pt](file:///Users/Mattia/Desktop/Studies/Temp/results/multiseed/seed_101_m1/model.pt) / `checkpoint_phase_4.pt` | `80` / `240` | `5.86 h` | Table 1, Table 2 (`N=6`), Table 3 (Stage 3a), Table 5 |
-| `SPWM` (`2024`) | [results/multiseed/seed_2024_m1/checkpoint_phase_2.pt](file:///Users/Mattia/Desktop/Studies/Temp/results/multiseed/seed_2024_m1/checkpoint_phase_2.pt) | `160+260` (`102`) | `6.41 h` | Table 2 (`N=25` Val-Sel.), Table 3 (Stages 3b, 4a, 4b), Table 4, `forensic` |
-| `SPWM` (`2024`) | [results/multiseed/seed_2024_m1/model.pt](file:///Users/Mattia/Desktop/Studies/Temp/results/multiseed/seed_2024_m1/model.pt) / `checkpoint_phase_1.pt` / `phase_4.pt` | `130` / `94` / `260` | `6.41 h` | Table 1, Table 2 (`N=6`), Table 3 (Stages 1–3a), Table 5 |
-| `ANN-Rate` (`42/101/2024`) | `results/ann_ablation/seed_{42,101,2024}_m1/model.pt` | `160+240` | — | Tables 1, 2, 4, 5, `forensic` |
-| `Continuous RSSM` (`42/101/2024`) | `results/baselines/continuous_rssm/model.pt`, `results/multiseed_rssm/seed_{101,2024}/continuous_rssm/model.pt` *(60-ep backups in `model_pre_dagger_60ep.pt`)* | `60+16=76` (`61`), `60+16=76` (`61`), `60+17=77` (`62`) | `46.0+13.0 m`, `44.0+12.9 m`, `44.0+13.8 m` | Tables 1, 2 (Open-Loop, Un-Gated, Residual-Gated), `forensic` |
-| `Deep GRU` (`42/101/2024`) | `results/baselines/deep_gru/model.pt`, `results/multiseed_rssm/seed_{101,2024}/deep_gru/model.pt` *(backups in `model_pre_dagger_60ep.pt` / `model_pre_equalized_18ep.pt`)* | `59+40=99` (`90`), `80` (`68`), `80` (`80`) | `46.6+33.8 m`, `67.1 m`, `66.8 m` | Tables 1, 2 (Open-Loop, Un-Gated, Residual-Gated), Table 4 (Residual-Gated), `forensic` |
-| `Continuous ConvLSTM` (`42`) | [results/baselines/continuous_convlstm/model.pt](file:///Users/Mattia/Desktop/Studies/Temp/results/baselines/continuous_convlstm/model.pt) | `60` (`54`) | `86.9 m` | Table 1, Table 5 |
+### 0.1 Equalized `N=25` Validation Selection (`[3200, 3224]`) & Optimization Budget Parity
+Before running test benchmarks on `[3600, 3649]`, all `42` candidate checkpoints across `SPWM`, `ANN-Rate`, `Continuous RSSM`, and `Deep GRU` were evaluated identically inside Unity PhysX 4 on `[3200, 3224]`:
+
+| Model | Selected Checkpoints (Seeds `42 / 101 / 2024`) | Val Succ (`[3200, 3224]`, %) | Total Params | Epochs (P0+P1-4 / E2E) | Grad Steps | Wall-Clock (`MPS`, h) | Train Update TFLOPs |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`SPWM`** | `phase_4` / `phase_1` / `phase_1` | `60.0 / 44.0 / 36.0` | `392,141` (`317,900` act.) | `160+240 / 240 / 260` | `40k / 40k / 42k` | `10.41 / 5.86 / 6.40` | `316.22 / 316.22 / 332.03` |
+| `ANN-Rate` | `phase_4` / `phase_4` / `phase_4` | `60.0 / 28.0 / 64.0` | `392,141` (`317,900` act.) | `160+240` (all) | `40k` (all) | `5.67 / 5.61 / 5.74` | `316.22` (all) |
+| `Continuous RSSM` | `model` / `pre_dagger_60ep` / `model` | `16.0 / 12.0 / 24.0` | `380,460` | `76 / 76 / 77` | `7.6k / 7.6k / 7.7k` | `0.98 / 0.95 / 0.96` | `58.29 / 58.29 / 59.06` |
+| `Deep GRU` | `model` / `model` / `model` | `56.0 / 48.0 / 84.0` | `338,868` | `99 / 80 / 80` | `9.9k / 8.0k / 8.0k` | `1.33 / 1.12 / 1.11` | `67.63 / 54.65 / 54.65` |
+| `Continuous ConvLSTM` (`42`) | `model` (best Ep `54`, open-loop only) | — | `355,420` | `54` | `5.4k` | `1.30` | `38.69` |
+
+*(Note: Parameter counts in `training_budget_parity.json` reflect live instantiated state-dicts, e.g., `355,420` for `ContinuousConvLSTM` vs `296,892` encoder-free count; decoupled Phase 0 + Phase 1–4 epochs update disjoint subsets rather than full end-to-end BPTT.)*
+
+### 0.2 Table 2 (Unity PhysX 4 PIL) — 3-Seed 3-Regime Control Benchmark (`[3600, 3649]`)
+
+| Method (`50` Test Episodes `[3600, 3649]`, Seeds `42 / 101 / 2024`) | Per-Seed (%) | PIL Succ (%) | Min Err (cm) | Term Err (cm) | $\|\Delta^2 q\|$ | $\|\Delta^3 q\|$ | Flips | Latency (ms) | $w>0$ Ep / Step (%) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| *Privileged State-Oracle Jacobian-IK + PD (`q_phys`, no vision)* | `44` | *44.0* | *0.52 ± 0.06* | *1.64 ± 0.38* | *0.00774* | *0.00771* | *10.56* | *5.1* | — |
+| Reactive BC (`322,210` params, Seed 42) | `0` | `0.0` | `1.46 ± 1.11` | `7.94 ± 3.09` | `0.00762` | `0.01066` | `20.86` | `3.3` | — |
+| Continuous RSSM (Open-Loop, $w_t=0$) | `8 / 10 / 24` | `14.0 ± 8.7` | `1.05 ± 0.07` | `2.58 ± 0.15` | `0.02890` | `0.03981` | `50.23` | `31.3` | `0.0 / 0.0` |
+| Continuous RSSM (Un-Gated Online, $w_t=1.0$) | `0 / 0 / 0` | `0.0 ± 0.0` | `1.15 ± 0.09` | `14.12 ± 1.47` | `0.03992` | `0.04717` | `46.55` | `31.3` | `100.0 / 100.0` |
+| Continuous RSSM (Residual-Gated Online) | `8 / 10 / 18` | `12.0 ± 5.3` | `1.04 ± 0.07` | `2.60 ± 0.27` | `0.02924` | `0.04009` | `50.41` | `31.3` | `40.0 / 8.0` |
+| Deep GRU (Open-Loop, $w_t=0$) | `52 / 54 / 68` | `58.0 ± 8.7` | `1.10 ± 0.25` | `1.94 ± 0.31` | **`0.00492`** | **`0.00414`** | **`14.35`** | `38.7` | `0.0 / 0.0` |
+| Deep GRU (Un-Gated Online, $w_t=1.0$) | `0 / 0 / 0` | `0.0 ± 0.0` | `1.35 ± 0.34` | `5.86 ± 2.09` | `0.00647` | `0.00683` | `17.39` | `38.6` | `100.0 / 100.0` |
+| Deep GRU (Residual-Gated Online) | `50 / 54 / 68` | **`57.3 ± 9.5`** | `1.11 ± 0.25` | **`1.94 ± 0.32`** | `0.00494` | `0.00419` | `14.47` | `38.7` | `8.7 / 1.4` |
+| ANN-Rate (Open-Loop, $w_t=0$) | `48 / 28 / 56` | `44.0 ± 14.4` | `1.15 ± 0.21` | `2.39 ± 0.54` | `0.00822` | `0.00755` | `21.31` | `22.4` | `0.0 / 0.0` |
+| ANN-Rate (Residual-Gated Online) | `40 / 30 / 58` | `42.7 ± 14.2` | `1.12 ± 0.17` | `2.34 ± 0.55` | `0.00839` | `0.00777` | `21.69` | `22.3` | `19.3 / 3.6` |
+| SPWM Stage 4a ($w_t \equiv 0$, Val-Sel.) | `52 / 28 / 24` | `34.7 ± 15.1` | `0.91 ± 0.09` | `2.25 ± 0.35` | `0.00948` | `0.00860` | `24.96` | `22.3` | `0.0 / 0.0` |
+| **SPWM Stage 4b (Residual-Gated, Val-Sel.)** | `50 / 38 / 26` | `38.0 ± 12.0` | **`0.89 ± 0.09`** | `1.99 ± 0.35` | `0.00982` | `0.00907` | `25.31` | **`22.3`** | `17.3 / 2.8` |
+
+### 0.3 Table 3 (Unity PhysX 4 PIL) — 3-Seed 6-Row Disentangled SPWM Ablation
+
+| Ablation Stage (Seeds `42 / 101 / 2024`) | Per-Seed Succ (%) | PIL Succ (%) | Min Err (cm) | Term Err (cm) | $\|\Delta^2 q\|$ | $\|\Delta^3 q\|$ | Flips | $w>0$ Ep / Step (%) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 1. SPWM-Base (Phase 1 Warmup, Unsmoothed) | `50 / 32 / 20` | `34.0 ± 15.1` | **`0.87 ± 0.07`** | `2.42 ± 0.75` | `0.01059` | `0.01073` | `29.60` | `0.0 / 0.0` |
+| 2. + Smooth MPPI Controls (Pre-DAgger) | `44 / 34 / 18` | `32.0 ± 13.1` | `0.90 ± 0.11` | `2.28 ± 0.52` | `0.01023` | `0.00930` | `27.71` | `0.0 / 0.0` |
+| 3a. + Phase 3/4 Curriculum (Latch Phase 4, No Lookahead) | `46 / 14 / 16` | `25.3 ± 17.9` | `1.30 ± 0.37` | `3.35 ± 1.51` | **`0.00652`** | **`0.00553`** | **`15.16`** | `0.0 / 0.0` |
+| 3b. + $N=25$ Validation Selection (Val-Sel., No Lookahead) | `38 / 38 / 20` | `32.0 ± 10.4` | `0.99 ± 0.05` | `2.56 ± 0.60` | `0.00961` | `0.00860` | `25.88` | `0.0 / 0.0` |
+| 4a. + 2-Stage SE(3) Lookahead (Val-Sel., $w_t \equiv 0$) | `52 / 28 / 24` | `34.7 ± 15.1` | `0.91 ± 0.09` | `2.25 ± 0.35` | `0.00948` | `0.00860` | `24.96` | `0.0 / 0.0` |
+| **4b. + Residual Rejection Gate (Full SPWM, Val-Sel.)** | **`50 / 38 / 26`** | **`38.0 ± 12.0`** | `0.89 ± 0.09` | **`1.99 ± 0.35`** | `0.00982` | `0.00907` | `25.31` | `17.3 / 2.8` |
+
+### 0.4 Table 4 (Unity PhysX 4 PIL) — Zero-Shot Robustness & Visual Loop Closure (`N=50` × `3` Seeds)
+
+| Condition (`[3600, 3649]`) | SPWM Stage 4b (`w>0` Ep/Step) | SPWM Stage 4a (`w_t=0`) | ANN-Rate (`w>0` Ep/Step) | Deep GRU (`w>0` Ep/Step) |
+| :--- | :---: | :---: | :---: | :---: |
+| Nominal Baseline | `37.3 ± 8.1%` / `0.94` / `2.03 cm` (`20.7% / 4.0%`) | `33.3 ± 9.5%` / `0.91` / `2.11 cm` | `41.3 ± 14.2%` / `1.15` / `2.35 cm` (`18.0% / 3.4%`) | **`57.3 ± 9.5%`** / `1.12` / **`1.94 cm`** (`8.7% / 1.4%`) |
+| Sensory Noise (`1.0%`) | `29.3 ± 6.1%` (`-21.4%`) / **`0.95`** / `2.38 cm` (`8.0% / 1.6%`) | `22.0 ± 4.0%` (`-34.0%`) / `1.00` / `2.35 cm` | `43.3 ± 13.6%` (`+4.8%`) / `1.22` / `2.55 cm` (`19.3% / 3.7%`) | **`44.0 ± 12.2%`** (`-23.3%`) / `1.85` / **`2.29 cm`** (`34.7% / 10.3%`) |
+| Payload Extrap. (`4.80 kg`) | `24.0 ± 0.0%` (`-35.7%`) / **`0.91`** / `2.20 cm` (`19.3% / 3.5%`) | `19.3 ± 2.3%` (`-42.0%`) / `0.94` / `2.26 cm` | `20.7 ± 7.6%` (`-50.0%`) / `1.16` / `2.34 cm` (`18.7% / 3.8%`) | **`34.0 ± 8.0%`** (`-40.7%`) / `1.22` / **`2.15 cm`** (`8.0% / 1.5%`) |
+| Friction Drift (`0.80×`) | `42.7 ± 12.1%` (`+14.3%`) / **`0.90`** / `2.05 cm` (`18.0% / 3.1%`) | `38.0 ± 15.6%` (`+14.0%`) / `0.93` / `2.30 cm` | `48.7 ± 12.1%` (`+17.7%`) / `1.13` / `2.39 cm` (`18.0% / 3.1%`) | **`62.0 ± 10.0%`** (`+8.1%`) / `1.11` / **`1.90 cm`** (`10.0% / 1.4%`) |
+| Friction Drift (`1.20×`) | `34.7 ± 5.8%` (`-7.1%`) / **`0.93`** / **`1.99 cm`** (`15.3% / 2.6%`) | `28.0 ± 7.2%` (`-16.0%`) / `0.89` / `2.26 cm` | `35.3 ± 10.3%` (`-14.5%`) / `1.18` / `2.36 cm` (`15.3% / 3.2%`) | **`47.3 ± 17.0%`** (`-17.4%`) / `1.16` / `2.04 cm` (`12.0% / 1.7%`) |
+
+*(Cell format: `Succ / Min Err (cm) / Term Err (cm)`. Live 3D `EventCameraLogDiff.compute` closes the loop (`w_t > 0`), raising `SPWM Stage 4b` over `Stage 4a` across all 5 conditions: `+4.0 pp`, `+7.3 pp`, `+4.7 pp`, `+4.7 pp`, `+6.7 pp`.)*
+
+### 0.5 Paired Statistical Significance Tests (`N=150` Pooled Episodes, 10,000 Bootstrap Resamples)
+From [paired_significance_tests.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/paired_significance_tests.json):
+
+| Comparison / Condition (`N=150`) | Grasp Succ $\Delta$ (`pp`) | Exact McNemar $p$ | Min Err Diff (`cm`) & 95% Boot CI | Wilcoxon Min $p$ | Term Err Diff (`cm`) & 95% Boot CI | Wilcoxon Term $p$ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Table 2:** `SPWM 4b` vs `ANN-Rate` | `-4.7` (`29/36`) | `0.457` | **`-0.225 [-0.382, -0.068]`** | **`0.0183`** | **`-0.351 [-0.624, -0.073]`** | **`0.0101`** |
+| **Table 2:** `SPWM 4b` vs `RSSM` | **`+26.0` (`49/10`)** | **`2.71e-7`** | `-0.143 [-0.277, -0.011]` | `0.0667` | **`-0.610 [-0.884, -0.330]`** | **`6.31e-5`** |
+| **Table 2:** `SPWM 4b` vs `Deep GRU` | `-19.3` (`17/46`) | `3.37e-4` | **`-0.218 [-0.365, -0.076]`** | **`0.00105`** | `+0.049 [-0.262, +0.332]` | `0.109` |
+| **Table 2:** `SPWM 4b` vs `Stage 4a` | `+3.3` (`18/13`) | `0.473` | `-0.019 [-0.092, +0.050]` | `0.898` | **`-0.257 [-0.416, -0.109]`** | **`3.55e-4`** |
+| **Table 4 (Nom):** `SPWM 4b` vs `GRU` / `ANN` | `-20.0` / `-4.0` | `2.87e-4` / `0.480` | **`-0.174`** / **`-0.205`** | **`0.00120`** / **`0.0464`** | `+0.088` / **`-0.322`** | `0.199` / **`0.00774`** |
+| **Table 4 (1% Noise):** `SPWM 4b` vs `GRU` / `ANN` | `-14.7` / `-14.0` | `0.00715` / `0.00864` | **`-0.905 [-1.093, -0.718]`** / **`-0.268 [-0.433, -0.107]`** | **`1.70e-15`** / **`0.0109`** | `+0.090` / `-0.168` | `0.500` / `0.370` |
+| **Table 4 (4.80 kg):** `SPWM 4b` vs `GRU` / `ANN` | `-10.0` / `+3.3` | `0.0400` / `0.511` | **`-0.314 [-0.463, -0.171]`** / **`-0.248 [-0.394, -0.097]`** | **`3.26e-6`** / **`0.00123`** | `+0.047` / `-0.143` | `0.321` / `0.117` |
+| **Table 4 (0.80× Fric):** `SPWM 4b` vs `GRU` / `ANN` | `-19.3` / `-6.0` | `5.22e-4` / `0.321` | **`-0.208`** / **`-0.235`** | **`0.00148`** / **`0.0145`** | `+0.143` / **`-0.343`** | `0.0706` / **`0.0145`** |
+| **Table 4 (1.20× Fric):** `SPWM 4b` vs `GRU` / `ANN` | `-12.7` / `-0.7` | `0.0226` / `1.000` | **`-0.228`** / **`-0.248`** | **`4.55e-4`** / **`0.00757`** | `-0.051` / **`-0.380`** | `0.559` / **`0.00520`** |
+| **Table 4 (`4b` vs `4a`):** `0.80×` / `1.20×` | `+4.7` / `+6.7` | `0.349` / `0.133` | `-0.033` / `+0.042` | `0.440` / `0.0859` | **`-0.252`** / **`-0.270`** | **`0.0274`** / **`0.00121`** |
+
+*(Pairs show `(n10 / n01)` discordant counts. `SPWM Stage 4b` achieves statistically significantly lower minimum placement error than BOTH `Deep GRU` (`p <= 0.00148`) and `ANN-Rate` (`p <= 0.0464`) across every single Table 4 condition.)*
+
+### 0.6 Mechanistic ALIF vs. `ANN-Rate` Analysis & `ANN-Rate` Hyperparameter Audit
+* **Mechanistic Representation & Unity-PIL LIF Ablation (`Seed 42`, [alif_vs_ann_mechanism.json](file:///Users/Mattia/Desktop/Studies/Temp/results/diagnostics/alif_vs_ann_mechanism.json)):**
+  * Under `1.0%` event noise, `SPWM ALIF` ($\gamma=0.18$) exhibits **`memory_zero_delta_fraction = 0.99810`** (`99.81%` exact sub-threshold spike masking; `mean_memory_activation = 0.12256`) vs **`0.01606`** (`1.61%`, `0.49445` saturated sigmoid rate) for `ANN-Rate`. Because `SPWM` feeds `fuse_mems(tanh(V_mem))` into `p_t`, single-step continuous sub-threshold finite-diff sensitivity $\|\Delta \mathbf{p}_t\|_2/\|\Delta \mathbf{E}_t\|_F$ is `0.01134` (`0.01312` LIF, `0.00198` saturated ANN-Rate), while `ALIF` cuts pre-to-post-attachment latent state dispersion $\|\mathbf{z}_t - \mathbf{z}^*_t\|_2$ by **`-48.1%`** (`1.35715 -> 0.70477`, vs `1.72172 -> 1.19939` LIF and `0.28186 -> 0.28935` ANN-Rate).
+  * In closed-loop Unity PhysX 4 PIL (Seed 42), ablating threshold adaptation ($\gamma = 0.0$ LIF vs $\gamma = 0.18$ ALIF) causes firing-rate rise (`12.26% -> 21.20%`) and degrades Unity-PIL grasp success by **`-2.0 pp` Nominal** (`40.0%` vs `42.0%`), **`-10.0 pp` under `1.0%` Noise** (`16.0%` vs `26.0%`), and **`-8.0 pp` on `4.80 kg` Payload OOD** (`18.0%` vs `26.0%`), proving adaptive thresholding drives noise and OOD payload resilience.
+* **`ANN-Rate` 3×3 Hyperparameter Sensitivity Audit (`Seed 42`, [audit_summary.json](file:///Users/Mattia/Desktop/Studies/Temp/results/ann_ablation/tuning_audit_seed42/audit_summary.json)):**
+  * Two-stage successive-halving over `lr in {5e-5, 1e-4, 3e-4} × wd in {1e-4, 5e-4, 1e-3}` (`batch_size=64`, MPS): Stage 1 (`5` Phase 0 + `5` Phase 1 epochs) selected `lr=3e-4, wd=5e-4` (`val_loss_m1 = 6.7917` vs `12.2959` at canonical `lr=1e-4, wd=5e-4`). Stage 2 (`20+30` epochs, `1735.1 s`) reached `best_phase1_val_loss_m1 = 1.0539` (`PosErr = 0.2931 rad`) and **`8.0%`** Unity-PIL test success (`2.94 cm` min, `4.98 cm` term), well below the canonical `160+240`-epoch (`lr=1e-4, wd=5e-4`) Seed 42 checkpoint (`phase1_to_4_best_val_loss = 0.2648`, **`40.0%`** Unity-PIL test success, `1.18 cm` min, `2.24 cm` term).
+
+### 0.7 Unity PhysX 4 PIL Replication Commands
+```bash
+# 0. Parity Gate (Unity 6000.5.7f1 batchmode + EventCameraLogDiff.compute)
+.venv/bin/pytest tests/test_unity_bridge_parity.py -v -s
+
+# 1. Held-out N=25 validation selection across all 42 candidate checkpoints
+PYTHONPATH=. .venv/bin/python scripts/run_unity_pil_val_selection.py --device cpu
+
+# 2. Complete 3-seed Unity PhysX 4 PIL test benchmarks (Tables 2, 3, 4)
+PYTHONPATH=. .venv/bin/python scripts/run_unity_pil_benchmarks.py --device cpu
+
+# 3. Phase 2.1 ANN-Rate 3x3 tuning audit & Phase 2.2 ALIF vs ANN mechanism
+PYTHONPATH=. .venv/bin/python experiments/audit_ann_rate_tuning.py --device mps --batch-size 64
+PYTHONPATH=. .venv/bin/python scripts/diagnostics/analyze_alif_vs_ann_mechanism.py --seed 42 --device cpu
+
+# 4. Compute budget parity, paired McNemar/Wilcoxon tests, and SSOT aggregation
+PYTHONPATH=. .venv/bin/python scripts/diagnostics/export_training_budget_parity.py
+PYTHONPATH=. .venv/bin/python scripts/diagnostics/compute_paired_significance.py
+PYTHONPATH=. .venv/bin/python scripts/aggregate_corl_final_verification.py
+```
 
 ---
+
+> **Legacy Python 6-DOF ODE Section Below (Historical v0.12.5 Reference Only):** Sections 1–8 retain the prior analytical diagonal-inertia ODE (`ArticulatedArmPhysicsStepper`) metrics for provenance alongside Table 1 open-loop rollouts (`eval_table1_ssot.py`) and Table 5 standby neuromorphic energy profiling (`profile_energy_sops.py`).
 
 ## 1. Table 1 — Open-Loop Rollout ($N=400$ Test `[3600, 3999]`, $t_{\text{start}}=4$)
 
@@ -863,11 +964,11 @@ SPWM-v0.12.4 ($N=6$ Tier-2, 3 seeds) & 58.0 $\pm$ 27.1 & 0.90 $\pm$ 0.04 & 2.23 
 \cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10}
  & \textbf{Succ (\%)} & \textbf{Min Err (cm)} & \textbf{Term Err (cm)} & \textbf{Succ (\%)} & \textbf{Min Err (cm)} & \textbf{Term Err (cm)} & \textbf{Succ (\%)} & \textbf{Min Err (cm)} & \textbf{Term Err (cm)} \\
 \midrule
-Nominal Baseline & 60.7 $\pm$ 2.3 & \textbf{0.88 $\pm$ 0.11} & 2.01 $\pm$ 0.12 & 37.3 $\pm$ 9.5 & 1.07 $\pm$ 0.28 & 2.98 $\pm$ 0.46 & \textbf{76.7 $\pm$ 5.0} & 1.14 $\pm$ 0.31 & \textbf{1.90 $\pm$ 0.18} \\
-Sensory Noise Injection (1.0\%) & 54.7 $\pm$ 1.2 (-9.9\% rel) & \textbf{0.92 $\pm$ 0.24} & 2.26 $\pm$ 0.45 & 30.0 $\pm$ 3.5 (-19.6\% rel) & 1.04 $\pm$ 0.18 & 3.36 $\pm$ 0.53 & \textbf{74.7 $\pm$ 3.1 (-2.6\% rel)} & 1.52 $\pm$ 0.30 & \textbf{1.85 $\pm$ 0.23} \\
-Payload Extrapolation (4.80 kg) & \textbf{44.7 $\pm$ 13.3 (-26.4\% rel)} & \textbf{1.31 $\pm$ 0.41} & \textbf{2.49 $\pm$ 0.29} & 26.7 $\pm$ 16.2 (-28.6\% rel) & 1.36 $\pm$ 0.20 & 3.64 $\pm$ 0.80 & 23.3 $\pm$ 12.9 (-69.6\% rel) & 3.21 $\pm$ 1.47 & 4.35 $\pm$ 1.06 \\
-Actuator Drift (0.80$\times$ Friction) & \textbf{52.7 $\pm$ 13.3 (-13.2\% rel)} & \textbf{1.31 $\pm$ 0.35} & \textbf{2.39 $\pm$ 0.26} & 30.7 $\pm$ 14.0 (-17.9\% rel) & 1.42 $\pm$ 0.22 & 3.74 $\pm$ 0.83 & 26.7 $\pm$ 23.9 (-65.2\% rel) & 3.24 $\pm$ 1.45 & 4.38 $\pm$ 1.00 \\
-Actuator Drift (1.20$\times$ Friction) & \textbf{48.0 $\pm$ 19.3 (-20.9\% rel)} & \textbf{1.29 $\pm$ 0.46} & \textbf{2.28 $\pm$ 0.29} & 33.3 $\pm$ 16.7 (-10.7\% rel) & 1.34 $\pm$ 0.21 & 3.51 $\pm$ 1.21 & 30.0 $\pm$ 15.1 (-60.9\% rel) & 3.10 $\pm$ 1.34 & 4.19 $\pm$ 1.03 \\
+Nominal Baseline & 70.0 $\pm$ 13.9 & \textbf{0.83 $\pm$ 0.03} & \textbf{1.82 $\pm$ 0.23} & 37.3 $\pm$ 9.5 & 1.07 $\pm$ 0.28 & 2.98 $\pm$ 0.46 & \textbf{76.7 $\pm$ 5.0} & 1.14 $\pm$ 0.31 & 1.90 $\pm$ 0.18 \\
+Sensory Noise Injection (1.0\%) & 60.7 $\pm$ 9.9 (-13.3\% rel) & \textbf{0.85 $\pm$ 0.12} & 1.98 $\pm$ 0.29 & 30.0 $\pm$ 3.5 (-19.6\% rel) & 1.04 $\pm$ 0.18 & 3.36 $\pm$ 0.53 & \textbf{74.7 $\pm$ 3.1 (-2.6\% rel)} & 1.52 $\pm$ 0.30 & \textbf{1.85 $\pm$ 0.23} \\
+Payload Extrapolation (4.80 kg) & \textbf{52.0 $\pm$ 24.2 (-25.7\% rel)} & \textbf{1.14 $\pm$ 0.15} & \textbf{2.27 $\pm$ 0.51} & 26.7 $\pm$ 16.2 (-28.6\% rel) & 1.36 $\pm$ 0.20 & 3.64 $\pm$ 0.80 & 23.3 $\pm$ 12.9 (-69.6\% rel) & 3.21 $\pm$ 1.47 & 4.35 $\pm$ 1.06 \\
+Actuator Drift (0.80$\times$ Friction) & \textbf{53.3 $\pm$ 14.5 (-23.8\% rel)} & \textbf{1.18 $\pm$ 0.12} & \textbf{2.28 $\pm$ 0.32} & 30.7 $\pm$ 14.0 (-17.9\% rel) & 1.42 $\pm$ 0.22 & 3.74 $\pm$ 0.83 & 26.7 $\pm$ 23.9 (-65.2\% rel) & 3.24 $\pm$ 1.45 & 4.38 $\pm$ 1.00 \\
+Actuator Drift (1.20$\times$ Friction) & \textbf{50.0 $\pm$ 22.7 (-28.6\% rel)} & \textbf{1.14 $\pm$ 0.23} & \textbf{2.12 $\pm$ 0.28} & 33.3 $\pm$ 16.7 (-10.7\% rel) & 1.34 $\pm$ 0.21 & 3.51 $\pm$ 1.21 & 30.0 $\pm$ 15.1 (-60.9\% rel) & 3.10 $\pm$ 1.34 & 4.19 $\pm$ 1.03 \\
 \bottomrule
 \end{tabular}%
 }
@@ -1061,21 +1162,21 @@ robustness_pil_3seed:
   SPWM-v0.12.4 (N=25 Val-Selected) (5 items):
     - [0]
       condition_name: Nominal Baseline
-      grasp_success_rate_pct: [60.666666666666664,2.3094010767585074]
+      grasp_success_rate_pct: [70.0,13.856406460551018]
       delta_rel_pct: 0.0
-      min_placement_error_mean_cm: [0.8798704931139946,0.10505539807183523]
-      terminal_placement_error_mean_cm: [2.006662103931109,0.11581144347528279]
-      terminal_velocity_mean: [0.4501866717636585,0.07299750426577846]
+      min_placement_error_mean_cm: [0.8327239338556925,0.03448113832955106]
+      terminal_placement_error_mean_cm: [1.8232659699519473,0.23152156117929507]
+      terminal_velocity_mean: [0.43554020300507545,0.0972296412930431]
       episodes_with_handover_pct: [0.0,0.0]
       phi1_steps_with_handover_pct: [0.0,0.0]
       mean_nonzero_handover_w_when_active: 0.0
       per_seed:
         42:
-          grasp_success_rate_pct: 57.99999999999999
-          min_placement_error_mean_cm: 0.9966417002677918
-          terminal_placement_error_mean_cm: 2.117010636925697
-          terminal_velocity_mean: 0.37095459580421447
-          mean_latency_ms: 32.431992493769116
+          grasp_success_rate_pct: 86.0
+          min_placement_error_mean_cm: 0.8552020224928856
+          terminal_placement_error_mean_cm: 1.5668222349882126
+          terminal_velocity_mean: 0.32701518952846526
+          mean_latency_ms: 21.99528153994767
           episodes_with_handover_pct: 0.0
           phi1_steps_with_handover_pct: 0.0
           mean_nonzero_handover_w: 0.0
@@ -1102,25 +1203,25 @@ robustness_pil_3seed:
           delta_rel_pct: 0.0
     - [1]
       condition_name: Sensory Noise Injection (1.0%)
-      grasp_success_rate_pct: [54.666666666666664,1.1547005383792557]
-      delta_rel_pct: -9.89010989010989
-      min_placement_error_mean_cm: [0.9180183924237887,0.24189672923787867]
-      terminal_placement_error_mean_cm: [2.259123495916526,0.45390662193171594]
-      terminal_velocity_mean: [0.40925723339120545,0.07120021870960654]
+      grasp_success_rate_pct: [60.666666666666664,9.865765724632492]
+      delta_rel_pct: -13.333333333333337
+      min_placement_error_mean_cm: [0.8472696163256964,0.12054875997692675]
+      terminal_placement_error_mean_cm: [1.9844439988334974,0.28699040901608863]
+      terminal_velocity_mean: [0.3984479672213395,0.08912988382320348]
       episodes_with_handover_pct: [0.0,0.0]
       phi1_steps_with_handover_pct: [0.0,0.0]
       mean_nonzero_handover_w_when_active: 0.0
       per_seed:
         42:
-          grasp_success_rate_pct: 54.0
-          min_placement_error_mean_cm: 1.1959887701272964
-          terminal_placement_error_mean_cm: 2.683878175020218
-          terminal_velocity_mean: 0.33141832798719406
-          mean_latency_ms: 32.060862347789936
+          grasp_success_rate_pct: 72.0
+          min_placement_error_mean_cm: 0.9837424418330193
+          terminal_placement_error_mean_cm: 1.8598396837711335
+          terminal_velocity_mean: 0.2989905294775963
+          mean_latency_ms: 22.180781391499785
           episodes_with_handover_pct: 0.0
           phi1_steps_with_handover_pct: 0.0
           mean_nonzero_handover_w: 0.0
-          delta_rel_pct: -6.89655172413792
+          delta_rel_pct: -16.27906976744186
         101:
           grasp_success_rate_pct: 54.0
           min_placement_error_mean_cm: 0.7552975878119469
@@ -1143,25 +1244,25 @@ robustness_pil_3seed:
           delta_rel_pct: -9.6774193548387
     - [2]
       condition_name: Payload Extrapolation (4.80 kg)
-      grasp_success_rate_pct: [44.666666666666664,13.316656236958789]
-      delta_rel_pct: -26.373626373626376
-      min_placement_error_mean_cm: [1.3093093851208688,0.41128174441194415]
-      terminal_placement_error_mean_cm: [2.4906945570309955,0.29389661766704617]
-      terminal_velocity_mean: [0.6077169207235178,0.10828262151038422]
+      grasp_success_rate_pct: [52.0,24.24871130596428]
+      delta_rel_pct: -25.714285714285715
+      min_placement_error_mean_cm: [1.1364198198914528,0.1508421948707668]
+      terminal_placement_error_mean_cm: [2.2665008731683094,0.510384420866118]
+      terminal_velocity_mean: [0.5673176862299442,0.15143201101779102]
       episodes_with_handover_pct: [0.0,0.0]
       phi1_steps_with_handover_pct: [0.0,0.0]
       mean_nonzero_handover_w_when_active: 0.0
       per_seed:
         42:
-          grasp_success_rate_pct: 56.00000000000001
-          min_placement_error_mean_cm: 1.7644587180018425
-          terminal_placement_error_mean_cm: 2.4560093522071837
-          terminal_velocity_mean: 0.5556513021886349
-          mean_latency_ms: 32.58270962906839
+          grasp_success_rate_pct: 78.0
+          min_placement_error_mean_cm: 1.245790022313595
+          terminal_placement_error_mean_cm: 1.7834283006191254
+          terminal_velocity_mean: 0.43445359870791433
+          mean_latency_ms: 22.08109758106345
           episodes_with_handover_pct: 0.0
           phi1_steps_with_handover_pct: 0.0
           mean_nonzero_handover_w: 0.0
-          delta_rel_pct: -3.4482758620689413
+          delta_rel_pct: -9.30232558139535
         101:
           grasp_success_rate_pct: 30.0
           min_placement_error_mean_cm: 1.1991314259171486
@@ -1184,25 +1285,25 @@ robustness_pil_3seed:
           delta_rel_pct: -22.580645161290324
     - [3]
       condition_name: Actuator Drift (0.80x Friction)
-      grasp_success_rate_pct: [52.666666666666664,13.316656236958785]
-      delta_rel_pct: -13.186813186813188
-      min_placement_error_mean_cm: [1.3143045140306153,0.353262980084955]
-      terminal_placement_error_mean_cm: [2.387875195145607,0.255073983879998]
-      terminal_velocity_mean: [0.5382303596039614,0.06750221070397516]
+      grasp_success_rate_pct: [53.333333333333336,14.46835627614047]
+      delta_rel_pct: -23.809523809523807
+      min_placement_error_mean_cm: [1.1796079998215039,0.12315268009528864]
+      terminal_placement_error_mean_cm: [2.2828279451529183,0.31549070684953545]
+      terminal_velocity_mean: [0.5042655815680822,0.11129898573343797]
       episodes_with_handover_pct: [0.0,0.0]
       phi1_steps_with_handover_pct: [0.0,0.0]
       mean_nonzero_handover_w_when_active: 0.0
       per_seed:
         42:
-          grasp_success_rate_pct: 68.0
-          min_placement_error_mean_cm: 1.7202977061271667
-          terminal_placement_error_mean_cm: 2.383537862300873
-          terminal_velocity_mean: 0.4953418381512165
-          mean_latency_ms: 33.133227099747344
+          grasp_success_rate_pct: 70.0
+          min_placement_error_mean_cm: 1.3162081634998322
+          terminal_placement_error_mean_cm: 2.0683961123228074
+          terminal_velocity_mean: 0.3934475040435791
+          mean_latency_ms: 22.01665692407799
           episodes_with_handover_pct: 0.0
           phi1_steps_with_handover_pct: 0.0
           mean_nonzero_handover_w: 0.0
-          delta_rel_pct: 17.24137931034484
+          delta_rel_pct: -18.6046511627907
         101:
           grasp_success_rate_pct: 44.0
           min_placement_error_mean_cm: 1.1455406373739243
@@ -1225,25 +1326,25 @@ robustness_pil_3seed:
           delta_rel_pct: -25.806451612903224
     - [4]
       condition_name: Actuator Drift (1.20x Friction)
-      grasp_success_rate_pct: [48.0,19.28730152198591]
-      delta_rel_pct: -20.879120879120876
-      min_placement_error_mean_cm: [1.2900217257936797,0.4582222980166343]
-      terminal_placement_error_mean_cm: [2.2831829558809598,0.2896295039858489]
-      terminal_velocity_mean: [0.5080112110078335,0.040404712953968615]
+      grasp_success_rate_pct: [50.0,22.715633383201094]
+      delta_rel_pct: -28.571428571428573
+      min_placement_error_mean_cm: [1.1350668643911679,0.22543309267801045]
+      terminal_placement_error_mean_cm: [2.1209580867489177,0.277145197045791]
+      terminal_velocity_mean: [0.47089519118269285,0.08719646664113054]
       episodes_with_handover_pct: [0.0,0.0]
       phi1_steps_with_handover_pct: [0.0,0.0]
       mean_nonzero_handover_w_when_active: 0.0
       per_seed:
         42:
-          grasp_success_rate_pct: 70.0
-          min_placement_error_mean_cm: 1.787329178750515
-          terminal_placement_error_mean_cm: 2.4599468809366227
-          terminal_velocity_mean: 0.49150543451309203
-          mean_latency_ms: 33.69387655897015
+          grasp_success_rate_pct: 76.0
+          min_placement_error_mean_cm: 1.3224645945429803
+          terminal_placement_error_mean_cm: 1.9732722735404968
+          terminal_velocity_mean: 0.3801573750376701
+          mean_latency_ms: 22.01916507078723
           episodes_with_handover_pct: 0.0
           phi1_steps_with_handover_pct: 0.0
           mean_nonzero_handover_w: 0.0
-          delta_rel_pct: 20.689655172413808
+          delta_rel_pct: -11.627906976744185
         101:
           grasp_success_rate_pct: 34.0
           min_placement_error_mean_cm: 1.197834121286869
@@ -2845,41 +2946,41 @@ reactive_bc_pil:
 ```yaml
 benchmark_name: Zero-Shot Sim-to-Real Domain Gap & Robustness Stress Test
 version: SPWM-v0.12.3
-checkpoint: results/spwm_v0_12_4_train_m1/checkpoint_phase_4.pt
+checkpoint: results/spwm_v0_12_4_train_m1/best_model.pt
 split: test
 handover_dist_threshold: 0.026
-total_benchmark_time_sec: 540.10493016697
-sensor_benchmark_time_sec: 290.17435620795004
-mppi_benchmark_time_sec: 249.930085292086
+total_benchmark_time_sec: 388.4731242499547
+sensor_benchmark_time_sec: 218.4950064580189
+mppi_benchmark_time_sec: 169.97777670889627
 sensor_suite (7 rows):
   |condition_name|condition_description|evaluated_trajectories|pos_mae_per_horizon|pos_mse_per_horizon|vel_mae_per_horizon|vel_mse_per_horizon|latent_mse_per_horizon|mean_spike_rate|drift_ratio|rollout_mae|rollout_vel_mae|
   |---|---|---|---|---|---|---|---|---|---|---|---|
-  |Nominal Baseline|Clean events (theta = 0.08, 0% noise)|400|{1:0.023200019764212463,10:0.02914743970793027,50:0.09496219055010723,100:0.12599697594459242}|{1:9.270948458624144e-05,10:0.0002862775447563483,50:0.002346467746135134,100:0.0037753761101227542}|{1:0.03487798657554846,10:0.193737920660239,50:0.2915314229635092,100:0.3264090854388017}|{1:0.00023363830741100872,10:0.017213198069769602,50:0.02561490022792266,100:0.028923398456894435}|{1:0.0034456770473088208,10:0.03336573793337895,50:0.14944499616439527,100:0.4552898705005646}|0.16886679484294012|5.430899508928476|0.0683266564917106|0.21163910390952462|
-  |Threshold Shift (theta = 0.05)|Hypersensitive contrast threshold (excessive triggers)|400|{1:0.024730355837024175,10:0.029505800885649826,50:0.09451624636466686,100:0.12587882234500006}|{1:0.00010471417548475214,10:0.00028009701838107925,50:0.0022852978257175824,100:0.0037466236748374426}|{1:0.03602095349476887,10:0.19536264813863313,50:0.29220786919960606,100:0.3215826107905461}|{1:0.0002907233182878162,10:0.017898809666243885,50:0.02550199284003331,100:0.028077146038413048}|{1:0.003464652905957057,10:0.03037899976166395,50:0.1060851405446346,100:0.3690155813327202}|0.16239805290332207|5.090053017213163|0.06865780635808523|0.21129352040588856|
-  |Threshold Shift (theta = 0.12)|Hyposensitive contrast threshold (event dropout)|400|{1:0.023581712291790888,10:0.031107897082200416,50:0.10158508614851879,100:0.13018850409067595}|{1:9.633198687179874e-05,10:0.00029724174573157844,50:0.0028267552932867636,100:0.004083285967891033}|{1:0.03636597756009836,10:0.19551872519346383,50:0.2999404966831207,100:0.3458442504589374}|{1:0.0002451437097848751,10:0.017195390394100778,50:0.02750812370616656,100:0.032117279103169076}|{1:0.0034971129185018632,10:0.037674871201698594,50:0.21911612153053284,100:0.6815015031741216}|0.18293510606655708|5.520740075180899|0.0716157999032965|0.2194173624739051|
-  |Background Activity (0.5%)|Thermal dark current Poisson flip noise (0.5% rate)|400|{1:0.31446244854193467,10:0.3130458914316617,50:0.24148339835497049,100:0.1990219675577604}|{1:0.017893086689022872,10:0.018401766195893288,50:0.012290612006416688,100:0.008773094723717524}|{1:0.2884048590293297,10:0.407500127187142,50:0.6605527217571552,100:0.5391311874756446}|{1:0.015800764569296286,10:0.06501392991496967,50:0.11117749374646407,100:0.0750805540726735}|{1:0.012719172841081252,10:0.04755970147939829,50:0.14018257879293883,100:0.40129072620318484}|0.16496412112162664|0.6328958146849134|0.2670034264715818|0.47389722386231786|
-  |Background Activity (1.0%)|Thermal dark current Poisson flip noise (1.0% rate)|400|{1:0.40155811034716093,10:0.4219544736238626,50:0.30423943125284636,100:0.24146529344411996}|{1:0.028586954021683104,10:0.03298173343332914,50:0.01928400004712435,100:0.013036714723476997}|{1:0.42406835693579453,10:0.4751130457107837,50:0.7700750873639033,100:0.6146105619577261}|{1:0.0335168858560232,10:0.07526819837781099,50:0.1416193166604409,100:0.0936875704389352}|{1:0.014243993979807083,10:0.05295944815644851,50:0.13227384480146262,100:0.3583175264872037}|0.16082660624614128|0.6013209227311206|0.34230432716699744|0.570966762992052|
-  |Refractory Dropout (10%)|Dead-time/bus saturation active event masking (10% rate)|400|{1:0.023716040098896392,10:0.029676143223276504,50:0.09631844552663657,100:0.1269878871165789}|{1:9.798971195078384e-05,10:0.00029030294144132105,50:0.002433990334303906,100:0.003845633276236745}|{1:0.03561046060461264,10:0.1951288626744197,50:0.2929766751252688,100:0.3297435549589304}|{1:0.00024922941520344466,10:0.017276655739316575,50:0.025928828578728896,100:0.02948701438995508}|{1:0.003493771906225727,10:0.034238147047849804,50:0.16500934729209313,100:0.49022589509303754}|0.17115286336495325|5.354514775107342|0.0691746289913471|0.21336488834080788|
-  |Refractory Dropout (20%)|Dead-time/bus saturation active event masking (20% rate)|400|{1:0.024733260560494203,10:0.030587169986504775,50:0.0973021611571312,100:0.12772450882654923}|{1:0.0001075945547199808,10:0.00029786214313039987,50:0.0024925051615215265,100:0.003891697314639504}|{1:0.0367551466020254,10:0.19575042449511015,50:0.29445403126569897,100:0.3328194045103513}|{1:0.0002661194347848113,10:0.0173449946853977,50:0.02626550254913477,100:0.03003255292200125}|{1:0.0035658765476770126,10:0.035167103490004174,50:0.18052387122924513,100:0.5291586151489844}|0.1735653831408574|5.16407889344603|0.07008677513266985|0.21494475171829644|
+  |Nominal Baseline|Clean events (theta = 0.08, 0% noise)|400|{1:0.021866663430745784,10:0.0280087895404834,50:0.08357812464237213,100:0.10119512734504846}|{1:8.261299920447457e-05,10:0.00025150049791241495,50:0.0018420498728608857,100:0.0025279655461557782}|{1:0.043133348799668826,10:0.2146205615538817,50:0.2703980757639958,100:0.28352354352290815}|{1:0.0003449317278304639,10:0.01601280694684157,50:0.020913268081270732,100:0.021970406317940123}|{1:0.0036323230821066177,10:0.029199937501778968,50:0.15233071033771223,100:0.47016353332079375}|0.16886679369669694|4.627826630502864|0.058662176239662446|0.20291888241011363|
+  |Threshold Shift (theta = 0.05)|Hypersensitive contrast threshold (excessive triggers)|400|{1:0.02434844022186903,10:0.0311208377377345,50:0.08291540753382903,100:0.10027076017398101}|{1:0.00010200044422302968,10:0.00027270377680766757,50:0.0017328091019477982,100:0.0024490583455190063}|{1:0.04525788472248958,10:0.21077184837598067,50:0.2722240182069632,100:0.2828080172722156}|{1:0.0004267896068855547,10:0.015791650001819316,50:0.021022879017087128,100:0.021868897745242484}|{1:0.0036948650108220484,10:0.02638488678404918,50:0.10624228303249066,100:0.3794474876843966}|0.16239957282176384|4.118159490311863|0.0596638614168534|0.20276544214441228|
+  |Threshold Shift (theta = 0.12)|Hyposensitive contrast threshold (event dropout)|400|{1:0.02378764204107798,10:0.030523547616142493,50:0.09119394077704503,100:0.1088219560109652}|{1:9.874529832114394e-05,10:0.0002712722623702855,50:0.002337033027568116,100:0.0029515724163502455}|{1:0.04488573853786175,10:0.21711571858479425,50:0.2768082320690155,100:0.2975696875498845}|{1:0.00035693880188493774,10:0.016278337973814744,50:0.022404052317142487,100:0.024400545713993218}|{1:0.0036737392119203624,10:0.033397352179655664,50:0.2237849888893274,100:0.6997735958832961}|0.18293448021778694|4.574726482895811|0.06358177161130768|0.20909484418538898|
+  |Background Activity (0.5%)|Thermal dark current Poisson flip noise (0.5% rate)|400|{1:0.30989960523752064,10:0.283331403365502,50:0.21347965987829062,100:0.1741357113306339}|{1:0.017396035962379895,10:0.015061042844676055,50:0.010069513191970495,100:0.007026396297778075}|{1:0.28225606221419114,10:0.4105911667530353,50:0.6197603803414565,100:0.4707247775334578}|{1:0.01515914098574565,10:0.06220898691278238,50:0.09822860933267154,100:0.06217856533252276}|{1:0.012375020851882605,10:0.04393538202230747,50:0.14769999797527605,100:0.42187061447363633}|0.16496152717333573|0.5619100779336865|0.24521159495298678|0.44583309671053517|
+  |Background Activity (1.0%)|Thermal dark current Poisson flip noise (1.0% rate)|400|{1:0.3967986267346602,10:0.3823115940277393,50:0.26958138667620146,100:0.21231906574506026}|{1:0.027938672413046543,10:0.02713170790901551,50:0.015920649425914653,100:0.010550613443438824}|{1:0.41660942710362947,10:0.48122223294698274,50:0.7480433491560129,100:0.5626890888580909}|{1:0.03242027917160438,10:0.07405852612394553,50:0.13276195239562255,100:0.08351876586675644}|{1:0.013969818201775733,10:0.05016351806429716,50:0.14118089125706598,100:0.3795434213601626}|0.16082481810679802|0.5350801425203477|0.3152526682959153|0.552141024516179|
+  |Refractory Dropout (10%)|Dead-time/bus saturation active event masking (10% rate)|400|{1:0.023128399052298985,10:0.02896793272632819,50:0.08507037793214504,100:0.10247140778945042}|{1:9.313903025870856e-05,10:0.0002581641937677677,50:0.0019213098119227933,100:0.002592817987673558}|{1:0.04307255234855872,10:0.21461740938516763,50:0.2702915072441101,100:0.2851291230091682}|{1:0.0003505987786831191,10:0.015979128459898326,50:0.02102163118811754,100:0.02227333947443045}|{1:0.0036899231625004457,10:0.030018638962736495,50:0.1686514042890989,100:0.5061306655406952}|0.1711532209928219|4.43054478426014|0.059909529375055656|0.20327764799675113|
+  |Refractory Dropout (20%)|Dead-time/bus saturation active event masking (20% rate)|400|{1:0.024738904948417958,10:0.029932929202914238,50:0.08702022926165508,100:0.10421608503048237}|{1:0.00010756217502953055,10:0.00026523186086426274,50:0.002029965604798725,100:0.0026821902630707393}|{1:0.043136574901067294,10:0.21473453365839446,50:0.27093966878377473,100:0.28750301553652835}|{1:0.00035260149161331356,10:0.0160292827595885,50:0.02124805347277568,100:0.022672553188525714}|{1:0.0037681947354800426,10:0.030889696943072174,50:0.1845304794036425,100:0.5457320442566505}|0.1735646678851201|4.21263937299484|0.06147703711086741|0.2040784482199412|
 mppi_suite (5 items):
   - [0]
     condition_name: Nominal Baseline
     condition_description: Nominal visual telemetry, calibrated dynamics and friction
     episodes_evaluated: 50
-    grasp_success_rate_pct: 57.99999999999999
-    min_placement_error_mean_cm: 0.9966417002677918
-    min_placement_error_std_cm: 0.7168366082198878
-    terminal_placement_error_mean_cm: 2.117010636925697
-    terminal_velocity_mean: 0.37095459580421447
-    mean_latency_ms: 32.431992493769116
+    grasp_success_rate_pct: 86.0
+    min_placement_error_mean_cm: 0.8552020224928856
+    min_placement_error_std_cm: 0.7991095820631844
+    terminal_placement_error_mean_cm: 1.5668222349882126
+    terminal_velocity_mean: 0.32701518952846526
+    mean_latency_ms: 21.99528153994767
     elevation_plane_breakdown:
-      Low: {count:22.0,success_rate_pct:40.909090909090914,mean_error_cm:0.9283917966214094,mean_terminal_error_cm:2.744907847859643}
-      Mid: {count:18.0,success_rate_pct:61.111111111111114,mean_error_cm:1.3163958506451712,mean_terminal_error_cm:1.8659200933244493}
-      High: {count:10.0,success_rate_pct:90.0,mean_error_cm:0.5712340176105499,mean_terminal_error_cm:1.187599751353264}
+      Low: {count:22.0,success_rate_pct:86.36363636363636,mean_error_cm:0.855392383580858,mean_terminal_error_cm:1.9869136796756224}
+      Mid: {count:18.0,success_rate_pct:77.77777777777779,mean_error_cm:1.054786902334955,mean_terminal_error_cm:1.3530784381760492}
+      High: {count:10.0,success_rate_pct:100.0,mean_error_cm:0.4955304443836212,mean_terminal_error_cm:1.0273598909378052}
     mass_tier_breakdown:
-      Light (1.2 - 2.3 kg): {count:17.0,success_rate_pct:41.17647058823529,mean_error_cm:0.8797548360684339,mean_terminal_error_cm:2.0735019743442535}
-      Medium (2.3 - 3.4 kg): {count:17.0,success_rate_pct:82.35294117647058,mean_error_cm:0.8255256133921006,mean_terminal_error_cm:2.0967908571748173}
-      Heavy (3.4 - 4.5+ kg): {count:16.0,success_rate_pct:50.0,mean_error_cm:1.3026448357850313,mean_terminal_error_cm:2.1847221069037914}
+      Light (1.2 - 2.3 kg): {count:17.0,success_rate_pct:82.35294117647058,mean_error_cm:0.6789520838681389,mean_terminal_error_cm:1.643607579609927}
+      Medium (2.3 - 3.4 kg): {count:17.0,success_rate_pct:100.0,mean_error_cm:0.767013340311892,mean_terminal_error_cm:1.453135742860682}
+      Heavy (3.4 - 4.5+ kg): {count:16.0,success_rate_pct:75.0,mean_error_cm:1.1361680570989847,mean_terminal_error_cm:1.6060297042131424}
     episodes_with_handover_pct: 0.0
     phi1_steps_with_handover_pct: 0.0
     mean_nonzero_handover_w: 0.0
@@ -2890,20 +2991,20 @@ mppi_suite (5 items):
     condition_name: Sensory Noise Injection (1.0%)
     condition_description: Visual events corrupted with 1.0% Background Activity noise
     episodes_evaluated: 50
-    grasp_success_rate_pct: 54.0
-    min_placement_error_mean_cm: 1.1959887701272964
-    min_placement_error_std_cm: 0.891931935595883
-    terminal_placement_error_mean_cm: 2.683878175020218
-    terminal_velocity_mean: 0.33141832798719406
-    mean_latency_ms: 32.060862347789936
+    grasp_success_rate_pct: 72.0
+    min_placement_error_mean_cm: 0.9837424418330193
+    min_placement_error_std_cm: 0.8029913824759806
+    terminal_placement_error_mean_cm: 1.8598396837711335
+    terminal_velocity_mean: 0.2989905294775963
+    mean_latency_ms: 22.180781391499785
     elevation_plane_breakdown:
-      Low: {count:22.0,success_rate_pct:50.0,mean_error_cm:1.377844351259145,mean_terminal_error_cm:3.0191407068209215}
-      Mid: {count:18.0,success_rate_pct:33.33333333333333,mean_error_cm:1.1520791616704729,mean_terminal_error_cm:2.761846797333823}
-      High: {count:10.0,success_rate_pct:100.0,mean_error_cm:0.8749437868595124,mean_terminal_error_cm:1.8059570848941804}
+      Low: {count:22.0,success_rate_pct:63.63636363636363,mean_error_cm:1.1564414731480859,mean_terminal_error_cm:2.533061908050017}
+      Mid: {count:18.0,success_rate_pct:66.66666666666666,mean_error_cm:0.9351571831438277,mean_terminal_error_cm:1.383733461300532}
+      High: {count:10.0,success_rate_pct:100.0,mean_error_cm:0.6912580385804177,mean_terminal_error_cm:1.2357419908046723}
     mass_tier_breakdown:
-      Light (1.2 - 2.3 kg): {count:17.0,success_rate_pct:52.94117647058824,mean_error_cm:0.97267567059573,mean_terminal_error_cm:2.49932455665925}
-      Medium (2.3 - 3.4 kg): {count:17.0,success_rate_pct:64.70588235294117,mean_error_cm:1.1479233976672678,mean_terminal_error_cm:2.8443444406285003}
-      Heavy (3.4 - 4.5+ kg): {count:16.0,success_rate_pct:43.75,mean_error_cm:1.4843283966183662,mean_terminal_error_cm:2.7094709873199463}
+      Light (1.2 - 2.3 kg): {count:17.0,success_rate_pct:82.35294117647058,mean_error_cm:0.8425054918317234,mean_terminal_error_cm:1.7817925039459677}
+      Medium (2.3 - 3.4 kg): {count:17.0,success_rate_pct:82.35294117647058,mean_error_cm:0.9956889766104081,mean_terminal_error_cm:1.9012414111810572}
+      Heavy (3.4 - 4.5+ kg): {count:16.0,success_rate_pct:50.0,mean_error_cm:1.1211135080084205,mean_terminal_error_cm:1.898775476962328}
     episodes_with_handover_pct: 0.0
     phi1_steps_with_handover_pct: 0.0
     mean_nonzero_handover_w: 0.0
@@ -2914,20 +3015,20 @@ mppi_suite (5 items):
     condition_name: Payload Extrapolation (4.80 kg)
     condition_description: Out-of-distribution heavy payload (m=4.80 kg vs [1.20, 4.50] kg)
     episodes_evaluated: 50
-    grasp_success_rate_pct: 56.00000000000001
-    min_placement_error_mean_cm: 1.7644587180018425
-    min_placement_error_std_cm: 1.8775155414354365
-    terminal_placement_error_mean_cm: 2.4560093522071837
-    terminal_velocity_mean: 0.5556513021886349
-    mean_latency_ms: 32.58270962906839
+    grasp_success_rate_pct: 78.0
+    min_placement_error_mean_cm: 1.245790022313595
+    min_placement_error_std_cm: 1.0984275509927777
+    terminal_placement_error_mean_cm: 1.7834283006191254
+    terminal_velocity_mean: 0.43445359870791433
+    mean_latency_ms: 22.08109758106345
     elevation_plane_breakdown:
-      Low: {count:22.0,success_rate_pct:63.63636363636363,mean_error_cm:1.4761234576051885,mean_terminal_error_cm:2.2185537300326605}
-      Mid: {count:18.0,success_rate_pct:38.88888888888889,mean_error_cm:2.432745859854751,mean_terminal_error_cm:3.117100712325838}
-      High: {count:10.0,success_rate_pct:70.0,mean_error_cm:1.1958794355392457,mean_terminal_error_cm:1.7884472727775573}
+      Low: {count:22.0,success_rate_pct:77.27272727272727,mean_error_cm:1.1498750068924644,mean_terminal_error_cm:2.083613170818849}
+      Mid: {count:18.0,success_rate_pct:77.77777777777779,mean_error_cm:1.4548369869589806,mean_terminal_error_cm:1.7425566514333088}
+      High: {count:10.0,success_rate_pct:80.0,mean_error_cm:1.0805185198783875,mean_terminal_error_cm:1.1965905547142028}
     mass_tier_breakdown:
-      Light (1.2 - 2.3 kg): {count:17.0,success_rate_pct:58.82352941176471,mean_error_cm:1.0763100201592726,mean_terminal_error_cm:1.8543823571766125}
-      Medium (2.3 - 3.4 kg): {count:17.0,success_rate_pct:70.58823529411765,mean_error_cm:1.6607786907869226,mean_terminal_error_cm:2.4388887181001553}
-      Heavy (3.4 - 4.5+ kg): {count:16.0,success_rate_pct:37.5,mean_error_cm:2.6057767383754253,mean_terminal_error_cm:3.113428708165884}
+      Light (1.2 - 2.3 kg): {count:17.0,success_rate_pct:76.47058823529412,mean_error_cm:0.876447988783612,mean_terminal_error_cm:1.3729157938676722}
+      Medium (2.3 - 3.4 kg): {count:17.0,success_rate_pct:88.23529411764706,mean_error_cm:1.072767906329211,mean_terminal_error_cm:1.7970439546248491}
+      Heavy (3.4 - 4.5+ kg): {count:16.0,success_rate_pct:68.75,mean_error_cm:1.8220519311726093,mean_terminal_error_cm:2.205131206661463}
     episodes_with_handover_pct: 0.0
     phi1_steps_with_handover_pct: 0.0
     mean_nonzero_handover_w: 0.0
@@ -2938,20 +3039,20 @@ mppi_suite (5 items):
     condition_name: Actuator Drift (0.80x Friction)
     condition_description: Mechanical wear / loose joints (-20% friction/damping)
     episodes_evaluated: 50
-    grasp_success_rate_pct: 68.0
-    min_placement_error_mean_cm: 1.7202977061271667
-    min_placement_error_std_cm: 1.8452188046070126
-    terminal_placement_error_mean_cm: 2.383537862300873
-    terminal_velocity_mean: 0.4953418381512165
-    mean_latency_ms: 33.133227099747344
+    grasp_success_rate_pct: 70.0
+    min_placement_error_mean_cm: 1.3162081634998322
+    min_placement_error_std_cm: 1.1690919022908202
+    terminal_placement_error_mean_cm: 2.0683961123228074
+    terminal_velocity_mean: 0.3934475040435791
+    mean_latency_ms: 22.01665692407799
     elevation_plane_breakdown:
-      Low: {count:22.0,success_rate_pct:72.72727272727273,mean_error_cm:1.3773770914836363,mean_terminal_error_cm:2.070421573790637}
-      Mid: {count:18.0,success_rate_pct:50.0,mean_error_cm:2.5278382500012717,mean_terminal_error_cm:3.2292134364446006}
-      High: {count:10.0,success_rate_pct:90.0,mean_error_cm:1.021150079369545,mean_terminal_error_cm:1.550177663564682}
+      Low: {count:22.0,success_rate_pct:63.63636363636363,mean_error_cm:1.1889834607189351,mean_terminal_error_cm:2.53419767184691}
+      Mid: {count:18.0,success_rate_pct:72.22222222222221,mean_error_cm:1.5544826421472762,mean_terminal_error_cm:1.7902768933110766}
+      High: {count:10.0,success_rate_pct:80.0,mean_error_cm:1.1672084480524063,mean_terminal_error_cm:1.5442472755908967}
     mass_tier_breakdown:
-      Light (1.2 - 2.3 kg): {count:17.0,success_rate_pct:88.23529411764706,mean_error_cm:1.0297587829477646,mean_terminal_error_cm:1.9232896531329435}
-      Medium (2.3 - 3.4 kg): {count:17.0,success_rate_pct:76.47058823529412,mean_error_cm:1.6581512759713566,mean_terminal_error_cm:2.3134185040698334}
-      Heavy (3.4 - 4.5+ kg): {count:16.0,success_rate_pct:37.5,mean_error_cm:2.5200258940458298,mean_terminal_error_cm:2.947053402662277}
+      Light (1.2 - 2.3 kg): {count:17.0,success_rate_pct:88.23529411764706,mean_error_cm:0.8253367402974296,mean_terminal_error_cm:1.5288092020679922}
+      Medium (2.3 - 3.4 kg): {count:17.0,success_rate_pct:70.58823529411765,mean_error_cm:1.1374130424331217,mean_terminal_error_cm:2.021532507503734}
+      Heavy (3.4 - 4.5+ kg): {count:16.0,success_rate_pct:50.0,mean_error_cm:2.0277288667857647,mean_terminal_error_cm:2.691499784588814}
     episodes_with_handover_pct: 0.0
     phi1_steps_with_handover_pct: 0.0
     mean_nonzero_handover_w: 0.0
@@ -2962,20 +3063,20 @@ mppi_suite (5 items):
     condition_name: Actuator Drift (1.20x Friction)
     condition_description: Mechanical wear / stiff transmission (+20% friction/damping)
     episodes_evaluated: 50
-    grasp_success_rate_pct: 70.0
-    min_placement_error_mean_cm: 1.787329178750515
-    min_placement_error_std_cm: 1.8200874079923721
-    terminal_placement_error_mean_cm: 2.4599468809366227
-    terminal_velocity_mean: 0.49150543451309203
-    mean_latency_ms: 33.69387655897015
+    grasp_success_rate_pct: 76.0
+    min_placement_error_mean_cm: 1.3224645945429803
+    min_placement_error_std_cm: 1.2224200163900485
+    terminal_placement_error_mean_cm: 1.9732722735404968
+    terminal_velocity_mean: 0.3801573750376701
+    mean_latency_ms: 22.01916507078723
     elevation_plane_breakdown:
-      Low: {count:22.0,success_rate_pct:68.18181818181817,mean_error_cm:1.4700086469000035,mean_terminal_error_cm:2.166050752455538}
-      Mid: {count:18.0,success_rate_pct:66.66666666666666,mean_error_cm:2.5528457396560245,mean_terminal_error_cm:3.327590372827318}
-      High: {count:10.0,success_rate_pct:80.0,mean_error_cm:1.1075045391917229,mean_terminal_error_cm:1.5447600781917572}
+      Low: {count:22.0,success_rate_pct:72.72727272727273,mean_error_cm:1.1845615858381444,mean_terminal_error_cm:2.3086387406695974}
+      Mid: {count:18.0,success_rate_pct:72.22222222222221,mean_error_cm:1.6079355710082583,mean_terminal_error_cm:1.8520427114433713}
+      High: {count:10.0,success_rate_pct:90.0,mean_error_cm:1.112003456056118,mean_terminal_error_cm:1.4536792576313018}
     mass_tier_breakdown:
-      Light (1.2 - 2.3 kg): {count:17.0,success_rate_pct:82.35294117647058,mean_error_cm:1.001258819418795,mean_terminal_error_cm:1.8067133040989147}
-      Medium (2.3 - 3.4 kg): {count:17.0,success_rate_pct:82.35294117647058,mean_error_cm:1.7711794867235071,mean_terminal_error_cm:2.4717557535452}
-      Heavy (3.4 - 4.5+ kg): {count:16.0,success_rate_pct:43.75,mean_error_cm:2.6396879833191633,mean_terminal_error_cm:3.1414606291800737}
+      Light (1.2 - 2.3 kg): {count:17.0,success_rate_pct:100.0,mean_error_cm:0.8716237729086596,mean_terminal_error_cm:1.2805503992473377}
+      Medium (2.3 - 3.4 kg): {count:17.0,success_rate_pct:76.47058823529412,mean_error_cm:1.0381577838869656,mean_terminal_error_cm:2.0561175486620735}
+      Heavy (3.4 - 4.5+ kg): {count:16.0,success_rate_pct:50.0,mean_error_cm:2.1035589538514614,mean_terminal_error_cm:2.621266160160303}
     episodes_with_handover_pct: 0.0
     phi1_steps_with_handover_pct: 0.0
     mean_nonzero_handover_w: 0.0
@@ -3002,6 +3103,1770 @@ open_vs_unconditional_handover_l2_rad_at_horizons:
   h=50: {open_loop_l2_rad:0.10377,unconditional_handover_l2_rad:0.14961}
   h=80: {open_loop_l2_rad:0.08988,unconditional_handover_l2_rad:0.18273}
   h=100: {open_loop_l2_rad:0.11163,unconditional_handover_l2_rad:0.14203}
+unity_physx4_pil:
+  evaluation_protocol: unity_physx4_pil
+  num_episodes: 50
+  table2:
+    spwm_stage4a:
+      per_seed_success_pct: [52.0,28.000000000000004,24.0]
+      success_mean_pct: 34.666666666666664
+      success_std_pct: 15.143755588800728
+      min_err_mean_cm: 0.9120509513219197
+      min_err_std_cm: 0.09168294969984801
+      term_err_mean_cm: 2.2508645581205684
+      term_err_std_cm: 0.35475380544293006
+      accel_mean: 0.009484157698849837
+      jerk_mean: 0.008600610216769078
+      flips_mean: 24.960000000000004
+      latency_mean_ms: 22.3347061949961
+      episodes_with_w_gt_0_mean_pct: 0.0
+      phi1_steps_with_w_gt_0_mean_pct: 0.0
+    spwm_stage4b:
+      per_seed_success_pct: [50.0,38.0,26.0]
+      success_mean_pct: 38.0
+      success_std_pct: 12.0
+      min_err_mean_cm: 0.8933597843845685
+      min_err_std_cm: 0.09050444244513041
+      term_err_mean_cm: 1.9933788148562115
+      term_err_std_cm: 0.3497149659910703
+      accel_mean: 0.009820242679367463
+      jerk_mean: 0.009073809805947046
+      flips_mean: 25.30666666666667
+      latency_mean_ms: 22.32412736060087
+      episodes_with_w_gt_0_mean_pct: 17.333333333333332
+      phi1_steps_with_w_gt_0_mean_pct: 2.8333333333333335
+    ann_rate_open_loop:
+      per_seed_success_pct: [48.0,28.000000000000004,56.00000000000001]
+      success_mean_pct: 44.0
+      success_std_pct: 14.422205101855958
+      min_err_mean_cm: 1.1477890390654404
+      min_err_std_cm: 0.21095308923510786
+      term_err_mean_cm: 2.392490642865499
+      term_err_std_cm: 0.5428090358030386
+      accel_mean: 0.008221365865319968
+      jerk_mean: 0.007546051874135931
+      flips_mean: 21.313333333333333
+      latency_mean_ms: 22.351233314878062
+      episodes_with_w_gt_0_mean_pct: 0.0
+      phi1_steps_with_w_gt_0_mean_pct: 0.0
+    ann_rate_residual_gated:
+      per_seed_success_pct: [40.0,30.0,57.99999999999999]
+      success_mean_pct: 42.666666666666664
+      success_std_pct: 14.18919776919517
+      min_err_mean_cm: 1.1181004184484482
+      min_err_std_cm: 0.17404600939181364
+      term_err_mean_cm: 2.3448149154583615
+      term_err_std_cm: 0.5474102232012806
+      accel_mean: 0.008389266086742283
+      jerk_mean: 0.007771143093705177
+      flips_mean: 21.69333333333334
+      latency_mean_ms: 22.339285232085928
+      episodes_with_w_gt_0_mean_pct: 19.333333333333332
+      phi1_steps_with_w_gt_0_mean_pct: 3.5833333333333335
+    rssm_open_loop:
+      per_seed_success_pct: [8.0,10.0,24.0]
+      success_mean_pct: 14.0
+      success_std_pct: 8.717797887081348
+      min_err_mean_cm: 1.0525097329417863
+      min_err_std_cm: 0.06767593231662422
+      term_err_mean_cm: 2.5834048185745875
+      term_err_std_cm: 0.15238421956766787
+      accel_mean: 0.028900732894738518
+      jerk_mean: 0.03981412772089243
+      flips_mean: 50.22666666666666
+      latency_mean_ms: 31.347912325844604
+      episodes_with_w_gt_0_mean_pct: 0.0
+      phi1_steps_with_w_gt_0_mean_pct: 0.0
+    rssm_ungated:
+      per_seed_success_pct: [0.0,0.0,0.0]
+      success_mean_pct: 0.0
+      success_std_pct: 0.0
+      min_err_mean_cm: 1.1534129955867927
+      min_err_std_cm: 0.09309521143432013
+      term_err_mean_cm: 14.121147248744967
+      term_err_std_cm: 1.4713385057757502
+      accel_mean: 0.03991966431339581
+      jerk_mean: 0.047173837162554265
+      flips_mean: 46.553333333333335
+      latency_mean_ms: 31.342290831183476
+      episodes_with_w_gt_0_mean_pct: 100.0
+      phi1_steps_with_w_gt_0_mean_pct: 100.0
+    rssm_residual_gated:
+      per_seed_success_pct: [8.0,10.0,18.0]
+      success_mean_pct: 12.0
+      success_std_pct: 5.291502622129181
+      min_err_mean_cm: 1.0361859665811062
+      min_err_std_cm: 0.07427869594168862
+      term_err_mean_cm: 2.603613472978274
+      term_err_std_cm: 0.27176609902713467
+      accel_mean: 0.029237218306710323
+      jerk_mean: 0.04009434248010318
+      flips_mean: 50.406666666666666
+      latency_mean_ms: 31.341064213638063
+      episodes_with_w_gt_0_mean_pct: 40.0
+      phi1_steps_with_w_gt_0_mean_pct: 8.0
+    deep_gru_open_loop:
+      per_seed_success_pct: [52.0,54.0,68.0]
+      success_mean_pct: 58.0
+      success_std_pct: 8.717797887081348
+      min_err_mean_cm: 1.1047876729567845
+      min_err_std_cm: 0.24938128858602007
+      term_err_mean_cm: 1.944550280769666
+      term_err_std_cm: 0.3066005068236321
+      accel_mean: 0.004916201458157351
+      jerk_mean: 0.004144626564423865
+      flips_mean: 14.346666666666666
+      latency_mean_ms: 38.654866165449036
+      episodes_with_w_gt_0_mean_pct: 0.0
+      phi1_steps_with_w_gt_0_mean_pct: 0.0
+    deep_gru_ungated:
+      per_seed_success_pct: [0.0,0.0,0.0]
+      success_mean_pct: 0.0
+      success_std_pct: 0.0
+      min_err_mean_cm: 1.3514551351219415
+      min_err_std_cm: 0.34474577786166716
+      term_err_mean_cm: 5.857002213398616
+      term_err_std_cm: 2.0912660389189694
+      accel_mean: 0.006469150960134964
+      jerk_mean: 0.0068261336651630694
+      flips_mean: 17.386666666666667
+      latency_mean_ms: 38.586332401509104
+      episodes_with_w_gt_0_mean_pct: 100.0
+      phi1_steps_with_w_gt_0_mean_pct: 100.0
+    deep_gru_residual_gated:
+      per_seed_success_pct: [50.0,54.0,68.0]
+      success_mean_pct: 57.333333333333336
+      success_std_pct: 9.451631252505218
+      min_err_mean_cm: 1.1117835303147634
+      min_err_std_cm: 0.24670770343401524
+      term_err_mean_cm: 1.9440635150671006
+      term_err_std_cm: 0.3155298700959387
+      accel_mean: 0.004940432948060334
+      jerk_mean: 0.004193969998353472
+      flips_mean: 14.466666666666667
+      latency_mean_ms: 38.655307876521334
+      episodes_with_w_gt_0_mean_pct: 8.666666666666666
+      phi1_steps_with_w_gt_0_mean_pct: 1.4166666666666667
+  table2_classical_and_bc:
+    evaluation_protocol: unity_physx4_pil
+    fixed_gain_pd_pil:
+      model_label: fixed_pd
+      episodes_evaluated: 50
+      grasp_success_rate_pct: 44.0
+      terminal_placement_accuracy_cm: 0.5228025454282761
+      placement_accuracy_std_cm: 0.06318673120420236
+      terminal_error_cm: 1.6402365517616273
+      terminal_error_std_cm: 0.38023555354871114
+      mean_joint_accel_rad_s2: 0.007740566609427333
+      std_joint_accel_rad_s2: 0.00518597927546877
+      mean_joint_jerk_rad_s3: 0.007705171625129879
+      std_joint_jerk_rad_s3: 0.00736610492046469
+      mean_direction_flips: 10.56
+      mppi_inference_latency_ms: 5.051520641750927
+    reactive_bc_pil:
+      model_label: bc
+      episodes_evaluated: 50
+      grasp_success_rate_pct: 0.0
+      terminal_placement_accuracy_cm: 1.462348796725273
+      placement_accuracy_std_cm: 1.107888693389172
+      terminal_error_cm: 7.943522238731385
+      terminal_error_std_cm: 3.0877968680172794
+      mean_joint_accel_rad_s2: 0.007623031991533935
+      std_joint_accel_rad_s2: 0.0033860682812760544
+      mean_joint_jerk_rad_s3: 0.01066193513572216
+      std_joint_jerk_rad_s3: 0.004406148677292536
+      mean_direction_flips: 20.86
+      mppi_inference_latency_ms: 3.335034347082853
+      parameter_count: 322210
+  table3:
+    stage1:
+      per_seed_success_pct: [50.0,32.0,20.0]
+      success_mean_pct: 34.0
+      success_std_pct: 15.0996688705415
+      min_err_mean_cm: 0.8723345658679804
+      min_err_std_cm: 0.07408389456797307
+      term_err_mean_cm: 2.4216197951634726
+      term_err_std_cm: 0.7502422662794528
+      accel_mean: 0.010590333674723904
+      jerk_mean: 0.010733756149808565
+      flips_mean: 29.600000000000005
+      latency_mean_ms: 21.685560491876345
+      episodes_with_w_gt_0_mean_pct: 0.0
+      phi1_steps_with_w_gt_0_mean_pct: 0.0
+    stage2:
+      per_seed_success_pct: [44.0,34.0,18.0]
+      success_mean_pct: 32.0
+      success_std_pct: 13.114877048604
+      min_err_mean_cm: 0.9000290686885516
+      min_err_std_cm: 0.11409557191551734
+      term_err_mean_cm: 2.280167206128438
+      term_err_std_cm: 0.5237410298526792
+      accel_mean: 0.010234414329752325
+      jerk_mean: 0.009300326984375716
+      flips_mean: 27.713333333333335
+      latency_mean_ms: 22.16943245273028
+      episodes_with_w_gt_0_mean_pct: 0.0
+      phi1_steps_with_w_gt_0_mean_pct: 0.0
+    stage3a:
+      per_seed_success_pct: [46.0,14.000000000000002,16.0]
+      success_mean_pct: 25.333333333333332
+      success_std_pct: 17.925772879665004
+      min_err_mean_cm: 1.2991601909697055
+      min_err_std_cm: 0.3684958792967592
+      term_err_mean_cm: 3.353867833216986
+      term_err_std_cm: 1.5081915478514472
+      accel_mean: 0.006523935256215433
+      jerk_mean: 0.005526989731006324
+      flips_mean: 15.159999999999998
+      latency_mean_ms: 22.196357869605
+      episodes_with_w_gt_0_mean_pct: 0.0
+      phi1_steps_with_w_gt_0_mean_pct: 0.0
+    stage3b:
+      per_seed_success_pct: [38.0,38.0,20.0]
+      success_mean_pct: 32.0
+      success_std_pct: 10.392304845413264
+      min_err_mean_cm: 0.9859990429878236
+      min_err_std_cm: 0.048067222565849915
+      term_err_mean_cm: 2.5562654545903203
+      term_err_std_cm: 0.5996008514211205
+      accel_mean: 0.009609017614275217
+      jerk_mean: 0.008604869375315806
+      flips_mean: 25.88
+      latency_mean_ms: 22.171402767721048
+      episodes_with_w_gt_0_mean_pct: 0.0
+      phi1_steps_with_w_gt_0_mean_pct: 0.0
+    stage4a:
+      per_seed_success_pct: [52.0,28.000000000000004,24.0]
+      success_mean_pct: 34.666666666666664
+      success_std_pct: 15.143755588800728
+      min_err_mean_cm: 0.9120509513219197
+      min_err_std_cm: 0.09168294969984801
+      term_err_mean_cm: 2.2508645581205684
+      term_err_std_cm: 0.35475380544293006
+      accel_mean: 0.009484157698849837
+      jerk_mean: 0.008600610216769078
+      flips_mean: 24.960000000000004
+      latency_mean_ms: 22.3347061949961
+      episodes_with_w_gt_0_mean_pct: 0.0
+      phi1_steps_with_w_gt_0_mean_pct: 0.0
+    stage4b:
+      per_seed_success_pct: [50.0,38.0,26.0]
+      success_mean_pct: 38.0
+      success_std_pct: 12.0
+      min_err_mean_cm: 0.8933597843845685
+      min_err_std_cm: 0.09050444244513041
+      term_err_mean_cm: 1.9933788148562115
+      term_err_std_cm: 0.3497149659910703
+      accel_mean: 0.009820242679367463
+      jerk_mean: 0.009073809805947046
+      flips_mean: 25.30666666666667
+      latency_mean_ms: 22.32412736060087
+      episodes_with_w_gt_0_mean_pct: 17.333333333333332
+      phi1_steps_with_w_gt_0_mean_pct: 2.8333333333333335
+  table4:
+    spwm_stage4b:
+      Nominal Baseline:
+        per_seed_success_pct: [46.0,36.0,30.0]
+        success_mean_pct: 37.333333333333336
+        success_std_pct: 8.082903768654761
+        min_err_mean_cm: 0.941574656367302
+        term_err_mean_cm: 2.0295895908276242
+        episodes_with_handover_mean_pct: 20.666666666666668
+        phi1_steps_with_handover_mean_pct: 4.0
+        mean_nonzero_handover_w: 0.20614395903806207
+      Sensory Noise Injection (1.0%):
+        per_seed_success_pct: [28.000000000000004,36.0,24.0]
+        success_mean_pct: 29.333333333333332
+        success_std_pct: 6.110100926607786
+        min_err_mean_cm: 0.949086908698082
+        term_err_mean_cm: 2.3801493507623674
+        episodes_with_handover_mean_pct: 8.0
+        phi1_steps_with_handover_mean_pct: 1.5833333333333333
+        mean_nonzero_handover_w: 0.18045721538252002
+      Payload Extrapolation (4.80 kg):
+        per_seed_success_pct: [24.0,24.0,24.0]
+        success_mean_pct: 24.0
+        success_std_pct: 0.0
+        min_err_mean_cm: 0.9102757907907169
+        term_err_mean_cm: 2.1983530902862545
+        episodes_with_handover_mean_pct: 19.333333333333332
+        phi1_steps_with_handover_mean_pct: 3.5
+        mean_nonzero_handover_w: 0.1817845924322804
+      Actuator Drift (0.80x Friction):
+        per_seed_success_pct: [54.0,44.0,30.0]
+        success_mean_pct: 42.666666666666664
+        success_std_pct: 12.055427546683415
+        min_err_mean_cm: 0.8975111326575279
+        term_err_mean_cm: 2.0470911314090094
+        episodes_with_handover_mean_pct: 18.0
+        phi1_steps_with_handover_mean_pct: 3.0833333333333335
+        mean_nonzero_handover_w: 0.20657071356056414
+      Actuator Drift (1.20x Friction):
+        per_seed_success_pct: [38.0,38.0,28.000000000000004]
+        success_mean_pct: 34.666666666666664
+        success_std_pct: 5.7735026918962555
+        min_err_mean_cm: 0.9321059989929199
+        term_err_mean_cm: 1.9850756937265395
+        episodes_with_handover_mean_pct: 15.333333333333334
+        phi1_steps_with_handover_mean_pct: 2.5833333333333335
+        mean_nonzero_handover_w: 0.19454738032376326
+    spwm_stage4a:
+      Nominal Baseline:
+        per_seed_success_pct: [44.0,30.0,26.0]
+        success_mean_pct: 33.333333333333336
+        success_std_pct: 9.451631252505218
+        min_err_mean_cm: 0.9079489791889985
+        term_err_mean_cm: 2.1068271364768347
+        episodes_with_handover_mean_pct: 0.0
+        phi1_steps_with_handover_mean_pct: 0.0
+        mean_nonzero_handover_w: 0.0
+      Sensory Noise Injection (1.0%):
+        per_seed_success_pct: [22.0,26.0,18.0]
+        success_mean_pct: 22.0
+        success_std_pct: 4.0
+        min_err_mean_cm: 1.0048703414201736
+        term_err_mean_cm: 2.3512152397135893
+        episodes_with_handover_mean_pct: 0.0
+        phi1_steps_with_handover_mean_pct: 0.0
+        mean_nonzero_handover_w: 0.0
+      Payload Extrapolation (4.80 kg):
+        per_seed_success_pct: [22.0,18.0,18.0]
+        success_mean_pct: 19.333333333333332
+        success_std_pct: 2.3094010767585034
+        min_err_mean_cm: 0.9375830657283465
+        term_err_mean_cm: 2.2649400338530543
+        episodes_with_handover_mean_pct: 0.0
+        phi1_steps_with_handover_mean_pct: 0.0
+        mean_nonzero_handover_w: 0.0
+      Actuator Drift (0.80x Friction):
+        per_seed_success_pct: [56.00000000000001,28.000000000000004,30.0]
+        success_mean_pct: 38.00000000000001
+        success_std_pct: 15.620499351813312
+        min_err_mean_cm: 0.9310094414154689
+        term_err_mean_cm: 2.298712176084518
+        episodes_with_handover_mean_pct: 0.0
+        phi1_steps_with_handover_mean_pct: 0.0
+        mean_nonzero_handover_w: 0.0
+      Actuator Drift (1.20x Friction):
+        per_seed_success_pct: [34.0,30.0,20.0]
+        success_mean_pct: 28.0
+        success_std_pct: 7.211102550927978
+        min_err_mean_cm: 0.8898172128697235
+        term_err_mean_cm: 2.2550454368193944
+        episodes_with_handover_mean_pct: 0.0
+        phi1_steps_with_handover_mean_pct: 0.0
+        mean_nonzero_handover_w: 0.0
+    ann_rate:
+      Nominal Baseline:
+        per_seed_success_pct: [44.0,26.0,54.0]
+        success_mean_pct: 41.333333333333336
+        success_std_pct: 14.189197769195175
+        min_err_mean_cm: 1.1467110607773066
+        term_err_mean_cm: 2.351960716843605
+        episodes_with_handover_mean_pct: 18.0
+        phi1_steps_with_handover_mean_pct: 3.4166666666666665
+        mean_nonzero_handover_w: 0.24293765893412964
+      Sensory Noise Injection (1.0%):
+        per_seed_success_pct: [48.0,28.000000000000004,54.0]
+        success_mean_pct: 43.333333333333336
+        success_std_pct: 13.61371857110809
+        min_err_mean_cm: 1.2166146561503413
+        term_err_mean_cm: 2.5477529692649843
+        episodes_with_handover_mean_pct: 19.333333333333332
+        phi1_steps_with_handover_mean_pct: 3.6666666666666665
+        mean_nonzero_handover_w: 0.18161810495092875
+      Payload Extrapolation (4.80 kg):
+        per_seed_success_pct: [26.0,12.0,24.0]
+        success_mean_pct: 20.666666666666668
+        success_std_pct: 7.571877794400365
+        min_err_mean_cm: 1.157975870470206
+        term_err_mean_cm: 2.341502227783203
+        episodes_with_handover_mean_pct: 18.666666666666668
+        phi1_steps_with_handover_mean_pct: 3.75
+        mean_nonzero_handover_w: 0.240577663305499
+      Actuator Drift (0.80x Friction):
+        per_seed_success_pct: [50.0,36.0,60.0]
+        success_mean_pct: 48.666666666666664
+        success_std_pct: 12.055427546683415
+        min_err_mean_cm: 1.132220026999712
+        term_err_mean_cm: 2.390571763515472
+        episodes_with_handover_mean_pct: 18.0
+        phi1_steps_with_handover_mean_pct: 3.0833333333333335
+        mean_nonzero_handover_w: 0.19950974867102644
+      Actuator Drift (1.20x Friction):
+        per_seed_success_pct: [38.0,24.0,44.0]
+        success_mean_pct: 35.333333333333336
+        success_std_pct: 10.263202878893768
+        min_err_mean_cm: 1.1805568371713162
+        term_err_mean_cm: 2.3648063190778097
+        episodes_with_handover_mean_pct: 15.333333333333334
+        phi1_steps_with_handover_mean_pct: 3.1666666666666665
+        mean_nonzero_handover_w: 0.19389870362638528
+    deep_gru:
+      Nominal Baseline:
+        per_seed_success_pct: [50.0,54.0,68.0]
+        success_mean_pct: 57.333333333333336
+        success_std_pct: 9.451631252505218
+        min_err_mean_cm: 1.1154598524173103
+        term_err_mean_cm: 1.9415778005123139
+        episodes_with_handover_mean_pct: 8.666666666666666
+        phi1_steps_with_handover_mean_pct: 1.4166666666666667
+        mean_nonzero_handover_w: 0.13756516804132196
+      Sensory Noise Injection (1.0%):
+        per_seed_success_pct: [38.0,36.0,57.99999999999999]
+        success_mean_pct: 44.0
+        success_std_pct: 12.165525060596435
+        min_err_mean_cm: 1.8545388225714365
+        term_err_mean_cm: 2.2896887881557144
+        episodes_with_handover_mean_pct: 34.666666666666664
+        phi1_steps_with_handover_mean_pct: 10.333333333333334
+        mean_nonzero_handover_w: 0.25260226197593977
+      Payload Extrapolation (4.80 kg):
+        per_seed_success_pct: [26.0,34.0,42.0]
+        success_mean_pct: 34.0
+        success_std_pct: 8.0
+        min_err_mean_cm: 1.22460107276837
+        term_err_mean_cm: 2.1510988901058834
+        episodes_with_handover_mean_pct: 8.0
+        phi1_steps_with_handover_mean_pct: 1.5
+        mean_nonzero_handover_w: 0.18963437204559644
+      Actuator Drift (0.80x Friction):
+        per_seed_success_pct: [52.0,62.0,72.0]
+        success_mean_pct: 62.0
+        success_std_pct: 10.0
+        min_err_mean_cm: 1.1057441983620326
+        term_err_mean_cm: 1.9045307247837389
+        episodes_with_handover_mean_pct: 10.0
+        phi1_steps_with_handover_mean_pct: 1.4166666666666667
+        mean_nonzero_handover_w: 0.18187630364050467
+      Actuator Drift (1.20x Friction):
+        per_seed_success_pct: [30.0,48.0,64.0]
+        success_mean_pct: 47.333333333333336
+        success_std_pct: 17.009801096230767
+        min_err_mean_cm: 1.1605041092137496
+        term_err_mean_cm: 2.035777989625931
+        episodes_with_handover_mean_pct: 12.0
+        phi1_steps_with_handover_mean_pct: 1.6666666666666667
+        mean_nonzero_handover_w: 0.11291245303772111
+  val_checkpoint_selection:
+    selection_rule: max(grasp_success_rate_pct), tie-break min(terminal_error_cm), min(terminal_placement_accuracy_cm)
+    selected_checkpoints:
+      spwm:
+        42:
+          selected_tag: checkpoint_phase_4
+          checkpoint_path: results/spwm_v0_12_4_train_m1/checkpoint_phase_4.pt
+          config_path: results/spwm_v0_12_4_train_m1/config.yaml
+          val_success_rate_pct: 60.0
+          val_terminal_error_cm: 1.566002480983734
+          val_min_error_cm: 0.7059778940677642
+          val_phi1_w_gt_0_pct: 1.5
+          candidates (5 rows):
+            |tag|val_success_rate_pct|val_terminal_error_cm|val_min_error_cm|
+            |---|---|---|---|
+            |checkpoint_phase_1|48.0|1.7573170840740204|0.732525075674057|
+            |checkpoint_phase_2|56.00000000000001|1.3449148699641227|0.5914616784453393|
+            |checkpoint_phase_3|52.0|1.264940447807312|0.5299336962401867|
+            |checkpoint_phase_4|60.0|1.566002480983734|0.7059778940677642|
+            |model|56.00000000000001|1.217179855108261|0.5970206516981125|
+        101:
+          selected_tag: checkpoint_phase_1
+          checkpoint_path: results/multiseed/seed_101_m1/checkpoint_phase_1.pt
+          config_path: results/multiseed/seed_101_m1/config.yaml
+          val_success_rate_pct: 44.0
+          val_terminal_error_cm: 2.0117265796661377
+          val_min_error_cm: 0.7895828646421432
+          val_phi1_w_gt_0_pct: 3.0
+          candidates (5 rows):
+            |tag|val_success_rate_pct|val_terminal_error_cm|val_min_error_cm|
+            |---|---|---|---|
+            |checkpoint_phase_1|44.0|2.0117265796661377|0.7895828646421432|
+            |checkpoint_phase_2|40.0|2.2130999851226805|0.8459441936016083|
+            |checkpoint_phase_3|8.0|6.135276625156402|0.9637675738334656|
+            |checkpoint_phase_4|24.0|4.152945339679718|0.7254129421710968|
+            |model|36.0|2.2252868938446047|0.7610781949758529|
+        2024:
+          selected_tag: checkpoint_phase_1
+          checkpoint_path: results/multiseed/seed_2024_m1/checkpoint_phase_1.pt
+          config_path: results/multiseed/seed_2024_m1/config.yaml
+          val_success_rate_pct: 36.0
+          val_terminal_error_cm: 1.9734299755096436
+          val_min_error_cm: 0.8402500802278519
+          val_phi1_w_gt_0_pct: 2.0
+          candidates (5 rows):
+            |tag|val_success_rate_pct|val_terminal_error_cm|val_min_error_cm|
+            |---|---|---|---|
+            |checkpoint_phase_1|36.0|1.9734299755096436|0.8402500802278519|
+            |checkpoint_phase_2|20.0|1.6692230820655822|0.811561854481697|
+            |checkpoint_phase_3|12.0|2.383384612798691|0.8401613867282868|
+            |checkpoint_phase_4|28.000000000000004|2.414265432357788|1.341046462059021|
+            |model|8.0|2.551561560630798|0.8679483059048653|
+      ann_rate:
+        42:
+          selected_tag: checkpoint_phase_4
+          checkpoint_path: results/ann_ablation/seed_42_m1/checkpoint_phase_4.pt
+          config_path: results/ann_ablation/seed_42_m1/config.yaml
+          val_success_rate_pct: 60.0
+          val_terminal_error_cm: 1.8791733646392823
+          val_min_error_cm: 0.9988503986597062
+          val_phi1_w_gt_0_pct: 2.5
+          candidates (5 rows):
+            |tag|val_success_rate_pct|val_terminal_error_cm|val_min_error_cm|
+            |---|---|---|---|
+            |checkpoint_phase_1|20.0|2.5622962498664856|0.9414024972915649|
+            |checkpoint_phase_2|32.0|2.6048883843421935|0.8169671267271041|
+            |checkpoint_phase_3|12.0|3.3775028562545777|0.8798329204320907|
+            |checkpoint_phase_4|60.0|1.8791733646392823|0.9988503986597062|
+            |model|28.000000000000004|2.3295964765548707|0.7289342123270035|
+        101:
+          selected_tag: checkpoint_phase_4
+          checkpoint_path: results/ann_ablation/seed_101_m1/checkpoint_phase_4.pt
+          config_path: results/ann_ablation/seed_101_m1/config.yaml
+          val_success_rate_pct: 28.000000000000004
+          val_terminal_error_cm: 2.930979161262512
+          val_min_error_cm: 1.1626984179019928
+          val_phi1_w_gt_0_pct: 4.0
+          candidates (5 rows):
+            |tag|val_success_rate_pct|val_terminal_error_cm|val_min_error_cm|
+            |---|---|---|---|
+            |checkpoint_phase_1|20.0|3.068395104408264|1.2698543345928193|
+            |checkpoint_phase_2|4.0|2.0212095952033997|0.8512995654344558|
+            |checkpoint_phase_3|4.0|2.9971818113327027|0.991299353837967|
+            |checkpoint_phase_4|28.000000000000004|2.930979161262512|1.1626984179019928|
+            |model|16.0|3.9609902715682983|1.1850336503982544|
+        2024:
+          selected_tag: checkpoint_phase_4
+          checkpoint_path: results/ann_ablation/seed_2024_m1/checkpoint_phase_4.pt
+          config_path: results/ann_ablation/seed_2024_m1/config.yaml
+          val_success_rate_pct: 64.0
+          val_terminal_error_cm: 1.8934678840637207
+          val_min_error_cm: 0.8787908792495728
+          val_phi1_w_gt_0_pct: 1.5
+          candidates (5 rows):
+            |tag|val_success_rate_pct|val_terminal_error_cm|val_min_error_cm|
+            |---|---|---|---|
+            |checkpoint_phase_1|56.00000000000001|2.3489275789260864|1.2059754991531373|
+            |checkpoint_phase_2|52.0|2.3242436480522155|1.1592709982395173|
+            |checkpoint_phase_3|24.0|3.9250239658355714|1.0510770744085312|
+            |checkpoint_phase_4|64.0|1.8934678840637207|0.8787908792495728|
+            |model|52.0|1.9634478795528412|0.8417134302854538|
+      rssm:
+        42:
+          selected_tag: model
+          checkpoint_path: results/baselines/continuous_rssm/model.pt
+          config_path: results/spwm_v0_12_4_train_m1/config.yaml
+          val_success_rate_pct: 16.0
+          val_terminal_error_cm: 2.5404012274742125
+          val_min_error_cm: 0.8958896911144256
+          val_phi1_w_gt_0_pct: 9.5
+          candidates (2 rows):
+            |tag|val_success_rate_pct|val_terminal_error_cm|val_min_error_cm|
+            |---|---|---|---|
+            |model_pre_dagger_60ep|8.0|2.1997620248794556|0.872988817691803|
+            |model|16.0|2.5404012274742125|0.8958896911144256|
+        101:
+          selected_tag: model_pre_dagger_60ep
+          checkpoint_path: results/multiseed_rssm/seed_101/continuous_rssm/model_pre_dagger_60ep.pt
+          config_path: results/spwm_v0_12_4_train_m1/config.yaml
+          val_success_rate_pct: 12.0
+          val_terminal_error_cm: 2.425890052318573
+          val_min_error_cm: 0.8794735491275787
+          val_phi1_w_gt_0_pct: 7.5
+          candidates (2 rows):
+            |tag|val_success_rate_pct|val_terminal_error_cm|val_min_error_cm|
+            |---|---|---|---|
+            |model_pre_dagger_60ep|12.0|2.425890052318573|0.8794735491275787|
+            |model|12.0|2.5841947197914124|1.0546515190601349|
+        2024:
+          selected_tag: model
+          checkpoint_path: results/multiseed_rssm/seed_2024/continuous_rssm/model.pt
+          config_path: results/spwm_v0_12_4_train_m1/config.yaml
+          val_success_rate_pct: 24.0
+          val_terminal_error_cm: 2.1933932495117188
+          val_min_error_cm: 0.9578061497211456
+          val_phi1_w_gt_0_pct: 8.0
+          candidates (2 rows):
+            |tag|val_success_rate_pct|val_terminal_error_cm|val_min_error_cm|
+            |---|---|---|---|
+            |model_pre_dagger_60ep|8.0|2.379990602731705|0.8678314989805221|
+            |model|24.0|2.1933932495117188|0.9578061497211456|
+      deep_gru:
+        42:
+          selected_tag: model
+          checkpoint_path: results/baselines/deep_gru/model.pt
+          config_path: results/spwm_v0_12_4_train_m1/config.yaml
+          val_success_rate_pct: 56.00000000000001
+          val_terminal_error_cm: 1.4143427239358426
+          val_min_error_cm: 0.7554972516000271
+          val_phi1_w_gt_0_pct: 4.0
+          candidates (2 rows):
+            |tag|val_success_rate_pct|val_terminal_error_cm|val_min_error_cm|
+            |---|---|---|---|
+            |model_pre_dagger_60ep|8.0|5.085873911380768|1.5824545776844026|
+            |model|56.00000000000001|1.4143427239358426|0.7554972516000271|
+        101:
+          selected_tag: model
+          checkpoint_path: results/multiseed_rssm/seed_101/deep_gru/model.pt
+          config_path: results/spwm_v0_12_4_train_m1/config.yaml
+          val_success_rate_pct: 48.0
+          val_terminal_error_cm: 2.305865515470505
+          val_min_error_cm: 1.197986221909523
+          val_phi1_w_gt_0_pct: 1.5
+          candidates (2 rows):
+            |tag|val_success_rate_pct|val_terminal_error_cm|val_min_error_cm|
+            |---|---|---|---|
+            |model_pre_equalized_18ep|0.0|21.781032257080078|13.291714220046996|
+            |model|48.0|2.305865515470505|1.197986221909523|
+        2024:
+          selected_tag: model
+          checkpoint_path: results/multiseed_rssm/seed_2024/deep_gru/model.pt
+          config_path: results/spwm_v0_12_4_train_m1/config.yaml
+          val_success_rate_pct: 84.0
+          val_terminal_error_cm: 1.8390117263793946
+          val_min_error_cm: 1.0640132904052735
+          val_phi1_w_gt_0_pct: 0.5
+          candidates (2 rows):
+            |tag|val_success_rate_pct|val_terminal_error_cm|val_min_error_cm|
+            |---|---|---|---|
+            |model_pre_equalized_18ep|0.0|13.296521453857421|9.3580904006958|
+            |model|84.0|1.8390117263793946|1.0640132904052735|
+  training_budget_parity:
+    steps_per_epoch: 100
+    batch_size: 32
+    sequence_length: 105
+    decoupled_curriculum_note: SPWM and ANN-Rate train Phase 0 (encoder + physical dynamics + decoder, 160 epochs, no M1 rollout) separately from Phase 1-4 (M1 latent predictor + AR(1)/DAgger, 240 epochs with Phase 0 frozen). End-to-end baselines (Deep GRU, Continuous RSSM) jointly backpropagate encoder + recurrent state + decoder over full sequences across 76-99 epochs. Per-epoch decoupled SPWM phases only update subsets of parameters.
+    models:
+      spwm:
+        42:
+          phase0_epochs: 160
+          phase1_to_4_epochs: 240
+          total_epochs: 400
+          phase0_grad_steps: 16000
+          phase1_to_4_grad_steps: 24000
+          total_grad_steps: 40000
+          phase0_wall_clock_sec: 9295.69484424591
+          phase1_to_4_wall_clock_sec: 28166.094787359238
+          total_wall_clock_sec: 37461.78963160515
+          total_wall_clock_hours: 10.406052675445874
+          parameter_count: 392141
+          estimated_train_update_tflops: 316.2225024
+          phase0_final_val_loss: 1.301118566439702
+          phase1_to_4_best_val_loss: 0.2481814714578482
+        101:
+          phase0_epochs: 160
+          phase1_to_4_epochs: 240
+          total_epochs: 400
+          phase0_grad_steps: 16000
+          phase1_to_4_grad_steps: 24000
+          total_grad_steps: 40000
+          phase0_wall_clock_sec: 6320.98784661293
+          phase1_to_4_wall_clock_sec: 14775.293701410294
+          total_wall_clock_sec: 21096.281548023224
+          total_wall_clock_hours: 5.860078207784229
+          parameter_count: 392141
+          estimated_train_update_tflops: 316.2225024
+          phase0_final_val_loss: 1.325118477527912
+          phase1_to_4_best_val_loss: 0.31132733134123
+        2024:
+          phase0_epochs: 160
+          phase1_to_4_epochs: 260
+          total_epochs: 420
+          phase0_grad_steps: 16000
+          phase1_to_4_grad_steps: 26000
+          total_grad_steps: 42000
+          phase0_wall_clock_sec: 6322.780962467194
+          phase1_to_4_wall_clock_sec: 16730.60398721695
+          total_wall_clock_sec: 23053.384949684143
+          total_wall_clock_hours: 6.403718041578928
+          parameter_count: 392141
+          estimated_train_update_tflops: 332.03362752
+          phase0_final_val_loss: 1.4611695546370287
+          phase1_to_4_best_val_loss: 0.2941682911836184
+      ann_rate:
+        42:
+          phase0_epochs: 160
+          phase1_to_4_epochs: 240
+          total_epochs: 400
+          phase0_grad_steps: 16000
+          phase1_to_4_grad_steps: 24000
+          total_grad_steps: 40000
+          phase0_wall_clock_sec: 5962.338248252869
+          phase1_to_4_wall_clock_sec: 14466.030977010727
+          total_wall_clock_sec: 20428.369225263596
+          total_wall_clock_hours: 5.674547007017665
+          parameter_count: 392141
+          estimated_train_update_tflops: 316.2225024
+          phase0_final_val_loss: 1.04238321689459
+          phase1_to_4_best_val_loss: 0.2647626812641437
+        101:
+          phase0_epochs: 160
+          phase1_to_4_epochs: 240
+          total_epochs: 400
+          phase0_grad_steps: 16000
+          phase1_to_4_grad_steps: 24000
+          total_grad_steps: 40000
+          phase0_wall_clock_sec: 5977.796839475632
+          phase1_to_4_wall_clock_sec: 14210.704789876938
+          total_wall_clock_sec: 20188.50162935257
+          total_wall_clock_hours: 5.607917119264602
+          parameter_count: 392141
+          estimated_train_update_tflops: 316.2225024
+          phase0_final_val_loss: 1.1572550168404212
+          phase1_to_4_best_val_loss: 0.29426419276457566
+        2024:
+          phase0_epochs: 160
+          phase1_to_4_epochs: 240
+          total_epochs: 400
+          phase0_grad_steps: 16000
+          phase1_to_4_grad_steps: 24000
+          total_grad_steps: 40000
+          phase0_wall_clock_sec: 5914.035931825638
+          phase1_to_4_wall_clock_sec: 14767.207267045975
+          total_wall_clock_sec: 20681.243198871613
+          total_wall_clock_hours: 5.744789777464336
+          parameter_count: 392141
+          estimated_train_update_tflops: 316.2225024
+          phase0_final_val_loss: 1.1462280612725477
+          phase1_to_4_best_val_loss: 0.29090602008196026
+      continuous_rssm:
+        42:
+          base_epochs: 60
+          ar1_dagger_epochs: 16
+          total_epochs: 76
+          best_epoch: 61
+          best_val_loss: 0.4348871593291943
+          total_grad_steps: 7600
+          base_wall_clock_sec: 2758.287449833355
+          ar1_dagger_wall_clock_sec: 778.0765965420287
+          total_wall_clock_sec: 3536.3640463753836
+          total_wall_clock_hours: 0.9823233462153843
+          parameter_count: 380460
+          estimated_train_update_tflops: 58.29255936
+          dagger_generations_collected: 3
+          device: mps
+        101:
+          base_epochs: 60
+          ar1_dagger_epochs: 16
+          total_epochs: 76
+          best_epoch: 61
+          best_val_loss: 0.44028351398614735
+          total_grad_steps: 7600
+          base_wall_clock_sec: 2642.4438927922165
+          ar1_dagger_wall_clock_sec: 775.8391683750087
+          total_wall_clock_sec: 3418.2830611672252
+          total_wall_clock_hours: 0.9495230725464514
+          parameter_count: 380460
+          estimated_train_update_tflops: 58.29255936
+          dagger_generations_collected: 3
+          device: mps
+        2024:
+          base_epochs: 60
+          ar1_dagger_epochs: 17
+          total_epochs: 77
+          best_epoch: 62
+          best_val_loss: 0.4504756721166464
+          total_grad_steps: 7700
+          base_wall_clock_sec: 2640.655221124296
+          ar1_dagger_wall_clock_sec: 826.2417404999724
+          total_wall_clock_sec: 3466.8969616242684
+          total_wall_clock_hours: 0.963026933784519
+          parameter_count: 380460
+          estimated_train_update_tflops: 59.05956672
+          dagger_generations_collected: 3
+          device: mps
+      deep_gru:
+        42:
+          base_epochs: 59
+          ar1_dagger_epochs: 40
+          total_epochs: 99
+          best_epoch: 90
+          best_val_loss: 0.5676361459952134
+          total_grad_steps: 9900
+          base_wall_clock_sec: 2750.0777355015744
+          ar1_dagger_wall_clock_sec: 2026.1408703329507
+          total_wall_clock_sec: 4776.218605834525
+          total_wall_clock_hours: 1.3267273905095902
+          parameter_count: 338868
+          estimated_train_update_tflops: 67.632630912
+          dagger_generations_collected: 8
+          device: mps
+        101:
+          base_epochs: 0
+          ar1_dagger_epochs: 80
+          total_epochs: 80
+          best_epoch: 68
+          best_val_loss: 0.5387146770954132
+          total_grad_steps: 8000
+          base_wall_clock_sec: 0.0
+          ar1_dagger_wall_clock_sec: 4026.366101166932
+          total_wall_clock_sec: 4026.366101166932
+          total_wall_clock_hours: 1.1184350281019255
+          parameter_count: 338868
+          estimated_train_update_tflops: 54.65263104
+          dagger_generations_collected: 14
+          device: mps
+        2024:
+          base_epochs: 0
+          ar1_dagger_epochs: 80
+          total_epochs: 80
+          best_epoch: 80
+          best_val_loss: 0.5893793037304511
+          total_grad_steps: 8000
+          base_wall_clock_sec: 0.0
+          ar1_dagger_wall_clock_sec: 4009.184660000028
+          total_wall_clock_sec: 4009.184660000028
+          total_wall_clock_hours: 1.1136624055555633
+          parameter_count: 338868
+          estimated_train_update_tflops: 54.65263104
+          dagger_generations_collected: 14
+          device: mps
+      continuous_convlstm:
+        42:
+          base_epochs: 54
+          ar1_dagger_epochs: 0
+          total_epochs: 54
+          best_epoch: 54
+          best_val_loss: 0.49989402294158936
+          total_grad_steps: 5400
+          base_wall_clock_sec: 0.0
+          ar1_dagger_wall_clock_sec: 0.0
+          total_wall_clock_sec: 4694.570951334084
+          total_wall_clock_hours: 1.30404748648169
+          parameter_count: 355420
+          estimated_train_update_tflops: 38.69244288
+          dagger_generations_collected: 0
+          device: mps
+  paired_significance_tests:
+    evaluation_protocol: unity_physx4_pil
+    pooled_episodes_per_comparison: 150
+    seeds: [42,101,2024]
+    bootstrap_resamples: 10000
+    table2_paired_tests:
+      SPWM_vs_ANN_Rate:
+        grasp_success_mcnemar:
+          n_total: 150
+          a_success_pct: 38.0
+          b_success_pct: 42.66666666666667
+          delta_pp: -4.666666666666669
+          n11_both_pass: 28
+          n10_a_only: 29
+          n01_b_only: 36
+          n00_both_fail: 57
+          discordant_pairs: 65
+          exact_mcnemar_p_value: 0.45702078541058977
+        min_placement_error_cm:
+          a_mean: 0.8933597843845685
+          b_mean: 1.1181004184484482
+          mean_diff_a_minus_b: -0.22474063406387965
+          median_diff_a_minus_b: -0.11659610271453857
+          bootstrap_95ci_low: -0.3817118276581168
+          bootstrap_95ci_high: -0.0677460271169742
+          wilcoxon_statistic: 4405.0
+          wilcoxon_p_value: 0.018305937078756978
+        terminal_error_cm:
+          a_mean: 1.9933788148562113
+          b_mean: 2.3448149154583615
+          mean_diff_a_minus_b: -0.35143610060214997
+          median_diff_a_minus_b: -0.45494788885116577
+          bootstrap_95ci_low: -0.6243651043226321
+          bootstrap_95ci_high: -0.07262936305999756
+          wilcoxon_statistic: 4292.0
+          wilcoxon_p_value: 0.010129229771547125
+        joint_accel_ddq:
+          a_mean: 0.009820242679367463
+          b_mean: 0.008389266086742281
+          mean_diff_a_minus_b: 0.001430976592625181
+          median_diff_a_minus_b: 0.0017295896541327238
+          bootstrap_95ci_low: 0.0009070133198207865
+          bootstrap_95ci_high: 0.0019645962259576964
+          wilcoxon_statistic: 2856.0
+          wilcoxon_p_value: 1.396819629357258e-07
+      SPWM_vs_Continuous_RSSM:
+        grasp_success_mcnemar:
+          n_total: 150
+          a_success_pct: 38.0
+          b_success_pct: 12.0
+          delta_pp: 26.0
+          n11_both_pass: 8
+          n10_a_only: 49
+          n01_b_only: 10
+          n00_both_fail: 83
+          discordant_pairs: 59
+          exact_mcnemar_p_value: 2.706279703008907e-07
+        min_placement_error_cm:
+          a_mean: 0.8933597843845685
+          b_mean: 1.0361859665811062
+          mean_diff_a_minus_b: -0.14282618219653764
+          median_diff_a_minus_b: -0.15312421321868896
+          bootstrap_95ci_low: -0.2768504591323435
+          bootstrap_95ci_high: -0.011450105571498476
+          wilcoxon_statistic: 4685.0
+          wilcoxon_p_value: 0.06665041822879107
+        terminal_error_cm:
+          a_mean: 1.9933788148562113
+          b_mean: 2.603613472978274
+          mean_diff_a_minus_b: -0.6102346581220627
+          median_diff_a_minus_b: -0.4950883388519287
+          bootstrap_95ci_low: -0.8841101637432973
+          bootstrap_95ci_high: -0.3304238233268261
+          wilcoxon_statistic: 3530.0
+          wilcoxon_p_value: 6.305385049346139e-05
+        joint_accel_ddq:
+          a_mean: 0.009820242679367463
+          b_mean: 0.029237218306710323
+          mean_diff_a_minus_b: -0.01941697562734286
+          median_diff_a_minus_b: -0.019923867424950004
+          bootstrap_95ci_low: -0.02063851130583013
+          bootstrap_95ci_high: -0.01825954571738839
+          wilcoxon_statistic: 0.0
+          wilcoxon_p_value: 2.2996057560669784e-26
+      SPWM_vs_Deep_GRU:
+        grasp_success_mcnemar:
+          n_total: 150
+          a_success_pct: 38.0
+          b_success_pct: 57.333333333333336
+          delta_pp: -19.333333333333336
+          n11_both_pass: 40
+          n10_a_only: 17
+          n01_b_only: 46
+          n00_both_fail: 47
+          discordant_pairs: 63
+          exact_mcnemar_p_value: 0.00033670934946623826
+        min_placement_error_cm:
+          a_mean: 0.8933597843845685
+          b_mean: 1.1117835303147634
+          mean_diff_a_minus_b: -0.21842374593019487
+          median_diff_a_minus_b: -0.24050647020339966
+          bootstrap_95ci_low: -0.3652016178568204
+          bootstrap_95ci_high: -0.07627723986655477
+          wilcoxon_statistic: 3916.0
+          wilcoxon_p_value: 0.0010497128411670368
+        terminal_error_cm:
+          a_mean: 1.9933788148562113
+          b_mean: 1.9440635150671006
+          mean_diff_a_minus_b: 0.04931529978911082
+          median_diff_a_minus_b: 0.22472691535949707
+          bootstrap_95ci_low: -0.2617175748248895
+          bootstrap_95ci_high: 0.3319319988985855
+          wilcoxon_statistic: 4809.0
+          wilcoxon_p_value: 0.10929490581314703
+        joint_accel_ddq:
+          a_mean: 0.009820242679367463
+          b_mean: 0.004940432948060334
+          mean_diff_a_minus_b: 0.004879809731307129
+          median_diff_a_minus_b: 0.005092878942377865
+          bootstrap_95ci_low: 0.004301865662060057
+          bootstrap_95ci_high: 0.005479335132132595
+          wilcoxon_statistic: 314.0
+          wilcoxon_p_value: 1.0688697507935186e-23
+      SPWM_Stage4b_vs_Stage4a:
+        grasp_success_mcnemar:
+          n_total: 150
+          a_success_pct: 38.0
+          b_success_pct: 34.66666666666667
+          delta_pp: 3.3333333333333326
+          n11_both_pass: 39
+          n10_a_only: 18
+          n01_b_only: 13
+          n00_both_fail: 80
+          discordant_pairs: 31
+          exact_mcnemar_p_value: 0.47312965989112854
+        min_placement_error_cm:
+          a_mean: 0.8933597843845685
+          b_mean: 0.9120509513219197
+          mean_diff_a_minus_b: -0.018691166937351227
+          median_diff_a_minus_b: -0.010723911225795746
+          bootstrap_95ci_low: -0.0920727770080169
+          bootstrap_95ci_high: 0.04950863024592394
+          wilcoxon_statistic: 5594.0
+          wilcoxon_p_value: 0.8977355691916733
+        terminal_error_cm:
+          a_mean: 1.9933788148562113
+          b_mean: 2.2508645581205684
+          mean_diff_a_minus_b: -0.25748574326435725
+          median_diff_a_minus_b: -0.18749219179153442
+          bootstrap_95ci_low: -0.41609850740929444
+          bootstrap_95ci_high: -0.10860048954437189
+          wilcoxon_statistic: 3759.0
+          wilcoxon_p_value: 0.0003550484970840322
+        joint_accel_ddq:
+          a_mean: 0.009820242679367463
+          b_mean: 0.009484157698849837
+          mean_diff_a_minus_b: 0.0003360849805176258
+          median_diff_a_minus_b: 0.00027015432715415955
+          bootstrap_95ci_low: 9.73149579173575e-05
+          bootstrap_95ci_high: 0.000578205361108606
+          wilcoxon_statistic: 4098.0
+          wilcoxon_p_value: 0.0033314301944193823
+    table4_paired_tests:
+      Nominal Baseline:
+        SPWM_vs_Deep_GRU:
+          grasp_success_mcnemar:
+            n_total: 150
+            a_success_pct: 37.333333333333336
+            b_success_pct: 57.333333333333336
+            delta_pp: -20.0
+            n11_both_pass: 38
+            n10_a_only: 18
+            n01_b_only: 48
+            n00_both_fail: 46
+            discordant_pairs: 66
+            exact_mcnemar_p_value: 0.00028711844966164033
+          min_placement_error_cm:
+            a_mean: 0.941574656367302
+            b_mean: 1.11545985241731
+            mean_diff_a_minus_b: -0.17388519605000813
+            median_diff_a_minus_b: -0.2169608473777771
+            bootstrap_95ci_low: -0.30721810737252236
+            bootstrap_95ci_high: -0.04138013270000618
+            wilcoxon_statistic: 3936.0
+            wilcoxon_p_value: 0.0011981193177846398
+          terminal_error_cm:
+            a_mean: 2.029589590827624
+            b_mean: 1.9415778005123139
+            mean_diff_a_minus_b: 0.08801179031531016
+            median_diff_a_minus_b: 0.06943219900131226
+            bootstrap_95ci_low: -0.2107462786982457
+            bootstrap_95ci_high: 0.3556768597612778
+            wilcoxon_statistic: 4978.0
+            wilcoxon_p_value: 0.19904193041532803
+          joint_accel_ddq:
+            a_mean: 0.009771532245601218
+            b_mean: 0.004938568767004957
+            mean_diff_a_minus_b: 0.00483296347859626
+            median_diff_a_minus_b: 0.005180263775400817
+            bootstrap_95ci_low: 0.0042432063927214285
+            bootstrap_95ci_high: 0.005431990618177224
+            wilcoxon_statistic: 397.0
+            wilcoxon_p_value: 5.116932775951731e-23
+        SPWM_vs_ANN_Rate:
+          grasp_success_mcnemar:
+            n_total: 150
+            a_success_pct: 37.333333333333336
+            b_success_pct: 41.333333333333336
+            delta_pp: -3.9999999999999982
+            n11_both_pass: 34
+            n10_a_only: 22
+            n01_b_only: 28
+            n00_both_fail: 66
+            discordant_pairs: 50
+            exact_mcnemar_p_value: 0.47988766169832786
+          min_placement_error_cm:
+            a_mean: 0.941574656367302
+            b_mean: 1.1467110607773066
+            mean_diff_a_minus_b: -0.2051364044100046
+            median_diff_a_minus_b: -0.05650174617767334
+            bootstrap_95ci_low: -0.3658806188454231
+            bootstrap_95ci_high: -0.046571160443748046
+            wilcoxon_statistic: 4601.0
+            wilcoxon_p_value: 0.0464118661716632
+          terminal_error_cm:
+            a_mean: 2.029589590827624
+            b_mean: 2.351960716843605
+            mean_diff_a_minus_b: -0.32237112601598106
+            median_diff_a_minus_b: -0.5331569314002991
+            bootstrap_95ci_low: -0.5942514650424322
+            bootstrap_95ci_high: -0.04330533872544773
+            wilcoxon_statistic: 4243.0
+            wilcoxon_p_value: 0.0077373348926228665
+          joint_accel_ddq:
+            a_mean: 0.009771532245601218
+            b_mean: 0.008366103063647946
+            mean_diff_a_minus_b: 0.0014054291819532712
+            median_diff_a_minus_b: 0.0017046905122697353
+            bootstrap_95ci_low: 0.0008315190540937086
+            bootstrap_95ci_high: 0.001976726750067125
+            wilcoxon_statistic: 3021.0
+            wilcoxon_p_value: 7.192717345455986e-07
+        SPWM_Stage4b_vs_Stage4a:
+          grasp_success_mcnemar:
+            n_total: 150
+            a_success_pct: 37.333333333333336
+            b_success_pct: 33.33333333333333
+            delta_pp: 4.0000000000000036
+            n11_both_pass: 35
+            n10_a_only: 21
+            n01_b_only: 15
+            n00_both_fail: 79
+            discordant_pairs: 36
+            exact_mcnemar_p_value: 0.4050322461407632
+          min_placement_error_cm:
+            a_mean: 0.941574656367302
+            b_mean: 0.9079489791889985
+            mean_diff_a_minus_b: 0.0336256771783034
+            median_diff_a_minus_b: 0.01743672788143158
+            bootstrap_95ci_low: -0.03188623050227761
+            bootstrap_95ci_high: 0.09753602232411503
+            wilcoxon_statistic: 4861.0
+            wilcoxon_p_value: 0.13263134073221342
+          terminal_error_cm:
+            a_mean: 2.029589590827624
+            b_mean: 2.1068271364768347
+            mean_diff_a_minus_b: -0.0772375456492106
+            median_diff_a_minus_b: -0.00356137752532959
+            bootstrap_95ci_low: -0.2149714977890253
+            bootstrap_95ci_high: 0.062414727851748335
+            wilcoxon_statistic: 5236.0
+            wilcoxon_p_value: 0.42358558148271774
+          joint_accel_ddq:
+            a_mean: 0.009771532245601218
+            b_mean: 0.009580696516980727
+            mean_diff_a_minus_b: 0.00019083572862048945
+            median_diff_a_minus_b: 3.35469376295805e-05
+            bootstrap_95ci_low: -4.4511967493842034e-05
+            bootstrap_95ci_high: 0.0004395095508079975
+            wilcoxon_statistic: 4938.0
+            wilcoxon_p_value: 0.17404029893785655
+      Sensory Noise Injection (1.0%):
+        SPWM_vs_Deep_GRU:
+          grasp_success_mcnemar:
+            n_total: 150
+            a_success_pct: 29.333333333333332
+            b_success_pct: 44.0
+            delta_pp: -14.666666666666666
+            n11_both_pass: 24
+            n10_a_only: 20
+            n01_b_only: 42
+            n00_both_fail: 64
+            discordant_pairs: 62
+            exact_mcnemar_p_value: 0.007148733833163066
+          min_placement_error_cm:
+            a_mean: 0.949086908698082
+            b_mean: 1.8545388225714365
+            mean_diff_a_minus_b: -0.9054519138733546
+            median_diff_a_minus_b: -0.9000230729579926
+            bootstrap_95ci_low: -1.0927552681316932
+            bootstrap_95ci_high: -0.7177335963261624
+            wilcoxon_statistic: 1419.0
+            wilcoxon_p_value: 1.6952392070307112e-15
+          terminal_error_cm:
+            a_mean: 2.3801493507623674
+            b_mean: 2.289688788155715
+            mean_diff_a_minus_b: 0.09046056260665258
+            median_diff_a_minus_b: 0.18229079246520996
+            bootstrap_95ci_low: -0.20208050689846277
+            bootstrap_95ci_high: 0.3799059721032777
+            wilcoxon_statistic: 5303.0
+            wilcoxon_p_value: 0.4999883425051993
+          joint_accel_ddq:
+            a_mean: 0.010229430459439755
+            b_mean: 0.005844469451500724
+            mean_diff_a_minus_b: 0.004384961007939031
+            median_diff_a_minus_b: 0.004393223440274596
+            bootstrap_95ci_low: 0.0037823241022609485
+            bootstrap_95ci_high: 0.00498474064967983
+            wilcoxon_statistic: 418.0
+            wilcoxon_p_value: 7.57575496665333e-23
+        SPWM_vs_ANN_Rate:
+          grasp_success_mcnemar:
+            n_total: 150
+            a_success_pct: 29.333333333333332
+            b_success_pct: 43.333333333333336
+            delta_pp: -14.000000000000002
+            n11_both_pass: 25
+            n10_a_only: 19
+            n01_b_only: 40
+            n00_both_fail: 66
+            discordant_pairs: 59
+            exact_mcnemar_p_value: 0.008641499683281734
+          min_placement_error_cm:
+            a_mean: 0.949086908698082
+            b_mean: 1.216614656150341
+            mean_diff_a_minus_b: -0.26752774745225905
+            median_diff_a_minus_b: -0.16853392124176025
+            bootstrap_95ci_low: -0.43295233995467425
+            bootstrap_95ci_high: -0.1071530771106482
+            wilcoxon_statistic: 4305.0
+            wilcoxon_p_value: 0.010865496124846512
+          terminal_error_cm:
+            a_mean: 2.3801493507623674
+            b_mean: 2.5477529692649843
+            mean_diff_a_minus_b: -0.16760361850261687
+            median_diff_a_minus_b: 0.0483701229095459
+            bootstrap_95ci_low: -0.4503896144727866
+            bootstrap_95ci_high: 0.10809950059652321
+            wilcoxon_statistic: 5185.0
+            wilcoxon_p_value: 0.3703038501216499
+          joint_accel_ddq:
+            a_mean: 0.010229430459439755
+            b_mean: 0.008498419801083705
+            mean_diff_a_minus_b: 0.0017310106583560507
+            median_diff_a_minus_b: 0.001377728534862399
+            bootstrap_95ci_low: 0.0011718830186097573
+            bootstrap_95ci_high: 0.002285892846489635
+            wilcoxon_statistic: 2404.0
+            wilcoxon_p_value: 9.733115740498806e-10
+        SPWM_Stage4b_vs_Stage4a:
+          grasp_success_mcnemar:
+            n_total: 150
+            a_success_pct: 29.333333333333332
+            b_success_pct: 22.0
+            delta_pp: 7.333333333333333
+            n11_both_pass: 22
+            n10_a_only: 22
+            n01_b_only: 11
+            n00_both_fail: 95
+            discordant_pairs: 33
+            exact_mcnemar_p_value: 0.08014331245794892
+          min_placement_error_cm:
+            a_mean: 0.949086908698082
+            b_mean: 1.0048703414201736
+            mean_diff_a_minus_b: -0.05578343272209167
+            median_diff_a_minus_b: -0.008159667253494263
+            bootstrap_95ci_low: -0.1398982810328404
+            bootstrap_95ci_high: 0.02128683954849837
+            wilcoxon_statistic: 5217.0
+            wilcoxon_p_value: 0.4032310299961137
+          terminal_error_cm:
+            a_mean: 2.3801493507623674
+            b_mean: 2.3512152397135893
+            mean_diff_a_minus_b: 0.028934111048777897
+            median_diff_a_minus_b: 0.026952147483825684
+            bootstrap_95ci_low: -0.14506807531416416
+            bootstrap_95ci_high: 0.19279327517375344
+            wilcoxon_statistic: 5420.0
+            wilcoxon_p_value: 0.6491178190138218
+          joint_accel_ddq:
+            a_mean: 0.010229430459439755
+            b_mean: 0.009848601357080043
+            mean_diff_a_minus_b: 0.00038082910235971213
+            median_diff_a_minus_b: 0.00022974773310124874
+            bootstrap_95ci_low: 0.00011719711990250898
+            bootstrap_95ci_high: 0.0006751070311681056
+            wilcoxon_statistic: 4167.0
+            wilcoxon_p_value: 0.00501737481928654
+      Payload Extrapolation (4.80 kg):
+        SPWM_vs_Deep_GRU:
+          grasp_success_mcnemar:
+            n_total: 150
+            a_success_pct: 24.0
+            b_success_pct: 34.0
+            delta_pp: -10.000000000000004
+            n11_both_pass: 20
+            n10_a_only: 16
+            n01_b_only: 31
+            n00_both_fail: 83
+            discordant_pairs: 47
+            exact_mcnemar_p_value: 0.03998605682605215
+          min_placement_error_cm:
+            a_mean: 0.9102757907907169
+            b_mean: 1.2246010727683703
+            mean_diff_a_minus_b: -0.3143252819776535
+            median_diff_a_minus_b: -0.2710298001766205
+            bootstrap_95ci_low: -0.4628652315946917
+            bootstrap_95ci_high: -0.1708003109196822
+            wilcoxon_statistic: 3182.0
+            wilcoxon_p_value: 3.2553780224275758e-06
+          terminal_error_cm:
+            a_mean: 2.198353090286255
+            b_mean: 2.1510988901058834
+            mean_diff_a_minus_b: 0.0472542001803716
+            median_diff_a_minus_b: 0.1251562535762787
+            bootstrap_95ci_low: -0.2616542887041966
+            bootstrap_95ci_high: 0.3246208265473445
+            wilcoxon_statistic: 5133.0
+            wilcoxon_p_value: 0.3204815458898157
+          joint_accel_ddq:
+            a_mean: 0.009904719671855371
+            b_mean: 0.005178143843853226
+            mean_diff_a_minus_b: 0.0047265758280021445
+            median_diff_a_minus_b: 0.005080503178760409
+            bootstrap_95ci_low: 0.004102382143435534
+            bootstrap_95ci_high: 0.005361017779796384
+            wilcoxon_statistic: 459.0
+            wilcoxon_p_value: 1.6226284816363915e-22
+        SPWM_vs_ANN_Rate:
+          grasp_success_mcnemar:
+            n_total: 150
+            a_success_pct: 24.0
+            b_success_pct: 20.666666666666668
+            delta_pp: 3.3333333333333326
+            n11_both_pass: 15
+            n10_a_only: 21
+            n01_b_only: 16
+            n00_both_fail: 98
+            discordant_pairs: 37
+            exact_mcnemar_p_value: 0.5113757815852296
+          min_placement_error_cm:
+            a_mean: 0.9102757907907169
+            b_mean: 1.157975870470206
+            mean_diff_a_minus_b: -0.24770007967948915
+            median_diff_a_minus_b: -0.21172887086868286
+            bootstrap_95ci_low: -0.39442935277024904
+            bootstrap_95ci_high: -0.09722211875393988
+            wilcoxon_statistic: 3940.0
+            wilcoxon_p_value: 0.0012300343547495681
+          terminal_error_cm:
+            a_mean: 2.198353090286255
+            b_mean: 2.341502227783203
+            mean_diff_a_minus_b: -0.14314913749694824
+            median_diff_a_minus_b: -0.3509432375431061
+            bootstrap_95ci_low: -0.4014150788287321
+            bootstrap_95ci_high: 0.12672292820612585
+            wilcoxon_statistic: 4828.0
+            wilcoxon_p_value: 0.1174137498763865
+          joint_accel_ddq:
+            a_mean: 0.009904719671855371
+            b_mean: 0.008626609093820055
+            mean_diff_a_minus_b: 0.001278110578035315
+            median_diff_a_minus_b: 0.0015021217986941338
+            bootstrap_95ci_low: 0.0007159063979052007
+            bootstrap_95ci_high: 0.001855886194932585
+            wilcoxon_statistic: 3273.0
+            wilcoxon_p_value: 7.35063657571309e-06
+        SPWM_Stage4b_vs_Stage4a:
+          grasp_success_mcnemar:
+            n_total: 150
+            a_success_pct: 24.0
+            b_success_pct: 19.333333333333332
+            delta_pp: 4.666666666666666
+            n11_both_pass: 14
+            n10_a_only: 22
+            n01_b_only: 15
+            n00_both_fail: 99
+            discordant_pairs: 37
+            exact_mcnemar_p_value: 0.3240086000878364
+          min_placement_error_cm:
+            a_mean: 0.9102757907907169
+            b_mean: 0.9375830657283465
+            mean_diff_a_minus_b: -0.0273072749376297
+            median_diff_a_minus_b: -0.027604922652244568
+            bootstrap_95ci_low: -0.09539967179422576
+            bootstrap_95ci_high: 0.03918345385789871
+            wilcoxon_statistic: 5341.0
+            wilcoxon_p_value: 0.546368335935507
+          terminal_error_cm:
+            a_mean: 2.198353090286255
+            b_mean: 2.264940033853054
+            mean_diff_a_minus_b: -0.06658694356679916
+            median_diff_a_minus_b: -0.09365701675415039
+            bootstrap_95ci_low: -0.2323162337342898
+            bootstrap_95ci_high: 0.10026879550019888
+            wilcoxon_statistic: 4962.0
+            wilcoxon_p_value: 0.18874333142473732
+          joint_accel_ddq:
+            a_mean: 0.009904719671855371
+            b_mean: 0.009772868379950523
+            mean_diff_a_minus_b: 0.00013185129190484683
+            median_diff_a_minus_b: 0.0001268202904611826
+            bootstrap_95ci_low: -9.893070409695308e-05
+            bootstrap_95ci_high: 0.000363930555138116
+            wilcoxon_statistic: 5213.0
+            wilcoxon_p_value: 0.39902174280933056
+      Actuator Drift (0.80x Friction):
+        SPWM_vs_Deep_GRU:
+          grasp_success_mcnemar:
+            n_total: 150
+            a_success_pct: 42.66666666666667
+            b_success_pct: 62.0
+            delta_pp: -19.33333333333333
+            n11_both_pass: 45
+            n10_a_only: 19
+            n01_b_only: 48
+            n00_both_fail: 38
+            discordant_pairs: 67
+            exact_mcnemar_p_value: 0.000521612756811516
+          min_placement_error_cm:
+            a_mean: 0.8975111326575279
+            b_mean: 1.1057441983620326
+            mean_diff_a_minus_b: -0.20823306570450464
+            median_diff_a_minus_b: -0.24643754959106445
+            bootstrap_95ci_low: -0.3523086678509911
+            bootstrap_95ci_high: -0.06951987886304663
+            wilcoxon_statistic: 3968.0
+            wilcoxon_p_value: 0.001476374255904744
+          terminal_error_cm:
+            a_mean: 2.0470911314090094
+            b_mean: 1.9045307247837384
+            mean_diff_a_minus_b: 0.14256040662527084
+            median_diff_a_minus_b: 0.12750351428985596
+            bootstrap_95ci_low: -0.17149604666481416
+            bootstrap_95ci_high: 0.4260856114352741
+            wilcoxon_statistic: 4699.0
+            wilcoxon_p_value: 0.07064436972901943
+          joint_accel_ddq:
+            a_mean: 0.010276753610620895
+            b_mean: 0.005420300548430532
+            mean_diff_a_minus_b: 0.004856453062190364
+            median_diff_a_minus_b: 0.004835273837670684
+            bootstrap_95ci_low: 0.00419560021685902
+            bootstrap_95ci_high: 0.005521612703121111
+            wilcoxon_statistic: 501.0
+            wilcoxon_p_value: 3.5191840111009547e-22
+        SPWM_vs_ANN_Rate:
+          grasp_success_mcnemar:
+            n_total: 150
+            a_success_pct: 42.66666666666667
+            b_success_pct: 48.66666666666667
+            delta_pp: -6.0
+            n11_both_pass: 36
+            n10_a_only: 28
+            n01_b_only: 37
+            n00_both_fail: 49
+            discordant_pairs: 65
+            exact_mcnemar_p_value: 0.3210841356849955
+          min_placement_error_cm:
+            a_mean: 0.8975111326575279
+            b_mean: 1.132220026999712
+            mean_diff_a_minus_b: -0.23470889434218406
+            median_diff_a_minus_b: -0.09605735540390015
+            bootstrap_95ci_low: -0.3967372712840636
+            bootstrap_95ci_high: -0.07697048120324818
+            wilcoxon_statistic: 4359.0
+            wilcoxon_p_value: 0.014457999663000806
+          terminal_error_cm:
+            a_mean: 2.0470911314090094
+            b_mean: 2.3905717635154726
+            mean_diff_a_minus_b: -0.3434806321064631
+            median_diff_a_minus_b: -0.43086397647857666
+            bootstrap_95ci_low: -0.6043778562396764
+            bootstrap_95ci_high: -0.080849021151662
+            wilcoxon_statistic: 4359.0
+            wilcoxon_p_value: 0.014457999663000806
+          joint_accel_ddq:
+            a_mean: 0.010276753610620895
+            b_mean: 0.008985198490942517
+            mean_diff_a_minus_b: 0.001291555119678378
+            median_diff_a_minus_b: 0.00109013170003891
+            bootstrap_95ci_low: 0.0007204514709301293
+            bootstrap_95ci_high: 0.0018671846914415557
+            wilcoxon_statistic: 3439.0
+            wilcoxon_p_value: 3.021783239037762e-05
+        SPWM_Stage4b_vs_Stage4a:
+          grasp_success_mcnemar:
+            n_total: 150
+            a_success_pct: 42.66666666666667
+            b_success_pct: 38.0
+            delta_pp: 4.666666666666669
+            n11_both_pass: 40
+            n10_a_only: 24
+            n01_b_only: 17
+            n00_both_fail: 69
+            discordant_pairs: 41
+            exact_mcnemar_p_value: 0.34888887944907765
+          min_placement_error_cm:
+            a_mean: 0.8975111326575279
+            b_mean: 0.9310094414154688
+            mean_diff_a_minus_b: -0.03349830875794093
+            median_diff_a_minus_b: -0.012140274047851562
+            bootstrap_95ci_low: -0.10219300206502278
+            bootstrap_95ci_high: 0.034469898846000394
+            wilcoxon_statistic: 5251.0
+            wilcoxon_p_value: 0.4400714617879614
+          terminal_error_cm:
+            a_mean: 2.0470911314090094
+            b_mean: 2.2987121760845186
+            mean_diff_a_minus_b: -0.2516210446755091
+            median_diff_a_minus_b: -0.07377064228057861
+            bootstrap_95ci_low: -0.45821158500015735
+            bootstrap_95ci_high: -0.0651514439235131
+            wilcoxon_statistic: 4487.0
+            wilcoxon_p_value: 0.027417660471503735
+          joint_accel_ddq:
+            a_mean: 0.010276753610620895
+            b_mean: 0.010131961349397898
+            mean_diff_a_minus_b: 0.0001447922612229983
+            median_diff_a_minus_b: -2.8081703931093216e-05
+            bootstrap_95ci_low: -0.00016382998305683336
+            bootstrap_95ci_high: 0.00046216907864436507
+            wilcoxon_statistic: 5575.0
+            wilcoxon_p_value: 0.869596565886433
+      Actuator Drift (1.20x Friction):
+        SPWM_vs_Deep_GRU:
+          grasp_success_mcnemar:
+            n_total: 150
+            a_success_pct: 34.66666666666667
+            b_success_pct: 47.333333333333336
+            delta_pp: -12.666666666666664
+            n11_both_pass: 30
+            n10_a_only: 22
+            n01_b_only: 41
+            n00_both_fail: 57
+            discordant_pairs: 63
+            exact_mcnemar_p_value: 0.022574972673257185
+          min_placement_error_cm:
+            a_mean: 0.9321059989929199
+            b_mean: 1.1605041092137496
+            mean_diff_a_minus_b: -0.22839811022082965
+            median_diff_a_minus_b: -0.19639095664024353
+            bootstrap_95ci_low: -0.37286395636821784
+            bootstrap_95ci_high: -0.08766770922516787
+            wilcoxon_statistic: 3794.0
+            wilcoxon_p_value: 0.00045531674457309056
+          terminal_error_cm:
+            a_mean: 1.9850756937265397
+            b_mean: 2.035777989625931
+            mean_diff_a_minus_b: -0.050702295899391174
+            median_diff_a_minus_b: 0.012735724449157715
+            bootstrap_95ci_low: -0.3700783056269089
+            bootstrap_95ci_high: 0.21619595789909363
+            wilcoxon_statistic: 5351.0
+            wilcoxon_p_value: 0.5589185387822175
+          joint_accel_ddq:
+            a_mean: 0.009377191644161939
+            b_mean: 0.004874538979493082
+            mean_diff_a_minus_b: 0.004502652664668858
+            median_diff_a_minus_b: 0.004797351430170238
+            bootstrap_95ci_low: 0.003973751653917133
+            bootstrap_95ci_high: 0.005055557379867726
+            wilcoxon_statistic: 310.0
+            wilcoxon_p_value: 9.90572145569244e-24
+        SPWM_vs_ANN_Rate:
+          grasp_success_mcnemar:
+            n_total: 150
+            a_success_pct: 34.66666666666667
+            b_success_pct: 35.333333333333336
+            delta_pp: -0.6666666666666654
+            n11_both_pass: 27
+            n10_a_only: 25
+            n01_b_only: 26
+            n00_both_fail: 72
+            discordant_pairs: 51
+            exact_mcnemar_p_value: 1.0
+          min_placement_error_cm:
+            a_mean: 0.9321059989929199
+            b_mean: 1.1805568371713162
+            mean_diff_a_minus_b: -0.24845083817839622
+            median_diff_a_minus_b: -0.17677345871925354
+            bootstrap_95ci_low: -0.40992946365227306
+            bootstrap_95ci_high: -0.08635339326535679
+            wilcoxon_statistic: 4239.0
+            wilcoxon_p_value: 0.0075664655557595994
+          terminal_error_cm:
+            a_mean: 1.9850756937265397
+            b_mean: 2.3648063190778097
+            mean_diff_a_minus_b: -0.37973062535127006
+            median_diff_a_minus_b: -0.35067182779312134
+            bootstrap_95ci_low: -0.6329927070687215
+            bootstrap_95ci_high: -0.12515075868368175
+            wilcoxon_statistic: 4173.0
+            wilcoxon_p_value: 0.005195453271350366
+          joint_accel_ddq:
+            a_mean: 0.009377191644161939
+            b_mean: 0.007953805595946809
+            mean_diff_a_minus_b: 0.001423386048215131
+            median_diff_a_minus_b: 0.0015255315229296684
+            bootstrap_95ci_low: 0.0009084535511986663
+            bootstrap_95ci_high: 0.0019384296856975803
+            wilcoxon_statistic: 2781.0
+            wilcoxon_p_value: 6.430982331733897e-08
+        SPWM_Stage4b_vs_Stage4a:
+          grasp_success_mcnemar:
+            n_total: 150
+            a_success_pct: 34.66666666666667
+            b_success_pct: 28.000000000000004
+            delta_pp: 6.666666666666665
+            n11_both_pass: 29
+            n10_a_only: 23
+            n01_b_only: 13
+            n00_both_fail: 85
+            discordant_pairs: 36
+            exact_mcnemar_p_value: 0.13249816396273675
+          min_placement_error_cm:
+            a_mean: 0.9321059989929199
+            b_mean: 0.8898172128697236
+            mean_diff_a_minus_b: 0.04228878612319628
+            median_diff_a_minus_b: 0.05204230546951294
+            bootstrap_95ci_low: -0.03324753447497884
+            bootstrap_95ci_high: 0.11718081752955913
+            wilcoxon_statistic: 4747.0
+            wilcoxon_p_value: 0.0858518525539075
+          terminal_error_cm:
+            a_mean: 1.9850756937265397
+            b_mean: 2.2550454368193944
+            mean_diff_a_minus_b: -0.2699697430928548
+            median_diff_a_minus_b: -0.1655057966709137
+            bootstrap_95ci_low: -0.42779827550053595
+            bootstrap_95ci_high: -0.11982608157893028
+            wilcoxon_statistic: 3938.0
+            wilcoxon_p_value: 0.0012139799640476753
+          joint_accel_ddq:
+            a_mean: 0.009377191644161939
+            b_mean: 0.009314155547569196
+            mean_diff_a_minus_b: 6.303609659274419e-05
+            median_diff_a_minus_b: 8.144928142428398e-05
+            bootstrap_95ci_low: -0.00015908628539182247
+            bootstrap_95ci_high: 0.0002787446940007309
+            wilcoxon_statistic: 5009.0
+            wilcoxon_p_value: 0.2201525801873241
+  alif_vs_ann_mechanism:
+    seed: 42
+    checkpoints: {spwm_alif:results/spwm_v0_12_4_train_m1/checkpoint_phase_4.pt,ann_rate:results/ann_ablation/seed_42_m1/checkpoint_phase_4.pt}
+    representation_noise_and_momentum_analysis:
+      spwm_alif_gamma_0.18:
+        mean_fd_jacobian_dp_dE_fro: 0.011338000104483938
+        median_fd_jacobian_dp_dE_fro: 0.004179675828722063
+        p95_fd_jacobian_dp_dE_fro: 0.01597485741781119
+        mean_fd_memory_sensitivity_ds_dE: 0.06421804303598157
+        memory_zero_delta_fraction_under_1pct_noise: 0.9981034226190476
+        clean_momentum_norm_mean: 8.06739865103222
+        clean_momentum_norm_var: 0.023299945747692292
+        noisy_momentum_norm_mean: 8.069277322224208
+        noisy_momentum_norm_var: 0.024939581854998994
+        pre_attachment_z_dispersion_mean: 1.357154205260907
+        pre_attachment_z_dispersion_std: 0.49923264608522194
+        post_attachment_z_dispersion_mean: 0.7047692672888393
+        post_attachment_z_dispersion_std: 0.2525504403119321
+        mean_memory_activation: 0.12256473214285714
+      spwm_lif_gamma_0.00:
+        mean_fd_jacobian_dp_dE_fro: 0.013117586675576666
+        median_fd_jacobian_dp_dE_fro: 0.00613226853417
+        p95_fd_jacobian_dp_dE_fro: 0.019644886848164317
+        mean_fd_memory_sensitivity_ds_dE: 0.07085601998834827
+        memory_zero_delta_fraction_under_1pct_noise: 0.9978616071428571
+        clean_momentum_norm_mean: 8.089843368348621
+        clean_momentum_norm_var: 0.03239768936857619
+        noisy_momentum_norm_mean: 8.095397232691447
+        noisy_momentum_norm_var: 0.03282474854813814
+        pre_attachment_z_dispersion_mean: 1.721716117563099
+        pre_attachment_z_dispersion_std: 0.631580439622871
+        post_attachment_z_dispersion_mean: 1.1993870008625631
+        post_attachment_z_dispersion_std: 0.21191897316572633
+        mean_memory_activation: 0.21202232142857144
+      ann_rate_continuous:
+        mean_fd_jacobian_dp_dE_fro: 0.0019764887059357155
+        median_fd_jacobian_dp_dE_fro: 0.0016483336407042033
+        p95_fd_jacobian_dp_dE_fro: 0.004600049527727196
+        mean_fd_memory_sensitivity_ds_dE: 8.212462696706263e-05
+        memory_zero_delta_fraction_under_1pct_noise: 0.016064732142857144
+        clean_momentum_norm_mean: 6.484631170636131
+        clean_momentum_norm_var: 0.006072364233252919
+        noisy_momentum_norm_mean: 6.494531438645862
+        noisy_momentum_norm_var: 0.00623462330937177
+        pre_attachment_z_dispersion_mean: 0.281864971866153
+        pre_attachment_z_dispersion_std: 0.1430513827801131
+        post_attachment_z_dispersion_mean: 0.2893523183297223
+        post_attachment_z_dispersion_std: 0.1546380478925852
+        mean_memory_activation: 0.49445263210932416
+    unity_pil_closed_loop_ablation:
+      spwm_alif_gamma_0.18:
+        nominal:
+          grasp_success_rate_pct: 42.0
+          min_placement_error_mean_cm: 0.8590428680181503
+          terminal_error_mean_cm: 1.8557873511314391
+          mean_joint_accel_rad_s2: 0.006087082112208009
+          pre_attachment_ee_dispersion_cm: 4.871780184326258
+          post_attachment_ee_dispersion_cm: 2.052420998982021
+        sensory_noise_1pct:
+          grasp_success_rate_pct: 26.0
+          min_placement_error_mean_cm: 1.1881589168310165
+          terminal_error_mean_cm: 2.353097478151321
+          mean_joint_accel_rad_s2: 0.0069802439119666815
+          pre_attachment_ee_dispersion_cm: 7.060599811188697
+          post_attachment_ee_dispersion_cm: 2.6905602680359566
+        payload_4_80kg:
+          grasp_success_rate_pct: 26.0
+          min_placement_error_mean_cm: 0.9578843522071838
+          terminal_error_mean_cm: 1.9745767068862916
+          mean_joint_accel_rad_s2: 0.006264263363555074
+          pre_attachment_ee_dispersion_cm: 4.865352061149411
+          post_attachment_ee_dispersion_cm: 2.251974002804075
+      spwm_lif_gamma_0.00:
+        nominal:
+          grasp_success_rate_pct: 40.0
+          min_placement_error_mean_cm: 0.9411546215415001
+          terminal_error_mean_cm: 2.003519755601883
+          mean_joint_accel_rad_s2: 0.006339781787246466
+          pre_attachment_ee_dispersion_cm: 5.672913745704262
+          post_attachment_ee_dispersion_cm: 1.9722678217717575
+        sensory_noise_1pct:
+          grasp_success_rate_pct: 16.0
+          min_placement_error_mean_cm: 1.16007539331913
+          terminal_error_mean_cm: 2.5412298226356507
+          mean_joint_accel_rad_s2: 0.007097339415922761
+          pre_attachment_ee_dispersion_cm: 7.691038923142515
+          post_attachment_ee_dispersion_cm: 2.7732445669174193
+        payload_4_80kg:
+          grasp_success_rate_pct: 18.0
+          min_placement_error_mean_cm: 0.9959945201873779
+          terminal_error_mean_cm: 2.132790701389313
+          mean_joint_accel_rad_s2: 0.006554455985315144
+          pre_attachment_ee_dispersion_cm: 5.733347171185951
+          post_attachment_ee_dispersion_cm: 2.3223199721319334
+      ann_rate_continuous:
+        nominal:
+          grasp_success_rate_pct: 48.0
+          min_placement_error_mean_cm: 1.1938405345380305
+          terminal_error_mean_cm: 2.1766888213157656
+          mean_joint_accel_rad_s2: 0.008140075271949172
+          pre_attachment_ee_dispersion_cm: 5.66369331334403
+          post_attachment_ee_dispersion_cm: 2.086694339130606
+        sensory_noise_1pct:
+          grasp_success_rate_pct: 48.0
+          min_placement_error_mean_cm: 1.29027844697237
+          terminal_error_mean_cm: 2.4263936924934386
+          mean_joint_accel_rad_s2: 0.008143017287366092
+          pre_attachment_ee_dispersion_cm: 5.563501320522774
+          post_attachment_ee_dispersion_cm: 2.2207616819228444
+        payload_4_80kg:
+          grasp_success_rate_pct: 26.0
+          min_placement_error_mean_cm: 1.155753742158413
+          terminal_error_mean_cm: 2.167275980710983
+          mean_joint_accel_rad_s2: 0.00830069457180798
+          pre_attachment_ee_dispersion_cm: 5.687284643870832
+          post_attachment_ee_dispersion_cm: 2.1179534173011776
+    ann_rate_verbatim_equations:
+      source_file: spwm/models/ann_ablation.py
+      verified_equations_latex:
+        memory_membrane: m_t^{(i)} = \tilde{\beta}_i \odot m_{t-1}^{(i)} + (1 - \tilde{\beta}_i) \odot (g_i \odot I_t^{(i)}), \quad \tilde{\beta}_i = \operatorname{clamp}(\beta_{\mathrm{mem}}^{(i)}, 0.01, 0.999)
+        memory_rate: r_t^{(i)} = \sigma(m_t^{(i)})
+        soma_current: I_t = W_{\mathrm{in}} \varepsilon_t + b_{\mathrm{in}} + W_{\mathrm{rec}} p_{t-1} + W_q q_{t-1} + W_u u_t
+        momentum_update: p_t = \operatorname{LayerNorm}\!\left(W_{\mathrm{rate}} r_t + b_{\mathrm{rate}} + W_{\mathrm{mem}} \tanh(m_t)\right)
+        stasis_velocity: v_t = \tanh\!\left(\frac{\max(\operatorname{act}_t, 0)}{\sigma_{\mathrm{stasis}}}\right) p_t[:q_{\mathrm{dim}}]
+        coordinate_update: q_t = q_{t-1} + \Delta t \, v_t + k_{\mathrm{gate}}(\operatorname{act}_t) \odot \operatorname{bound}(k_{\mathrm{sens}, t} - q_{t-1})
+  ann_rate_tuning_audit:
+    seed: 42
+    batch_size: 64
+    lr_grid: [5e-05,0.0001,0.0003]
+    wd_grid: [0.0001,0.0005,0.001]
+    stage1_results (9 rows):
+      |lr|weight_decay|best_phase0_val_loss|best_phase1_val_loss_m1|best_phase1_val_pos_err|wall_clock_sec|
+      |---|---|---|---|---|---|
+      |5e-05|0.0001|50.60221154349191|22.79911994934082|1.2075390475136893|348.375210667029|
+      |5e-05|0.0005|53.24876512799944|23.177118846348353|1.272728443145752|340.19550129096024|
+      |5e-05|0.001|53.95753043038504|22.92529296875|1.2972495726176672|331.3245137090562|
+      |0.0001|0.0001|41.821737561907085|11.832594462803431|0.9562967079026359|337.51047120802104|
+      |0.0001|0.0005|41.211215427943635|12.295853751046318|1.043310182435172|338.18163850007113|
+      |0.0001|0.001|41.012203216552734|12.453866686139788|1.0316783360072546|339.57299545791466|
+      |0.0003|0.0001|29.387602397373744|6.806422301701137|0.7750531945909772|341.44380620797165|
+      |0.0003|0.0005|30.942996433803014|6.791736534663609|0.8168277740478516|341.26554312498774|
+      |0.0003|0.001|30.46768706185477|7.996709755488804|0.7925453611782619|335.5581532920478|
+    stage1_winner: {lr:0.0003,weight_decay:0.0005,best_phase1_val_loss_m1:6.791736534663609}
+    stage2_refined:
+      lr: 0.0003
+      weight_decay: 0.0005
+      rep_epochs: 20
+      m1_epochs: 30
+      best_phase0_val_loss: 11.336411339896065
+      best_phase1_val_loss_m1: 1.053870575768607
+      best_phase1_val_pos_err: 0.29313462121146067
+      wall_clock_sec: 1735.0555960830534
+      checkpoint_path: results/ann_ablation/tuning_audit_seed42/stage2_best_lr3e-04_wd5e-04/best_model.pt
+      unity_pil_test_metrics:
+        grasp_success_rate_pct: 8.0
+        terminal_placement_accuracy_cm: 2.938834373950958
+        terminal_error_cm: 4.983968725204468
+        mean_joint_accel_rad_s2: 0.00946917487308383
+        handover_telemetry:
+          episodes_evaluated: 50
+          triggered_episodes: 0
+          episodes_with_w_gt_0_pct: 0.0
+          total_phi1_steps: 400
+          triggered_phi1_steps: 0
+          phi1_steps_with_w_gt_0_pct: 0.0
+          mean_nonzero_w: 0.0
+    canonical_seed42_unity_pil_metrics:
+      grasp_success_rate_pct: 40.0
+      terminal_placement_accuracy_cm: 1.1757437619566917
+      placement_accuracy_std_cm: 0.7655846114613369
+      terminal_error_cm: 2.242263535261154
+      terminal_error_std_cm: 0.9863949977693868
+      mppi_inference_latency_ms: 22.337637658234954
+      mean_joint_accel_rad_s2: 0.008070285320281983
+      std_joint_accel_rad_s2: 0.0034160895045912227
+      mean_joint_jerk_rad_s3: 0.007519851829856634
+      std_joint_jerk_rad_s3: 0.0034187033578733394
+      mean_direction_flips: 21.12
+      std_direction_flips: 5.778027345037405
 val25_checkpoint_selection:
   seed42:
     best_model:

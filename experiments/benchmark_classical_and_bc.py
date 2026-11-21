@@ -31,6 +31,7 @@ from spwm.contracts.config import ExperimentConfig
 from spwm.data.datasets import EventWorldDataset, partition_trajectories
 from spwm.data.event_camera import EventCameraSimulator, OnlineEventCameraStream
 from spwm.data.sim_6dof import ArticulatedArmPhysicsStepper
+from spwm.data.unity_env import UnityClosedLoopEnv
 from spwm.models.encoder import EventEncoder
 from spwm.evaluation.mppi import resolve_effective_vel_threshold
 from spwm.models.kinematics import (
@@ -171,6 +172,7 @@ def eval_pil_baseline(
     device: torch.device,
     bc_policy: ReactiveBCPolicy | None = None,
     num_episodes: int = 50,
+    unity_env: UnityClosedLoopEnv | None = None,
 ) -> Dict[str, Any]:
     """Evaluates Fixed-Gain PD or Reactive BC on the 50 canonical PIL test episodes."""
     records: List[Dict[str, Any]] = []
@@ -193,19 +195,37 @@ def eval_pil_baseline(
         target_grasp_mat = fk.forward_homogeneous(q_gt[t_c : t_c + 1])[0].detach()
         target_final_mat = fk.forward_homogeneous(q_gt[t_grasp : t_grasp + 1])[0].detach()
 
-        stepper = ArticulatedArmPhysicsStepper(
-            q_init=q_gt[t_start].detach().cpu().numpy(),
-            p_init=p_gt[t_start].detach().cpu().numpy(),
-            payload_mass=mass,
-            payload_shape=shape,
-        )
-        sim_cam = EventCameraSimulator(
-            height=events.shape[-2],
-            width=events.shape[-1],
-            event_threshold=0.08,
-            in_channels=events.shape[2],
-        )
-        ev_stream = OnlineEventCameraStream(sim_cam, stepper.q)
+        stepper: ArticulatedArmPhysicsStepper | None = None
+        ev_stream: OnlineEventCameraStream | None = None
+        burnin_events = events
+        curr_q_np = q_gt[t_start].detach().cpu().numpy()
+        curr_ev_t: torch.Tensor
+        if unity_env is not None:
+            obs0 = unity_env.reset(
+                trajectory_id=tid,
+                warmup_steps=t_start,
+                return_warmup_events=True,
+            )
+            if obs0.warmup_events is None:
+                raise RuntimeError(f"Unity bridge returned warmup_events=None for traj_id={tid}")
+            burnin_events = obs0.warmup_events.to(device)
+            curr_q_np = obs0.q_phys
+            curr_ev_t = burnin_events[:, t_start]
+        else:
+            stepper = ArticulatedArmPhysicsStepper(
+                q_init=q_gt[t_start].detach().cpu().numpy(),
+                p_init=p_gt[t_start].detach().cpu().numpy(),
+                payload_mass=mass,
+                payload_shape=shape,
+            )
+            sim_cam = EventCameraSimulator(
+                height=events.shape[-2],
+                width=events.shape[-1],
+                event_threshold=0.08,
+                in_channels=events.shape[2],
+            )
+            ev_stream = OnlineEventCameraStream(sim_cam, stepper.q)
+            curr_ev_t = events[:, t_start]
 
         h_bc = None
         prev_u = actions[t_start - 1].detach().clone()
@@ -214,7 +234,7 @@ def eval_pil_baseline(
             with torch.no_grad():
                 u_prev_burn = torch.zeros(1, actions.shape[-1], device=device)
                 for tau in range(t_start):
-                    _, h_bc = bc_policy.step(events[:, tau], u_prev_burn, h_bc)
+                    _, h_bc = bc_policy.step(burnin_events[:, tau], u_prev_burn, h_bc)
                     u_prev_burn = actions[tau : tau + 1]
 
         step_errors: List[float] = []
@@ -229,29 +249,63 @@ def eval_pil_baseline(
             target_pos_t = target_pose_eval[:3, 3]
             t0 = time.perf_counter()
             if mode == "fixed_pd":
-                q_curr_t = torch.from_numpy(stepper.q).to(device)
+                q_curr_t = torch.from_numpy(curr_q_np).to(device)
                 q_des = _compute_se3_jacobian_step(fk, q_curr_t, target_pose_eval)
                 dq_des = np.zeros_like(q_des)
-                # Calibrated to mean mass 2.85 kg without online inertia adaptation
-                q_phys_next, p_phys_next, _ = stepper.step_pd_target(
-                    q_des=q_des,
-                    dq_des=dq_des,
-                    payload_attached=(t >= t_c),
-                    kp=18.0 * (mean_calib_mass / 2.85),
-                    kd=0.80,
-                )
+                if unity_env is not None:
+                    q_cmd = q_des + 4.0 * (q_des - curr_q_np)
+                    u_cmd = np.clip(q_cmd / 3.14, -1.0, 1.0).astype(np.float32)
+                    obs_next = unity_env.step(
+                        action_u_t=u_cmd,
+                        attach_payload=(t >= t_c),
+                        dq_target=dq_des,
+                        stiffness_mult=(mean_calib_mass / 2.85),
+                        damping_mult=1.0,
+                    )
+                    q_phys_next = obs_next.q_phys
+                    p_phys_next = obs_next.dq_phys
+                    curr_q_np = q_phys_next
+                else:
+                    assert stepper is not None
+                    q_phys_next, p_phys_next, _ = stepper.step_pd_target(
+                        q_des=q_des,
+                        dq_des=dq_des,
+                        payload_attached=(t >= t_c),
+                        kp=18.0 * (mean_calib_mass / 2.85),
+                        kd=0.80,
+                    )
+                    curr_q_np = stepper.q
             elif mode == "bc" and bc_policy is not None and h_bc is not None:
                 with torch.no_grad():
-                    ev_in = ev_stream.step(stepper.q).to(device) if t > t_start else events[:, t_start]
+                    if unity_env is not None:
+                        ev_in = curr_ev_t
+                    else:
+                        assert ev_stream is not None and stepper is not None
+                        ev_in = ev_stream.step(stepper.q).to(device) if t > t_start else events[:, t_start]
                     u_bc, h_bc = bc_policy.step(ev_in, prev_u.unsqueeze(0), h_bc)
                     prev_u = u_bc[0]
                     q_des = (u_bc[0].detach().cpu().numpy() * 3.14).astype(np.float32)
                     dq_des = np.zeros_like(q_des)
-                q_phys_next, p_phys_next, _ = stepper.step_pd_target(
-                    q_des=q_des,
-                    dq_des=dq_des,
-                    payload_attached=(t >= t_c),
-                )
+                if unity_env is not None:
+                    q_cmd = q_des + 4.0 * (q_des - curr_q_np)
+                    u_cmd = np.clip(q_cmd / 3.14, -1.0, 1.0).astype(np.float32)
+                    obs_next = unity_env.step(
+                        action_u_t=u_cmd,
+                        attach_payload=(t >= t_c),
+                        dq_target=dq_des,
+                    )
+                    q_phys_next = obs_next.q_phys
+                    p_phys_next = obs_next.dq_phys
+                    curr_q_np = q_phys_next
+                    curr_ev_t = obs_next.events.to(device)
+                else:
+                    assert stepper is not None
+                    q_phys_next, p_phys_next, _ = stepper.step_pd_target(
+                        q_des=q_des,
+                        dq_des=dq_des,
+                        payload_attached=(t >= t_c),
+                    )
+                    curr_q_np = stepper.q
             else:
                 raise ValueError(f"Unsupported baseline mode: {mode}")
             latencies.append((time.perf_counter() - t0) * 1000.0)
@@ -378,8 +432,11 @@ def main() -> None:
     parser.add_argument("--config", type=str, default="results/spwm_v0_12_4_train_m1/config.yaml")
     parser.add_argument("--output-dir", type=str, default="results/baselines/classical_and_bc_pil")
     parser.add_argument("--bc-epochs", type=int, default=50)
+    parser.add_argument("--bc-checkpoint", type=str, default=None)
     parser.add_argument("--num-episodes", type=int, default=50)
     parser.add_argument("--device", type=str, default="cpu")
+    parser.add_argument("--unity-pil", action="store_true")
+    parser.add_argument("--unity-port", type=int, default=0)
     args = parser.parse_args()
 
     cfg = ExperimentConfig.load(args.config)
@@ -398,19 +455,52 @@ def main() -> None:
     test_ds = EventWorldDataset(test_ids, dataset_dir=dataset_dir)
     fk = DifferentiableForwardKinematics(joint_count=cfg.environment.joint_count).to(device)
 
-    chronicle.log_info("Evaluating Fixed-Gain Cartesian/Joint PD Controller (50 PIL episodes)...")
-    pd_summary = eval_pil_baseline("fixed_pd", fk, test_ds, dataset_dir, device, num_episodes=args.num_episodes)
-    chronicle.log_success(f"Fixed-Gain PD PIL: {pd_summary}")
+    if args.bc_checkpoint is not None:
+        bc_policy = ReactiveBCPolicy(
+            in_channels=cfg.model.in_channels,
+            height=cfg.environment.height,
+            width=cfg.environment.width,
+            encoder_dim=cfg.model.encoder_dim,
+            action_dim=cfg.environment.action_dim,
+            hidden_dim=242,
+        ).to(device)
+        ckpt_bc = torch.load(args.bc_checkpoint, map_location=device, weights_only=False)
+        bc_sd = ckpt_bc["model_state"] if isinstance(ckpt_bc, dict) and "model_state" in ckpt_bc else ckpt_bc
+        bc_policy.load_state_dict(bc_sd, strict=True)
+        bc_policy.eval()
+    else:
+        chronicle.log_info(f"Training parameter-matched Reactive BC Policy ({args.bc_epochs} epochs)...")
+        bc_policy = train_bc_policy(cfg, dataset_dir, device, epochs=args.bc_epochs)
+        torch.save({"model_state": bc_policy.state_dict()}, out_dir / "bc_policy.pt")
 
-    chronicle.log_info(f"Training parameter-matched Reactive BC Policy ({args.bc_epochs} epochs)...")
-    bc_policy = train_bc_policy(cfg, dataset_dir, device, epochs=args.bc_epochs)
-    torch.save({"model_state": bc_policy.state_dict()}, out_dir / "bc_policy.pt")
+    unity_env: UnityClosedLoopEnv | None = None
+    if args.unity_pil:
+        unity_env = UnityClosedLoopEnv(
+            port=args.unity_port,
+            launch_unity=(args.unity_port == 0),
+            use_compute_shader=True,
+        )
 
-    bc_summary = eval_pil_baseline("bc", fk, test_ds, dataset_dir, device, bc_policy=bc_policy, num_episodes=args.num_episodes)
-    bc_summary["parameter_count"] = sum(p.numel() for p in bc_policy.parameters())
-    chronicle.log_success(f"Reactive BC PIL: {bc_summary}")
+    try:
+        chronicle.log_info(
+            f"Evaluating Fixed-Gain Cartesian/Joint PD Controller ({args.num_episodes} episodes, UnityPIL={args.unity_pil})..."
+        )
+        pd_summary = eval_pil_baseline(
+            "fixed_pd", fk, test_ds, dataset_dir, device, num_episodes=args.num_episodes, unity_env=unity_env
+        )
+        chronicle.log_success(f"Fixed-Gain PD PIL: {pd_summary}")
+
+        bc_summary = eval_pil_baseline(
+            "bc", fk, test_ds, dataset_dir, device, bc_policy=bc_policy, num_episodes=args.num_episodes, unity_env=unity_env
+        )
+        bc_summary["parameter_count"] = sum(p.numel() for p in bc_policy.parameters())
+        chronicle.log_success(f"Reactive BC PIL: {bc_summary}")
+    finally:
+        if unity_env is not None:
+            unity_env.close()
 
     payload = {
+        "evaluation_protocol": "unity_physx4_pil" if args.unity_pil else "physics_in_loop",
         "fixed_gain_pd_pil": pd_summary,
         "reactive_bc_pil": bc_summary,
     }
