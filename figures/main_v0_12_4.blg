@@ -1,59 +1,46 @@
 This is BibTeX, Version 0.99e (TeX Live 2026)
 Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
 The top-level auxiliary file: main_v0_12_4.aux
-The style file: unsrt.bst
+The style file: plain.bst
 Database file #1: main.bib
-Warning--I didn't find a database entry for "gallego2022event"
-Warning--I didn't find a database entry for "hafner2019planet"
-Warning--I didn't find a database entry for "hafner2020dreamer"
-Warning--I didn't find a database entry for "cho2014gru"
-Warning--I didn't find a database entry for "davies2018loihi"
-Warning--I didn't find a database entry for "williams2017mppi"
-Warning--I didn't find a database entry for "ross2011dagger"
-Warning--I didn't find a database entry for "shi2015convlstm"
-Warning--I didn't find a database entry for "greydanus2019hnn"
-Warning--I didn't find a database entry for "zhong2020symoden"
-Warning--I didn't find a database entry for "bellec2020eprop"
-Warning--I didn't find a database entry for "finn2016spatialsoftmax"
-You've used 3 entries,
-            1791 wiz_defined-function locations,
-            475 strings with 4319 characters,
-and the built_in function-call counts, 659 in all, are:
-= -- 46
-> -- 45
-< -- 0
-+ -- 16
-- -- 13
-* -- 47
-:= -- 119
-add.period$ -- 9
-call.type$ -- 3
-change.case$ -- 3
+You've used 16 entries,
+            2118 wiz_defined-function locations,
+            586 strings with 7890 characters,
+and the built_in function-call counts, 7700 in all, are:
+= -- 700
+> -- 513
+< -- 8
++ -- 204
+- -- 186
+* -- 601
+:= -- 1246
+add.period$ -- 48
+call.type$ -- 16
+change.case$ -- 140
 chr.to.int$ -- 0
-cite$ -- 3
-duplicate$ -- 29
-empty$ -- 62
-format.name$ -- 13
-if$ -- 138
+cite$ -- 16
+duplicate$ -- 269
+empty$ -- 523
+format.name$ -- 186
+if$ -- 1594
 int.to.chr$ -- 0
-int.to.str$ -- 3
-missing$ -- 3
-newline$ -- 18
-num.names$ -- 3
-pop$ -- 11
+int.to.str$ -- 16
+missing$ -- 16
+newline$ -- 83
+num.names$ -- 32
+pop$ -- 166
 preamble$ -- 1
-purify$ -- 0
+purify$ -- 124
 quote$ -- 0
-skip$ -- 9
+skip$ -- 201
 stack$ -- 0
-substring$ -- 19
-swap$ -- 4
-text.length$ -- 0
+substring$ -- 398
+swap$ -- 89
+text.length$ -- 8
 text.prefix$ -- 0
 top$ -- 0
-type$ -- 0
+type$ -- 64
 warning$ -- 0
-while$ -- 5
-width$ -- 4
-write$ -- 33
-(There were 12 warnings)
+while$ -- 59
+width$ -- 18
+write$ -- 175
