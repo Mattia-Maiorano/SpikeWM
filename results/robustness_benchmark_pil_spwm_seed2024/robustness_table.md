@@ -1,7 +1,7 @@
 # Zero-Shot Sim-to-Real Domain Gap & Robustness Stress Test (SPWM-v0.12.3)
 
 **Mandatory Constraints:** Strictly zero retraining / zero fine-tuning (`torch.no_grad()`, `model.eval()`).
-Evaluated on frozen production checkpoint: `results/spwm_v0_12_3_train_m1/model.pt`.
+Evaluated on frozen production checkpoint: `results/multiseed/seed_2024_m1/checkpoint_phase_2.pt`.
 
 ## 1. Neuromorphic Visual Stream Perturbations (Sensor Domain Gap)
 
@@ -12,7 +12,7 @@ Evaluated over the held-out test split (400 trajectories) across autonomous hori
 
 ## 2. Downstream Latent MPPI Robustness Under Perturbed Execution Conditions
 
-Batched closed-loop Latent MPPI controller ($K=256, H=20, N_{\text{iter}}=3$) over 50 canonical test episodes:
+Batched closed-loop Latent MPPI controller ($K=256, H=10, N_{\text{iter}}=3$) over 50 canonical test episodes:
 
 | Perturbation Condition | Episodes | Grasp Success Rate (%) | Placement Accuracy (cm) | Terminal Error (cm) | Terminal Vel (rad/s) | MPPI Latency (ms) | Ep w_t>0 (%) | Step w_t>0 (%) | Mean w_t>0 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |

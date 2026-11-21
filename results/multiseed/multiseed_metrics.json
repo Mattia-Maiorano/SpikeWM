@@ -1430,7 +1430,7 @@
       }
     },
     {
-      "label": "3a. + Phase 3/4 Curriculum (\\texttt{phase\\_4}, No Lookahead/Handover)",
+      "label": "3a. + Phase 3/4 Curriculum (Latch Phase 4, No Lookahead/Handover)",
       "mean_std": {
         "grasp_success_rate_pct": [
           38.0,

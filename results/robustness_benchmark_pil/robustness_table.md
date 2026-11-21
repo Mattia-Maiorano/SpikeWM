@@ -1,7 +1,7 @@
 # Zero-Shot Sim-to-Real Domain Gap & Robustness Stress Test (SPWM-v0.12.3)
 
 **Mandatory Constraints:** Strictly zero retraining / zero fine-tuning (`torch.no_grad()`, `model.eval()`).
-Evaluated on frozen production checkpoint: `results/spwm_v0_12_3_train_m1/model.pt`.
+Evaluated on frozen production checkpoint: `results/spwm_v0_12_4_train_m1/model.pt`.
 
 ## 1. Neuromorphic Visual Stream Perturbations (Sensor Domain Gap)
 
@@ -12,15 +12,15 @@ Evaluated over the held-out test split (400 trajectories) across autonomous hori
 
 ## 2. Downstream Latent MPPI Robustness Under Perturbed Execution Conditions
 
-Batched closed-loop Latent MPPI controller ($K=256, H=20, N_{\text{iter}}=3$) over 50 canonical test episodes:
+Batched closed-loop Latent MPPI controller ($K=256, H=10, N_{\text{iter}}=3$) over 50 canonical test episodes:
 
-| Perturbation Condition | Episodes | Grasp Success Rate (%) | Placement Accuracy (cm) | Terminal Error (cm) | Terminal Vel (rad/s) | MPPI Latency (ms) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Nominal Baseline** | 50 | **88.0%** | **0.88 ± 0.81 cm** | 1.60 cm | 0.31 rad/s | 26.9 ms |
-| **Sensory Noise Injection (1.0%)** | 50 | **72.0%** | **1.04 ± 0.87 cm** | 1.89 cm | 0.29 rad/s | 28.7 ms |
-| **Payload Extrapolation (4.80 kg)** | 50 | **78.0%** | **1.27 ± 1.12 cm** | 1.80 cm | 0.38 rad/s | 28.0 ms |
-| **Actuator Drift (0.80x Friction)** | 50 | **70.0%** | **1.35 ± 1.26 cm** | 2.09 cm | 0.37 rad/s | 36.6 ms |
-| **Actuator Drift (1.20x Friction)** | 50 | **76.0%** | **1.34 ± 1.23 cm** | 1.98 cm | 0.37 rad/s | 44.5 ms |
+| Perturbation Condition | Episodes | Grasp Success Rate (%) | Placement Accuracy (cm) | Terminal Error (cm) | Terminal Vel (rad/s) | MPPI Latency (ms) | Ep w_t>0 (%) | Step w_t>0 (%) | Mean w_t>0 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Nominal Baseline** | 50 | **88.0%** | **0.88 ± 0.81 cm** | 1.60 cm | 0.31 rad/s | 26.9 ms | 0.0% | 0.0% | 0.000 |
+| **Sensory Noise Injection (1.0%)** | 50 | **72.0%** | **1.04 ± 0.87 cm** | 1.89 cm | 0.29 rad/s | 28.7 ms | 0.0% | 0.0% | 0.000 |
+| **Payload Extrapolation (4.80 kg)** | 50 | **78.0%** | **1.27 ± 1.12 cm** | 1.80 cm | 0.38 rad/s | 28.0 ms | 0.0% | 0.0% | 0.000 |
+| **Actuator Drift (0.80x Friction)** | 50 | **70.0%** | **1.35 ± 1.26 cm** | 2.09 cm | 0.37 rad/s | 36.6 ms | 0.0% | 0.0% | 0.000 |
+| **Actuator Drift (1.20x Friction)** | 50 | **76.0%** | **1.34 ± 1.23 cm** | 1.98 cm | 0.37 rad/s | 44.5 ms | 0.0% | 0.0% | 0.000 |
 
 ### Stratification of Downstream Performance Across Shifted Conditions
 

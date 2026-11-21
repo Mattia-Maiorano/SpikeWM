@@ -551,13 +551,16 @@ def generate_markdown_report(
     sensor_results: List[SensorPerturbationResult],
     mppi_results: List[MPPIPerturbationResult],
     output_path: Path,
+    checkpoint: Optional[str] = None,
+    horizon: int = 10,
 ) -> None:
     """Formats benchmark metrics into a publication-ready markdown dossier document."""
+    ckpt_str = checkpoint if checkpoint is not None else str(GLOBAL_VERSION.m1_checkpoint())
     lines: List[str] = [
         f"# Zero-Shot Sim-to-Real Domain Gap & Robustness Stress Test ({GLOBAL_VERSION.formatted})",
         "",
         "**Mandatory Constraints:** Strictly zero retraining / zero fine-tuning (`torch.no_grad()`, `model.eval()`).",
-        f"Evaluated on frozen production checkpoint: `{GLOBAL_VERSION.m1_checkpoint()}`.",
+        f"Evaluated on frozen production checkpoint: `{ckpt_str}`.",
         "",
         "## 1. Neuromorphic Visual Stream Perturbations (Sensor Domain Gap)",
         "",
@@ -580,7 +583,7 @@ def generate_markdown_report(
         "",
         "## 2. Downstream Latent MPPI Robustness Under Perturbed Execution Conditions",
         "",
-        "Batched closed-loop Latent MPPI controller ($K=256, H=20, N_{\\text{iter}}=3$) over 50 canonical test episodes:",
+        f"Batched closed-loop Latent MPPI controller ($K=256, H={horizon}, N_{{\\text{{iter}}}}=3$) over 50 canonical test episodes:",
         "",
         "| Perturbation Condition | Episodes | Grasp Success Rate (%) | Placement Accuracy (cm) | Terminal Error (cm) | Terminal Vel (rad/s) | MPPI Latency (ms) | Ep w_t>0 (%) | Step w_t>0 (%) | Mean w_t>0 |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
@@ -815,7 +818,13 @@ def main() -> None:
 
     # Generate Markdown Table Report
     md_path = out_dir / "robustness_table.md"
-    generate_markdown_report(sensor_results, mppi_results, md_path)
+    generate_markdown_report(
+        sensor_results,
+        mppi_results,
+        md_path,
+        checkpoint=str(args.checkpoint),
+        horizon=int(cfg.mppi.horizon),
+    )
 
     # Render Diagnostic Figures
     render_diagnostic_figures(sensor_results, mppi_results, out_dir)

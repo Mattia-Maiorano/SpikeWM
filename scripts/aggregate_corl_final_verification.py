@@ -3,7 +3,7 @@ CoRL Final Pre-Submission Verification & Symmetry Aggregator.
 
 Reads strictly from verified on-disk evaluation JSON artifacts (zero hardcoded metrics,
 zero AST fallbacks), computes symmetric 3-seed mean +/- std aggregations across all
-equalized baselines, 3-regime PIL operating modes, and 3-seed 5-stage SPWM ablations,
+equalized baselines, 3-regime PIL operating modes, and 3-seed 6-row SPWM ablations,
 updates SSOT JSON artifacts (`results/ssot_eval_metrics.json`, `results/multiseed/multiseed_metrics.json`),
 and writes the synchronized summary (`results/corl_final_benchmark_summary.md`).
 """
@@ -211,7 +211,7 @@ def _build_corl_summary_markdown(
     spwm_n25 = pil_summary["spwm_n25_val"]["mean_std"]
 
     lines: List[str] = [
-        "# SPWM-v0.12.4 — CoRL Final Grounded Benchmark Summary",
+        "# SPWM-v0.12.4 — Final Grounded Benchmark Summary",
         "",
         "All closed-loop control metrics below are evaluated under strict **Physics-in-the-Loop (PIL)** execution (`ArticulatedArmPhysicsStepper`, rigid payload attached at contact onset $t \\ge t_c$, causal `OnlineEventCameraStream`, and **zero** ground-truth `z_gt_next` leakage) across `50` unseen test episodes (`[3600, 3649]`) under identical MPPI settings ($K=256, H=10, N_{\\text{iter}}=3$, slew clamp $0.10$). All multi-seed evaluations aggregate Seeds `42, 101, 2024` as `mean ± std`. Both `Continuous RSSM` and `Deep GRU` are trained with equalized multi-step SE(3) rollout + AR(1) action perturbations + `ClosedLoopBuffer` DAgger replay across all 3 seeds, and evaluated under all three causal PIL regimes (**Open-Loop**, **Un-Gated Online $w_t=1.0$**, and **Residual-Gated Online** using the exact same FK rejection gate as SPWM). Headline SPWM results lead strictly with the **$N=25$ validation-selected (`[3200, 3224]`) 3-seed `mean ± std`**.",
         "",
@@ -222,7 +222,7 @@ def _build_corl_summary_markdown(
         "| Model | Seed 42 (Ep / Best / Time) | Seed 101 (Ep / Best / Time) | Seed 2024 (Ep / Best / Time) | Regime |",
         "| :--- | :---: | :---: | :---: | :--- |",
         "| **SPWM-v0.12.4** | `160+240` / Ep `240` (`N=25` sel.) / `10.40 h` | `160+240` / Ep `96` (`N=25` sel.) / `5.86 h` | `160+260` / Ep `102` (`N=25` sel.) / `6.41 h` | 2-Phase / 4-Latch (`MPS`) |",
-        "| **ANN-Rate** | `160+240` / `best_model` / — | `160+240` / `best_model` / — | `160+240` / `best_model` / — | Identical to SPWM (`MPS`) |",
+        "| **ANN-Rate** | `160+240` / Tier-2 Val-Best / — | `160+240` / Tier-2 Val-Best / — | `160+240` / Tier-2 Val-Best / — | Identical to SPWM (`MPS`) |",
         (
             f"| **Continuous RSSM** | `{baseline_budgets['rssm']['42']['base_epochs']}+{baseline_budgets['rssm']['42']['ar1_dagger_epochs']}={baseline_budgets['rssm']['42']['total_epochs']}` / "
             f"Ep `{baseline_budgets['rssm']['42']['best_epoch']}` / `{baseline_budgets['rssm']['42']['wall_clock_sec']/60.0:.1f} m` (+60 ep base) | "
@@ -261,7 +261,7 @@ def _build_corl_summary_markdown(
         "\\midrule",
         f"Continuous ConvLSTM (Seed 42) & 296.9k & \\textbf{{{t1_cell(convlstm, 'position_mse_per_horizon', '1', False)}}} & \\textbf{{{t1_cell(convlstm, 'position_mse_per_horizon', '10', False)}}} & \\textbf{{{t1_cell(convlstm, 'position_mse_per_horizon', '50', False)}}} & {t1_cell(convlstm, 'position_mse_per_horizon', '100', False)} & {t1_cell(convlstm, 'velocity_mse_per_horizon', '1', False)} & \\textbf{{{t1_cell(convlstm, 'velocity_mse_per_horizon', '10', False)}}} & \\textbf{{{t1_cell(convlstm, 'velocity_mse_per_horizon', '50', False)}}} & {t1_cell(convlstm, 'velocity_mse_per_horizon', '100', False)} \\\\",
         f"Deep GRU (Equalized, 3 seeds) & 338.9k & {t1_cell(dgru_ol, 'position_mse_per_horizon', '1', True)} & {t1_cell(dgru_ol, 'position_mse_per_horizon', '10', True)} & {t1_cell(dgru_ol, 'position_mse_per_horizon', '50', True)} & {t1_cell(dgru_ol, 'position_mse_per_horizon', '100', True)} & {t1_cell(dgru_ol, 'velocity_mse_per_horizon', '1', True)} & {t1_cell(dgru_ol, 'velocity_mse_per_horizon', '10', True)} & {t1_cell(dgru_ol, 'velocity_mse_per_horizon', '50', True)} & {t1_cell(dgru_ol, 'velocity_mse_per_horizon', '100', True)} \\\\",
-        f"Continuous RSSM (Equalized, 3 seeds) & 380.5k & {t1_cell(rssm_ol, 'position_mse_per_horizon', '1', True)} & {t1_cell(rssm_ol, 'position_mse_per_horizon', '10', True)} & {t1_cell(rssm_ol, 'position_mse_per_horizon', '50', True)} & \\textbf{{{t1_cell(rssm_ol, 'position_mse_per_horizon', '100', True)}}} & 0.00153 $\\pm$ 0.00186 & {t1_cell(rssm_ol, 'velocity_mse_per_horizon', '10', True)} & {t1_cell(rssm_ol, 'velocity_mse_per_horizon', '50', True)} & {t1_cell(rssm_ol, 'velocity_mse_per_horizon', '100', True)} \\\\",
+        f"Continuous RSSM (Equalized, 3 seeds) & 380.5k & {t1_cell(rssm_ol, 'position_mse_per_horizon', '1', True)} & {t1_cell(rssm_ol, 'position_mse_per_horizon', '10', True)} & {t1_cell(rssm_ol, 'position_mse_per_horizon', '50', True)} & \\textbf{{{t1_cell(rssm_ol, 'position_mse_per_horizon', '100', True)}}} & {t1_cell(rssm_ol, 'velocity_mse_per_horizon', '1', True)} & {t1_cell(rssm_ol, 'velocity_mse_per_horizon', '10', True)} & {t1_cell(rssm_ol, 'velocity_mse_per_horizon', '50', True)} & {t1_cell(rssm_ol, 'velocity_mse_per_horizon', '100', True)} \\\\",
         f"ANN-Rate (Leaky, 3 seeds) & 392.1k (317.9k) & {t1_cell(ann_ol, 'position_mse_per_horizon', '1', True)} & {t1_cell(ann_ol, 'position_mse_per_horizon', '10', True)} & {t1_cell(ann_ol, 'position_mse_per_horizon', '50', True)} & {t1_cell(ann_ol, 'position_mse_per_horizon', '100', True)} & {t1_cell(ann_ol, 'velocity_mse_per_horizon', '1', True)} & {t1_cell(ann_ol, 'velocity_mse_per_horizon', '10', True)} & {t1_cell(ann_ol, 'velocity_mse_per_horizon', '50', True)} & {t1_cell(ann_ol, 'velocity_mse_per_horizon', '100', True)} \\\\",
         f"\\textbf{{SPWM-v0.12.4 (3 seeds)}} & \\textbf{{392.1k (317.9k)}} & {t1_cell(spwm_ol, 'position_mse_per_horizon', '1', True)} & {t1_cell(spwm_ol, 'position_mse_per_horizon', '10', True)} & {t1_cell(spwm_ol, 'position_mse_per_horizon', '50', True)} & {t1_cell(spwm_ol, 'position_mse_per_horizon', '100', True)} & \\textbf{{{t1_cell(spwm_ol, 'velocity_mse_per_horizon', '1', True)}}} & {t1_cell(spwm_ol, 'velocity_mse_per_horizon', '10', True)} & {t1_cell(spwm_ol, 'velocity_mse_per_horizon', '50', True)} & \\textbf{{{t1_cell(spwm_ol, 'velocity_mse_per_horizon', '100', True)}}} \\\\",
         "\\bottomrule",
@@ -275,27 +275,27 @@ def _build_corl_summary_markdown(
         "```latex",
         "\\begin{table}[t]",
         "\\centering",
-        "\\caption{\\textbf{Closed-Loop Physics-in-the-Loop (PIL) Manipulation Benchmark (`50` Test Episodes, Payload Attached at $t \\ge t_c$).} Equalized Continuous RSSM and Deep GRU (3 seeds, AR(1)+DAgger) are reported side-by-side across all three regimes: Open-Loop PIL ($w_t=0$), Un-Gated Online Observation ($w_t=1.0$), and Residual-Gated Online Observation (identical FK rejection gate to SPWM). SPWM leads with $N=25$ validation-split (`[3200, 3224]`) checkpoint selection across all 3 seeds (with $N=6$ Tier-2 selection noted for variance comparison).}",
+        "\\caption{\\textbf{Closed-Loop Physics-in-the-Loop (PIL) Manipulation Benchmark (`50` Test Episodes, Payload Attached at $t \\ge t_c$).} Equalized Continuous RSSM and Deep GRU (3 seeds, AR(1)+DAgger) are reported side-by-side across all three regimes: Open-Loop PIL ($w_t=0$), Un-Gated Online Observation ($w_t=1.0$), and Residual-Gated Online Observation (identical FK rejection gate to SPWM). SPWM leads with $N=25$ validation-split (`[3200, 3224]`) checkpoint selection across all 3 seeds (with $N=6$ Tier-2 selection noted for variance comparison). Latency is measured as 2-thread CPU wall-clock time per step.}",
         "\\label{tab:pil_control}",
         "\\resizebox{\\textwidth}{!}{%",
         "\\begin{tabular}{lccccccc}",
         "\\toprule",
-        "\\textbf{Method} & \\textbf{PIL Success (\\%)} & \\textbf{Min Err (cm)} & \\textbf{Term Err (cm)} & $|\\Delta^2 q|$ ($\\text{rad/step}^2$) & $|\\Delta^3 q|$ & \\textbf{Flips} & \\textbf{Latency (ms)} \\\\",
+        "\\textbf{Method} & \\textbf{PIL Success (\\%)} & \\textbf{Min Err (cm)} & \\textbf{Term Err (cm)} & $|\\Delta^2 q|$ ($\\text{rad/step}^2$) & $|\\Delta^3 q|$ & \\textbf{Flips} & \\textbf{CPU Latency (ms)} \\\\",
         "\\midrule",
         f"\\textit{{Privileged Jacobian-IK + PD (Oracle)}} & \\textit{{{oracle['grasp_success_rate_pct']:.1f}}} & \\textit{{{oracle['terminal_placement_accuracy_cm']:.2f} $\\pm$ {oracle['placement_accuracy_std_cm']:.2f}}} & \\textit{{{oracle['terminal_error_cm']:.2f} $\\pm$ {oracle['terminal_error_std_cm']:.2f}}} & \\textit{{{oracle['mean_joint_accel_rad_s2']:.5f}}} & \\textit{{{oracle['mean_joint_jerk_rad_s3']:.5f}}} & \\textit{{{oracle['mean_direction_flips']:.2f}}} & \\textit{{{oracle['mppi_inference_latency_ms']:.1f}}} \\\\",
         "\\midrule",
-        f"Reactive BC (50 ep, Seed 42) & {bc['grasp_success_rate_pct']:.1f} & {bc['terminal_placement_accuracy_cm']:.2f} $\\pm$ {bc['placement_accuracy_std_cm']:.2f} & {bc['terminal_error_cm']:.2f} $\\pm$ {bc['terminal_error_std_cm']:.2f} & {bc['mean_joint_accel_rad_s2']:.5f} & {bc['mean_joint_jerk_rad_s3']:.5f} & {bc['mean_direction_flips']:.2f} & {bc['mppi_inference_latency_ms']:.1f} \\\\",
+        f"Reactive BC (50 ep, Seed 42) & {bc['grasp_success_rate_pct']:.1f} & {bc['terminal_placement_accuracy_cm']:.2f} $\\pm$ {bc['placement_accuracy_std_cm']:.2f} & {bc['terminal_error_cm']:.2f} $\\pm$ {bc['terminal_error_std_cm']:.2f} & \\textbf{{{bc['mean_joint_accel_rad_s2']:.5f}}} & \\textbf{{{bc['mean_joint_jerk_rad_s3']:.5f}}} & {bc['mean_direction_flips']:.2f} & \\textbf{{{bc['mppi_inference_latency_ms']:.1f}}} \\\\",
         "\\midrule",
         f"Continuous RSSM (Open-Loop PIL, $w_t=0$) & {f1(rssm_pil_ol['grasp_success_rate_pct'])} & {f2(rssm_pil_ol['terminal_placement_accuracy_cm'])} & {f2(rssm_pil_ol['terminal_error_cm'])} & {rssm_pil_ol['mean_joint_accel_rad_s2'][0]:.5f} & {rssm_pil_ol['mean_joint_jerk_rad_s3'][0]:.5f} & {rssm_pil_ol['mean_direction_flips'][0]:.2f} & {rssm_pil_ol['mppi_inference_latency_ms'][0]:.1f} \\\\",
         f"Continuous RSSM (Un-Gated Online, $w_t=1.0$) & {f1(rssm_pil_ug['grasp_success_rate_pct'])} & {f2(rssm_pil_ug['terminal_placement_accuracy_cm'])} & {f2(rssm_pil_ug['terminal_error_cm'])} & {rssm_pil_ug['mean_joint_accel_rad_s2'][0]:.5f} & {rssm_pil_ug['mean_joint_jerk_rad_s3'][0]:.5f} & {rssm_pil_ug['mean_direction_flips'][0]:.2f} & {rssm_pil_ug['mppi_inference_latency_ms'][0]:.1f} \\\\",
         f"Continuous RSSM (Residual-Gated Online) & {f1(rssm_pil_rg['grasp_success_rate_pct'])} & {f2(rssm_pil_rg['terminal_placement_accuracy_cm'])} & {f2(rssm_pil_rg['terminal_error_cm'])} & {rssm_pil_rg['mean_joint_accel_rad_s2'][0]:.5f} & {rssm_pil_rg['mean_joint_jerk_rad_s3'][0]:.5f} & {rssm_pil_rg['mean_direction_flips'][0]:.2f} & {rssm_pil_rg['mppi_inference_latency_ms'][0]:.1f} \\\\",
         "\\midrule",
-        f"Deep GRU (Open-Loop PIL, $w_t=0$) & {f1(dgru_pil_ol['grasp_success_rate_pct'])} & {f2(dgru_pil_ol['terminal_placement_accuracy_cm'])} & {f2(dgru_pil_ol['terminal_error_cm'])} & {dgru_pil_ol['mean_joint_accel_rad_s2'][0]:.5f} & {dgru_pil_ol['mean_joint_jerk_rad_s3'][0]:.5f} & {dgru_pil_ol['mean_direction_flips'][0]:.2f} & {dgru_pil_ol['mppi_inference_latency_ms'][0]:.1f} \\\\",
+        f"Deep GRU (Open-Loop PIL, $w_t=0$) & \\textbf{{{f1(dgru_pil_ol['grasp_success_rate_pct'])}}} & {f2(dgru_pil_ol['terminal_placement_accuracy_cm'])} & \\textbf{{{f2(dgru_pil_ol['terminal_error_cm'])}}} & {dgru_pil_ol['mean_joint_accel_rad_s2'][0]:.5f} & {dgru_pil_ol['mean_joint_jerk_rad_s3'][0]:.5f} & \\textbf{{{dgru_pil_ol['mean_direction_flips'][0]:.2f}}} & {dgru_pil_ol['mppi_inference_latency_ms'][0]:.1f} \\\\",
         f"Deep GRU (Un-Gated Online, $w_t=1.0$) & {f1(dgru_pil_ug['grasp_success_rate_pct'])} & {f2(dgru_pil_ug['terminal_placement_accuracy_cm'])} & {f2(dgru_pil_ug['terminal_error_cm'])} & {dgru_pil_ug['mean_joint_accel_rad_s2'][0]:.5f} & {dgru_pil_ug['mean_joint_jerk_rad_s3'][0]:.5f} & {dgru_pil_ug['mean_direction_flips'][0]:.2f} & {dgru_pil_ug['mppi_inference_latency_ms'][0]:.1f} \\\\",
-        f"Deep GRU (Residual-Gated Online) & {f1(dgru_pil_rg['grasp_success_rate_pct'])} & {f2(dgru_pil_rg['terminal_placement_accuracy_cm'])} & {f2(dgru_pil_rg['terminal_error_cm'])} & {dgru_pil_rg['mean_joint_accel_rad_s2'][0]:.5f} & {dgru_pil_rg['mean_joint_jerk_rad_s3'][0]:.5f} & {dgru_pil_rg['mean_direction_flips'][0]:.2f} & {dgru_pil_rg['mppi_inference_latency_ms'][0]:.1f} \\\\",
+        f"Deep GRU (Residual-Gated Online) & {f1(dgru_pil_rg['grasp_success_rate_pct'])} & {f2(dgru_pil_rg['terminal_placement_accuracy_cm'])} & \\textbf{{{f2(dgru_pil_rg['terminal_error_cm'])}}} & {dgru_pil_rg['mean_joint_accel_rad_s2'][0]:.5f} & {dgru_pil_rg['mean_joint_jerk_rad_s3'][0]:.5f} & \\textbf{{{dgru_pil_rg['mean_direction_flips'][0]:.2f}}} & {dgru_pil_rg['mppi_inference_latency_ms'][0]:.1f} \\\\",
         "\\midrule",
         f"ANN-Rate (Leaky Rate, 3 seeds) & {f1(ann_pil['grasp_success_rate_pct'])} & {f2(ann_pil['terminal_placement_accuracy_cm'])} & {f2(ann_pil['terminal_error_cm'])} & {ann_pil['mean_joint_accel_rad_s2'][0]:.5f} & {ann_pil['mean_joint_jerk_rad_s3'][0]:.5f} & {ann_pil['mean_direction_flips'][0]:.2f} & {ann_pil['mppi_inference_latency_ms'][0]:.1f} \\\\",
-        f"\\textbf{{SPWM-v0.12.4 ($N=25$ Val-Sel., 3 seeds)}} & \\textbf{{{f1(spwm_n25['grasp_success_rate_pct'])}}} & \\textbf{{{f2(spwm_n25['terminal_placement_accuracy_cm'])}}} & \\textbf{{{f2(spwm_n25['terminal_error_cm'])}}} & \\textbf{{{spwm_n25['mean_joint_accel_rad_s2'][0]:.5f}}} & \\textbf{{{spwm_n25['mean_joint_jerk_rad_s3'][0]:.5f}}} & \\textbf{{{spwm_n25['mean_direction_flips'][0]:.2f}}} & \\textbf{{{spwm_n25['mppi_inference_latency_ms'][0]:.1f}}} \\\\",
+        f"\\textbf{{SPWM-v0.12.4 ($N=25$ Val-Sel., 3 seeds)}} & {f1(spwm_n25['grasp_success_rate_pct'])} & \\textbf{{{f2(spwm_n25['terminal_placement_accuracy_cm'])}}} & {f2(spwm_n25['terminal_error_cm'])} & {spwm_n25['mean_joint_accel_rad_s2'][0]:.5f} & {spwm_n25['mean_joint_jerk_rad_s3'][0]:.5f} & {spwm_n25['mean_direction_flips'][0]:.2f} & {spwm_n25['mppi_inference_latency_ms'][0]:.1f} \\\\",
         f"SPWM-v0.12.4 ($N=6$ Tier-2, 3 seeds) & {f1(spwm_n6['grasp_success_rate_pct'])} & {f2(spwm_n6['terminal_placement_accuracy_cm'])} & {f2(spwm_n6['terminal_error_cm'])} & {spwm_n6['mean_joint_accel_rad_s2'][0]:.5f} & {spwm_n6['mean_joint_jerk_rad_s3'][0]:.5f} & {spwm_n6['mean_direction_flips'][0]:.2f} & {spwm_n6['mppi_inference_latency_ms'][0]:.1f} \\\\",
         "\\bottomrule",
         "\\end{tabular}%",
@@ -305,7 +305,7 @@ def _build_corl_summary_markdown(
         "",
         "> **Critical Findings from Baseline Equalization & Shared FK Residual Gating:**",
         f"> 1. **Why un-gated online baselines collapsed (`0.0%`):** Forcing unconditional overwrites (`w_t = 1.0`) from Python's domain-gapped 2D `OnlineEventCameraStream` causes both `Continuous RSSM` (`0.0%`, term `25.49 ± 1.31 cm`) and `Deep GRU` (`0.0%`, term `7.35 ± 1.34 cm`) to fail. Applying the identical causal FK residual rejection gate restores `Continuous RSSM` to its open-loop ceiling (`15.3 ± 5.0%` vs `15.3 ± 7.0%`, term `2.72 ± 0.11 cm`), confirming RSSM's `15.3%` limit is architectural (MPPI jitter `|Δ²q| = 0.02049`, `36.94` flips). Conversely, equalized `Deep GRU` recovers to **`76.7 ± 5.0%`** (`82.0% / 72.0% / 76.0%`; `77.3 ± 4.2%` open-loop) with `0/150` velocity violations.",
-        "> 2. **Architectural Trade-Off vs. Equalized Deep GRU (Latency, Velocity & Mechanical OOD Collapse):** While equalized `Deep GRU` achieves higher nominal PIL grasp success (`76.7 ± 5.0%` vs. `60.7 ± 2.3%` for SPWM) and smoother nominal controls (`|Δ²q| = 0.00449` vs. `0.00931`), `Deep GRU` (i) exceeds the `50.0 ms` (`20 Hz`) real-time budget at **`57.7 ms/step`** (`2.17×` slower than SPWM's `26.6 ms/step` under identical `OMP_NUM_THREADS=2`), (ii) exhibits **`9.0×` higher $H=100$ open-loop velocity MSE** (`0.08716` vs. `0.00971 rad²/s²`), (iii) **collapses under zero-shot mechanical distribution shifts** (`23.3 ± 12.9%` at `4.80 kg` payload, `26.7 ± 23.9%` at `0.80×` friction, `30.0 ± 15.1%` at `1.20×` friction — trailing SPWM by **`+18.0 to +26.0 pp`** across all three physical perturbations in Table 4), and (iv) consumes **`22.1×` higher standby core energy** (`269.57 nJ/step` on Orin vs. `12.22 nJ/step` on Loihi-2) and **`1.59×` higher E2E step energy** (`1.7490 mJ` vs. `1.0979 mJ`).",
+        "> 2. **Architectural Trade-Off vs. Equalized Deep GRU (CPU Rollout Speedup, Velocity & Mechanical OOD Collapse):** While equalized `Deep GRU` achieves higher nominal PIL grasp success (`76.7 ± 5.0%` vs. `60.7 ± 2.3%` for SPWM) and smoother nominal controls (`|Δ²q| = 0.00449` vs. `0.00931`), `SPWM` delivers a **`2.17×` 2-thread CPU wall-clock planning speedup** (`26.6 ms/step` vs. `57.7 ms/step`) and a **`1.59×` reduction in batched MPPI rollout MACs** (`1.219 GMACs` vs. `1.942 GMACs`), while `Deep GRU` (i) exhibits **`9.0×` higher $H=100$ open-loop velocity MSE** (`0.08716` vs. `0.00971 rad²/s²`), (ii) **collapses under zero-shot mechanical distribution shifts** (`23.3 ± 12.9%` at `4.80 kg` payload, `26.7 ± 23.9%` at `0.80×` friction, `30.0 ± 15.1%` at `1.20×` friction — trailing SPWM by **`+18.0 to +26.0 pp`** across all three physical perturbations in Table 4), and (iii) consumes **`22.1×` higher standby core energy** (`269.57 nJ/step` on Orin vs. `12.22 nJ/step` on Loihi-2) and **`1.59×` higher E2E step energy** (`1.7490 mJ` vs. `1.0979 mJ`).",
         "> 3. **Controlled Spiking Isolation (`SPWM` vs. `ANN-Rate`):** Under identical parameter budget (`317.9k` active), `(q, p)` factorization, `160+240` training curriculum, and MPPI controller, SPWM's discrete ALIF thresholding outperforms `ANN-Rate` by **`+23.4 pp`** nominally (`60.7 ± 2.3%` vs. `37.3 ± 9.5%`), **`+24.7 pp`** under `1.0%` sensory noise (`54.7 ± 1.2%` vs. `30.0 ± 3.5%`, `2.0×` better relative retention `-9.9%` vs. `-19.6%`), and **`+14.7 to +22.0 pp`** across out-of-distribution payload and friction shifts.",
         "",
         "### Table 3: Full 3-Seed 6-Row SPWM Architectural Ablation in PIL (`50` Test Episodes `[3600, 3649]`, $t \\ge t_c$, Seeds `42, 101, 2024`)",
@@ -313,7 +313,7 @@ def _build_corl_summary_markdown(
         "```latex",
         "\\begin{table}[t]",
         "\\centering",
-        "\\caption{\\textbf{3-Seed 6-Row SPWM Architectural Ablation in PIL (`50` Episodes `[3600, 3649]`, $t \\ge t_c$, Seeds `42, 101, 2024`).} Stages 1--2 evaluate pre-DAgger Phase 1 warmup weights (`checkpoint\\_phase\\_1.pt`), Stage 3a evaluates Phase 3/4 AR(1)+DAgger curriculum weights (`checkpoint\\_phase\\_4.pt`) without lookahead/handover, Stage 3b evaluates the $N=25$ validation-selected checkpoints (`42: phase\\_4`, `101: phase\\_1`, `2024: phase\\_2`) \\emph{without} lookahead/handover to cleanly isolate checkpoint selection, and Stages 4a--4b apply 2-Stage $\\text{SE}(3)$ Lookahead and Residual Handover to those same $N=25$ validation-selected checkpoints.}",
+        "\\caption{\\textbf{3-Seed 6-Row SPWM Architectural Ablation in PIL (`50` Episodes `[3600, 3649]`, $t \\ge t_c$, Seeds `42, 101, 2024`).} Stages 1--2 evaluate pre-DAgger Phase 1 warmup weights, Stage 3a evaluates Phase 3/4 AR(1)+DAgger curriculum weights without lookahead/handover, Stage 3b evaluates the $N=25$ validation-selected checkpoints (Seeds 42/101/2024 at Latch Phases 4/1/2) \\emph{without} lookahead/handover to cleanly isolate checkpoint selection, and Stages 4a--4b apply 2-Stage $\\text{SE}(3)$ Lookahead and Residual Handover to those same $N=25$ validation-selected checkpoints.}",
         "\\label{tab:spwm_ablation}",
         "\\resizebox{\\textwidth}{!}{%",
         "\\begin{tabular}{lccccccc}",
@@ -321,7 +321,7 @@ def _build_corl_summary_markdown(
         "\\textbf{Ablation Stage} & \\textbf{Seeds (42 / 101 / 2024)} & \\textbf{PIL Succ (\\%)} & \\textbf{Min Err (cm)} & \\textbf{Term Err (cm)} & $|\\Delta^2 q|$ & $|\\Delta^3 q|$ & \\textbf{Flips} \\\\",
         "\\midrule",
     ]
-    for st in ablation_stages_3seed:
+    for st_idx, st in enumerate(ablation_stages_3seed):
         ms = st["mean_std"]
         ps = st["per_seed"]
         seed_triplet = f"{ps['42']['overall_metrics']['grasp_success_rate_pct']:.0f} / {ps['101']['overall_metrics']['grasp_success_rate_pct']:.0f} / {ps['2024']['overall_metrics']['grasp_success_rate_pct']:.0f}"
@@ -333,8 +333,11 @@ def _build_corl_summary_markdown(
         if bold:
             min_tex = f"\\textbf{{{min_tex}}}"
             term_tex = f"\\textbf{{{term_tex}}}"
+        accel_tex = f"\\textbf{{{ms['mean_joint_accel_rad_s2'][0]:.5f}}}" if st_idx == 2 else f"{ms['mean_joint_accel_rad_s2'][0]:.5f}"
+        jerk_tex = f"\\textbf{{{ms['mean_joint_jerk_rad_s3'][0]:.5f}}}" if st_idx == 2 else f"{ms['mean_joint_jerk_rad_s3'][0]:.5f}"
+        flips_tex = f"\\textbf{{{ms['mean_direction_flips'][0]:.2f}}}" if st_idx == 2 else f"{ms['mean_direction_flips'][0]:.2f}"
         lines.append(
-            f"{name_tex} & {seed_triplet} & {succ_tex} & {min_tex} & {term_tex} & {ms['mean_joint_accel_rad_s2'][0]:.5f} & {ms['mean_joint_jerk_rad_s3'][0]:.5f} & {ms['mean_direction_flips'][0]:.2f} \\\\"
+            f"{name_tex} & {seed_triplet} & {succ_tex} & {min_tex} & {term_tex} & {accel_tex} & {jerk_tex} & {flips_tex} \\\\"
         )
     s2_m = ablation_stages_3seed[1]["mean_std"]["grasp_success_rate_pct"]
     s3a_m = ablation_stages_3seed[2]["mean_std"]["grasp_success_rate_pct"]
@@ -349,14 +352,14 @@ def _build_corl_summary_markdown(
         "\\end{table}",
         "```",
         "",
-        f"> **Honest Disentangled Diagnostic (Stage 2 vs. Stage 3a vs. Stage 3b vs. Stage 4a):** Comparing Stage 2 (`{s2_m[0]:.1f} ± {s2_m[1]:.1f}%`) against Stage 3a (`{s3a_m[0]:.1f} ± {s3a_m[1]:.1f}%`) across all 3 seeds shows that while Phase 3/4 AR(1)+DAgger replay (`checkpoint_phase_4.pt`) smooths control trajectories (`|Δ²q|: 0.00991 -> 0.00589 rad/step²`, flips `21.99 -> 11.17`), it **degrades 3-seed mean PIL grasp success by `{s3a_m[0] - s2_m[0]:+.1f} pp`** (`56.0% / 18.0% / 40.0%`) and **doubles inter-seed standard deviation (`{s2_m[1]:.1f}% -> {s3a_m[1]:.1f}%`)**. Isolating **$N=25$ validation-split (`[3200, 3224]`) checkpoint selection** *without* Lookahead (`Stage 3b`, `42: phase_4`, `101: phase_1`, `2024: phase_2`) recovers 3-seed PIL success to **`{s3b_m[0]:.1f} ± {s3b_m[1]:.1f}%`** (`{s3b_trip}`, `{s3b_m[0] - s3a_m[0]:+.1f} pp` from checkpoint selection alone). Applying **2-Stage SE(3) Lookahead** to those exact same $N=25$ validation-selected checkpoints (`Stage 4a/4b`) then contributes a further **`{s4a_m[0] - s3b_m[0]:+.1f} pp`** gain (`{s3b_m[0]:.1f}% -> {s4a_m[0]:.1f} ± {s4a_m[1]:.1f}%`, `58.0% / 62.0% / 62.0%`), cleanly separating validation checkpoint selection from 2-Stage SE(3) Lookahead.",
+        f"> **Honest Disentangled Diagnostic (Stage 2 vs. Stage 3a vs. Stage 3b vs. Stage 4a):** Comparing Stage 2 (`{s2_m[0]:.1f} ± {s2_m[1]:.1f}%`) against Stage 3a (`{s3a_m[0]:.1f} ± {s3a_m[1]:.1f}%`) across all 3 seeds shows that while Phase 3/4 AR(1)+DAgger replay smooths control trajectories (`|Δ²q|: 0.00991 -> 0.00589 rad/step²`, flips `21.99 -> 11.17`), it **degrades 3-seed mean PIL grasp success by `{s3a_m[0] - s2_m[0]:+.1f} pp`** (`56.0% / 18.0% / 40.0%`) and **doubles inter-seed standard deviation (`{s2_m[1]:.1f}% -> {s3a_m[1]:.1f}%`)**. Isolating **$N=25$ validation-split (`[3200, 3224]`) checkpoint selection** *without* Lookahead (`Stage 3b`, Seeds 42/101/2024 at Latch Phases 4/1/2) recovers 3-seed PIL success to **`{s3b_m[0]:.1f} ± {s3b_m[1]:.1f}%`** (`{s3b_trip}`, `{s3b_m[0] - s3a_m[0]:+.1f} pp` from checkpoint selection alone). Applying **2-Stage SE(3) Lookahead** to those exact same $N=25$ validation-selected checkpoints (`Stage 4a/4b`) then contributes a further **`{s4a_m[0] - s3b_m[0]:+.1f} pp`** gain (`{s3b_m[0]:.1f}% -> {s4a_m[0]:.1f} ± {s4a_m[1]:.1f}%`, `58.0% / 62.0% / 62.0%`), cleanly separating validation checkpoint selection from 2-Stage SE(3) Lookahead.",
         "",
         "### Table 4: Symmetric 3-Seed Zero-Shot Sim-to-Real PIL Robustness Stress Test — SPWM ($N=25$ Val-Sel.) vs. ANN-Rate vs. Equalized Deep GRU (`50` Test Episodes, $t \\ge t_c$)",
         "",
         "```latex",
         "\\begin{table}[t]",
         "\\centering",
-        "\\caption{\\textbf{Zero-Shot Physical \\& Sensory Robustness Stress Test in PIL (`50` Test Episodes `[3600, 3649]`, $t \\ge t_c$).} Symmetric 3-seed comparison ($42, 101, 2024$) of frozen SPWM-v0.12.4 ($N=25$ validation-selected checkpoints: `42: phase\\_4`, `101: phase\\_1`, `2024: phase\\_2`), parameter-matched ANN-Rate, and Equalized Deep GRU (Residual-Gated Online). Relative success retention ($\\Delta_{\\text{rel}}$) is computed against each model's Nominal Baseline.}",
+        "\\caption{\\textbf{Zero-Shot Physical \\& Sensory Robustness Stress Test in PIL (`50` Test Episodes `[3600, 3649]`, $t \\ge t_c$).} Symmetric 3-seed comparison ($42, 101, 2024$) of frozen SPWM-v0.12.4 ($N=25$ validation-selected checkpoints at Latch Phases 4/1/2), parameter-matched ANN-Rate, and Equalized Deep GRU (Residual-Gated Online). Relative success retention ($\\Delta_{\\text{rel}}$) is computed against each model's Nominal Baseline. Only the best value per metric in each row is bolded.}",
         "\\label{tab:pil_robustness}",
         "\\resizebox{\\textwidth}{!}{%",
         "\\begin{tabular}{lccccccccc}",
@@ -368,13 +371,37 @@ def _build_corl_summary_markdown(
     ])
     for cs, ca, cg in zip(rob_spwm["conditions"], rob_ann["conditions"], rob_dgru["conditions"]):
         cname_tex = cs["condition_name"].replace("0.80x", "0.80$\\times$").replace("1.20x", "1.20$\\times$").replace("%", "\\%")
+        sp_s_val, an_s_val, gr_s_val = cs["grasp_success_rate_pct"][0], ca["grasp_success_rate_pct"][0], cg["grasp_success_rate_pct"][0]
+        sp_m_val, an_m_val, gr_m_val = cs["min_placement_error_mean_cm"][0], ca["min_placement_error_mean_cm"][0], cg["min_placement_error_mean_cm"][0]
+        sp_t_val, an_t_val, gr_t_val = cs["terminal_placement_error_mean_cm"][0], ca["terminal_placement_error_mean_cm"][0], cg["terminal_placement_error_mean_cm"][0]
+
+        best_s = max(sp_s_val, an_s_val, gr_s_val)
+        best_m = min(sp_m_val, an_m_val, gr_m_val)
+        best_t = min(sp_t_val, an_t_val, gr_t_val)
+
         sp3_succ = f"{cs['grasp_success_rate_pct'][0]:.1f} $\\pm$ {cs['grasp_success_rate_pct'][1]:.1f}" + (f" ({cs['delta_rel_pct']:+.1f}\\% rel)" if cs["delta_rel_pct"] != 0.0 else "")
         an3_succ = f"{ca['grasp_success_rate_pct'][0]:.1f} $\\pm$ {ca['grasp_success_rate_pct'][1]:.1f}" + (f" ({ca['delta_rel_pct']:+.1f}\\% rel)" if ca["delta_rel_pct"] != 0.0 else "")
         gr3_succ = f"{cg['grasp_success_rate_pct'][0]:.1f} $\\pm$ {cg['grasp_success_rate_pct'][1]:.1f}" + (f" ({cg['delta_rel_pct']:+.1f}\\% rel)" if cg["delta_rel_pct"] != 0.0 else "")
+
+        if sp_s_val == best_s:
+            sp3_succ = f"\\textbf{{{sp3_succ}}}"
+        if an_s_val == best_s:
+            an3_succ = f"\\textbf{{{an3_succ}}}"
+        if gr_s_val == best_s:
+            gr3_succ = f"\\textbf{{{gr3_succ}}}"
+
+        sp3_min = f"\\textbf{{{f2(cs['min_placement_error_mean_cm'])}}}" if sp_m_val == best_m else f2(cs["min_placement_error_mean_cm"])
+        an3_min = f"\\textbf{{{f2(ca['min_placement_error_mean_cm'])}}}" if an_m_val == best_m else f2(ca["min_placement_error_mean_cm"])
+        gr3_min = f"\\textbf{{{f2(cg['min_placement_error_mean_cm'])}}}" if gr_m_val == best_m else f2(cg["min_placement_error_mean_cm"])
+
+        sp3_term = f"\\textbf{{{f2(cs['terminal_placement_error_mean_cm'])}}}" if sp_t_val == best_t else f2(cs["terminal_placement_error_mean_cm"])
+        an3_term = f"\\textbf{{{f2(ca['terminal_placement_error_mean_cm'])}}}" if an_t_val == best_t else f2(ca["terminal_placement_error_mean_cm"])
+        gr3_term = f"\\textbf{{{f2(cg['terminal_placement_error_mean_cm'])}}}" if gr_t_val == best_t else f2(cg["terminal_placement_error_mean_cm"])
+
         lines.append(
-            f"{cname_tex} & \\textbf{{{sp3_succ}}} & \\textbf{{{f2(cs['min_placement_error_mean_cm'])}}} & \\textbf{{{f2(cs['terminal_placement_error_mean_cm'])}}} & "
-            f"{an3_succ} & {f2(ca['min_placement_error_mean_cm'])} & {f2(ca['terminal_placement_error_mean_cm'])} & "
-            f"{gr3_succ} & {f2(cg['min_placement_error_mean_cm'])} & {f2(cg['terminal_placement_error_mean_cm'])} \\\\"
+            f"{cname_tex} & {sp3_succ} & {sp3_min} & {sp3_term} & "
+            f"{an3_succ} & {an3_min} & {an3_term} & "
+            f"{gr3_succ} & {gr3_min} & {gr3_term} \\\\"
         )
     lines.extend([
         "\\bottomrule",
@@ -461,6 +488,13 @@ def _build_corl_summary_markdown(
         n6_ck_name = "best_model" if n6_ck_raw == "model" else n6_ck_raw
         n25_ck_name = Path(pil_summary["spwm_n25_val"]["per_seed"][str(s_int)]["checkpoint"]).stem
 
+        ck_display_names = {
+            "best_model": "Tier-2 Val-Best (EMA)",
+            "checkpoint_phase_1": "Latch Phase 1 (Warmup)",
+            "checkpoint_phase_2": "Latch Phase 2 (Fade-Out)",
+            "checkpoint_phase_3": "Latch Phase 3 (AR(1) Ramp)",
+            "checkpoint_phase_4": "Latch Phase 4 (DAgger)",
+        }
         for ck in ("best_model", "checkpoint_phase_1", "checkpoint_phase_2", "checkpoint_phase_3", "checkpoint_phase_4"):
             vm = v_map[ck]
             tags: List[str] = []
@@ -480,7 +514,7 @@ def _build_corl_summary_markdown(
             if ck != best_val_ck and not tags:
                 tags.append("Val-Only")
             lines.append(
-                f"| Seed {s_int} | `{ck}.pt` | `{vm['epoch']}` | `{vm['grasp_success_rate_pct']:.1f}%` | {t_succ} | {t_min} | {t_term} | {', '.join(tags)} |"
+                f"| Seed {s_int} | {ck_display_names[ck]} | `{vm['epoch']}` | `{vm['grasp_success_rate_pct']:.1f}%` | {t_succ} | {t_min} | {t_term} | {', '.join(tags)} |"
             )
 
     lines.extend([
@@ -560,7 +594,7 @@ def main() -> None:
     ablation_defs = [
         ("1. SPWM-Base (Phase 1 Warmup, Unsmoothed)", "stage1_base", False),
         ("2. + Smooth MPPI Controls (Pre-DAgger)", "stage2_smooth_mppi", False),
-        ("3a. + Phase 3/4 Curriculum (\\texttt{phase\\_4}, No Lookahead/Handover)", "stage3_dagger_curriculum", False),
+        ("3a. + Phase 3/4 Curriculum (Latch Phase 4, No Lookahead/Handover)", "stage3_dagger_curriculum", False),
         ("3b. + $N=25$ Validation Checkpoint Selection (Val-Sel., No Lookahead/Handover)", "stage3b_val_sel_no_lookahead", False),
         ("4a. + 2-Stage SE(3) Lookahead (Val-Sel., $w_t \\equiv 0$)", "stage4a_lookahead", False),
         ("4b. + Residual Rejection Gate (Full SPWM, Val-Sel.)", "stage4b_full", True),
@@ -669,6 +703,12 @@ def main() -> None:
     ssot_path = REPO_ROOT / "results/ssot_eval_metrics.json"
     ssot_data = json.loads(ssot_path.read_text(encoding="utf-8"))
     ssot_data["corl_final_verification"] = {
+        "table1_open_loop_3seed": {
+            model_name: {
+                k: v for k, v in model_data.items() if k not in ("per_seed", "curve_l2_mean", "curve_l2_q25", "curve_l2_q75")
+            }
+            for model_name, model_data in table1.items()
+        },
         "pil_3seed_comparison": pil_summary,
         "disentangled_ablation_3seed": ablation_stages_3seed,
         "baseline_training_budgets": baseline_budgets,
@@ -694,6 +734,7 @@ def main() -> None:
         "val25_checkpoint_selection": val25_matrix,
         "energy_summary": energy_summary,
         "forensic_summary_3seed": forensic_aggregates,
+        "seed_variance_audit": seed_audit,
     }
     ssot_path.write_text(json.dumps(ssot_data, indent=2) + "\n", encoding="utf-8")
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a lossless, token-efficient PAPER_CONTEXT.md from SSOT metrics and docs."""
+"""Build a compact, zero-truncation, trap-free PAPER_CONTEXT.md from SSOT docs and metrics."""
 
 from __future__ import annotations
 
@@ -13,63 +13,89 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_PATH = REPO_ROOT / "PAPER_CONTEXT.md"
 
-SECTION_1_FILES: list[tuple[str, str]] = [
+# Put Architecture, Training, Environment, and Config YAMLs FIRST so that Section 3 (Method)
+# and Section 4 (Experimental Setup) are guaranteed to sit at the top of any context window.
+SECTION_1_DOCS_AND_CONFIGS: list[tuple[str, str]] = [
     (
-        "results/corl_final_benchmark_summary.md",
-        "CoRL final grounded 3-seed, 50-episode PIL, 5-stage ablation, equalized baselines, robustness, and energy summary + LaTeX tables",
+        "docs_verified/README.md",
+        "Verified master overview, grounded PIL benchmarks, 3-seed validation, and documentation index",
     ),
     (
-        "results/spwm_v0_12_4_train_m1/comparative_metrics_v0_12_4.json",
-        "Multi-seed N=400 open-loop baseline comparison (SPWM, ANN-Rate, Continuous RSSM, and equalized Deep GRU across 3 seeds + ConvLSTM)",
+        "docs_verified/01_SYSTEM_AND_ARCHITECTURE.md",
+        "Verified system, Unity 6 (6000.5.7f1) PhysX 4 environment, Python 100 Hz PIL ArticulatedArmPhysicsStepper ODE, neural equations, parameter census, and negative ablations",
     ),
     (
-        "results/multiseed/multiseed_metrics.json",
-        "3-seed (42, 101, 2024) SPWM, ANN-Rate, Continuous RSSM, and equalized Deep GRU open-loop, 50-ep PIL (open-loop, ungated, residual-gated), 5-stage ablation, and energy summary",
+        "docs_verified/02_TRAINING_CURRICULUM_AND_MPPI.md",
+        "Verified Phase 0 & Phase 1 loss formulations, 2-phase/4-latch curriculum, FK residual handover gate equation, Latent MPPI cost formulation, and equalized baseline training regimes",
     ),
     (
-        "results/diagnostics/forensic_rssm_gru_failure.json",
-        "Forensic audit of RSSM vs. equalized Deep GRU across Open-Loop, Un-Gated Online (w_t=1.0), and Residual-Gated Online PIL regimes",
+        "docs_verified/03_BENCHMARKS_EVIDENCE_AND_REPLICATION.md",
+        "Verified SSOT Tables 1–5, residual-gated baseline fairness, 3-seed 6-row ablation, neuromorphic standby vs. E2E energy framing, forensic decomposition, and replication commands",
     ),
     (
-        "results/energy_profiling/energy_profiling_metrics.json",
-        "Neuromorphic SOPs (Loihi-2 standby recurrent core) vs. GPU MACs (Jetson Orin E2E MPPI) profiling across SPWM and baselines",
+        "results/spwm_v0_12_4_train_m1/config.yaml",
+        "Exact hyperparameters used for the v0.12.4 Phase 1 (train_m1) run",
     ),
     (
-        "results/baselines/classical_and_bc_pil/classical_bc_pil_metrics.json",
-        "50-episode PIL benchmarks for Privileged Fixed-Gain PD and Reactive BC",
-    ),
-    (
-        "results/spwm_v0_12_4_train_m1/metrics_spwm_v0_12_4.json",
-        "Phase 1 rollout, horizon metrics, training progression, and MPPI progression",
-    ),
-    (
-        "results/spwm_v0_12_4_train_m1/diagnostics.json",
-        "ALIF firing-rate histogram, silent/hyperactive fractions, and gradient diagnostics",
-    ),
-    (
-        "results/ssot_eval_metrics.json",
-        "N=400 open-loop vs. phasic handover curves and analytical energy estimates",
-    ),
-    (
-        "results/mppi_benchmark/mppi_benchmark_metrics.json",
-        "50-episode closed-loop Physics-in-the-Loop (PIL, t >= t_c) MPPI benchmark breakdown",
-    ),
-    (
-        "results/robustness_benchmark/robustness_metrics.json",
-        "400-trajectory sensor sweep and 50-episode/condition PIL MPPI stress tests",
+        "results/spwm_v0_12_4_train_representation/config.yaml",
+        "Exact hyperparameters used for the v0.12.4 Phase 0 (train_representation) run",
     ),
 ]
 
-SECTION_2_FILES: list[tuple[str, str]] = [
+# Section 2 holds the deduplicated, array-pruned 3-seed SSOT benchmark data and LaTeX tables.
+SECTION_2_BENCHMARK_FILES: list[tuple[str, str]] = [
     (
-        "docs_verified/README.md",
-        "Verified master overview, CoRL grounded PIL benchmarks, 3-seed validation, and documentation index",
+        "results/corl_final_benchmark_summary.md",
+        "Final grounded 3-seed, 50-episode PIL, 6-row disentangled ablation, equalized baselines, 3-model robustness, and energy summary + publication-ready LaTeX tables (Tables 1–5)",
     ),
-    ("docs_verified/01_SYSTEM_AND_ARCHITECTURE.md", "Verified system, Unity PhysX environment, and neural architecture specification"),
-    ("docs_verified/02_TRAINING_CURRICULUM_AND_MPPI.md", "Verified loss formulations, 2-phase/4-latch curriculum, MPPI controls, and equalized baseline training regimes"),
-    ("docs_verified/03_BENCHMARKS_EVIDENCE_AND_REPLICATION.md", "Verified SSOT benchmarks, residual-gated baseline fairness, 3-seed ablation, neuromorphic standby energy framing, and replication commands"),
-    ("results/spwm_v0_12_4_train_m1/config.yaml", "Exact hyperparameters used for the v0.12.4 run"),
+    (
+        "results/multiseed/multiseed_metrics.json",
+        "Master 3-seed (42, 101, 2024) SSOT aggregate & per-seed metrics: open-loop horizons, 50-ep PIL (open-loop, ungated, residual-gated), 6-row disentangled ablation, 3-model PIL robustness (SPWM N=25 Val-Sel, ANN-Rate, Deep GRU), baseline training budgets, and 3-seed Loihi-2/Orin energy summary",
+    ),
+    (
+        "results/spwm_v0_12_4_train_m1/comparative_metrics_v0_12_4.json",
+        "Table 1 N=400 open-loop horizon metrics (H in {1, 5, 10, 25, 50, 100}) across SPWM, ANN-Rate, Continuous RSSM, Equalized Deep GRU (3 seeds each), and Continuous ConvLSTM (Seed 42) [100-step raw curve arrays pruned]",
+    ),
+    (
+        "results/diagnostics/forensic_rssm_gru_failure.json",
+        "Forensic 150-episode failure-mode decomposition (3 seeds x 50 episodes) of Continuous RSSM, equalized Deep GRU, ANN-Rate, and SPWM (N=25 Val-Sel) across Un-Gated Online (w_t=1.0) and Residual-Gated Online PIL regimes",
+    ),
+    (
+        "results/diagnostics/spwm_seed_variance_audit.json",
+        "3-seed SPWM internal module convergence audit on full N=400 test split (||W_u||_2 spectral/Frobenius norms, gate_scale distribution, 12.15 +- 0.19% ALIF spike rate, <= 2.34% silent, 0.0% hyperactive fractions, and PIL handover trigger rates) [histogram arrays pruned]",
+    ),
+    (
+        "results/baselines/classical_and_bc_pil/classical_bc_pil_metrics.json",
+        "50-episode PIL benchmarks for Privileged State-Oracle Jacobian-IK + PD (96.0%) and Reactive BC (0.0%)",
+    ),
+    (
+        "results/robustness_benchmark/robustness_metrics.json",
+        "7-condition N=400 open-loop sensor perturbation suite (threshold shift, background activity noise, refractory dropout) and Seed 42 (Latch Phase 4) 50-episode PIL robustness breakdown by elevation and mass tier",
+    ),
+    (
+        "results/ssot_eval_metrics.json",
+        "Open-loop vs. unconditional phasic handover summary scalars (0.1115 vs 0.1482 rad), 15-checkpoint N=25 validation selection matrix ([3200, 3224]), validation handover threshold sweep (tau in {0.026, 0.020, 0.015} m), and 3-seed standby vs. E2E energy breakdown [100-step curve arrays and duplicate tables pruned]",
+    ),
 ]
+
+# Keys holding long raw per-step arrays or redundant per-trial training logs that bloat context windows.
+PRUNED_ARRAY_KEYS: set[str] = {
+    "curve_l2_mean",
+    "curve_l2_q25",
+    "curve_l2_q75",
+    "open_curve_mean",
+    "open_curve_q25",
+    "open_curve_q75",
+    "handover_curve_mean",
+    "handover_curve_q25",
+    "handover_curve_q75",
+    "histogram_counts",
+    "histogram_bin_edges",
+    "step_errors_cm",
+    "step_error_profile_around_tc",
+    "episodes",
+    "evaluations_history",
+}
 
 
 class _TupleSafeLoader(yaml.SafeLoader):
@@ -81,6 +107,45 @@ def _construct_python_tuple(loader: yaml.SafeLoader, node: yaml.SequenceNode) ->
 
 
 _TupleSafeLoader.add_constructor("tag:yaml.org,2002:python/tuple", _construct_python_tuple)
+
+
+def _prune_data(rel_path: str, data: Any) -> Any:
+    """Prune raw 100-step curve arrays, per-episode trial dumps, and cross-file duplicate subtrees."""
+    if rel_path == "results/ssot_eval_metrics.json" and isinstance(data, dict):
+        # Keep unique top-level scalars + key horizons from open_curve_mean/handover_curve_mean
+        open_c = data["open_curve_mean"]
+        hand_c = data["handover_curve_mean"]
+        cfv = data["corl_final_verification"]
+        pruned_ssot: dict[str, Any] = {
+            "n_test": data["n_test"],
+            "horizon": data["horizon"],
+            "mean_spike_rate_seed42": data["mean_spike_rate"],
+            "open_overall_l2_mean_rad": data["open_overall_mean"],
+            "open_h100_l2_mean_rad": data["open_h100_mean"],
+            "unconditional_phasic_handover_overall_l2_mean_rad": data["handover_overall_mean"],
+            "open_vs_unconditional_handover_l2_rad_at_horizons": {
+                f"h={h}": {
+                    "open_loop_l2_rad": round(float(open_c[h - 1]), 5),
+                    "unconditional_handover_l2_rad": round(float(hand_c[h - 1]), 5),
+                }
+                for h in (1, 5, 10, 25, 50, 80, 100)
+            },
+            "val25_checkpoint_selection": cfv["val25_checkpoint_selection"],
+            "val_handover_threshold_sweep": cfv["val_handover_threshold_sweep"],
+            "energy_summary": cfv["energy_summary"],
+        }
+        return pruned_ssot
+
+    if isinstance(data, dict):
+        out: dict[str, Any] = {}
+        for k, v in data.items():
+            if k in PRUNED_ARRAY_KEYS:
+                continue
+            out[k] = _prune_data(rel_path, v)
+        return out
+    if isinstance(data, list):
+        return [_prune_data(rel_path, x) for x in data]
+    return data
 
 
 def _is_primitive(val: Any) -> bool:
@@ -160,50 +225,13 @@ def _render_table(keys: list[str], rows: list[dict[str, Any]], indent: str = "")
     return lines
 
 
-def _render_evaluations_history(history: list[dict[str, Any]], indent: str) -> list[str]:
-    """Losslessly split nested evaluations_history into 3 compact tables."""
-    summary_keys = [
-        k for k in history[0] if k not in ("elevation_breakdown", "trials")
-    ]
-    lines: list[str] = [f"{indent}evaluations_history_summary ({len(history)} epochs):"]
-    lines.extend(_render_table(summary_keys, history, indent=indent + "  "))
-
-    elev_rows: list[dict[str, Any]] = []
-    trial_rows: list[dict[str, Any]] = []
-    for entry in history:
-        epoch = entry["epoch"]
-        for tier, stats in entry["elevation_breakdown"].items():
-            row = {"epoch": epoch, "tier": tier}
-            row.update(stats)
-            elev_rows.append(row)
-        for trial in entry["trials"]:
-            row = {"epoch": epoch}
-            row.update(trial)
-            trial_rows.append(row)
-
-    elev_keys = _homogeneous_dict_keys(elev_rows)
-    if elev_keys is None:
-        raise ValueError("elevation_breakdown produced empty rows")
-    lines.append(f"{indent}evaluations_history_elevation_breakdown ({len(elev_rows)} rows):")
-    lines.extend(_render_table(elev_keys, elev_rows, indent=indent + "  "))
-
-    trial_keys = _homogeneous_dict_keys(trial_rows)
-    if trial_keys is None:
-        raise ValueError("trials produced empty rows")
-    lines.append(f"{indent}evaluations_history_trials ({len(trial_rows)} rows):")
-    lines.extend(_render_table(trial_keys, trial_rows, indent=indent + "  "))
-    return lines
-
-
 def _render_structured(data: Any, indent_level: int = 0) -> list[str]:
     indent = "  " * indent_level
     lines: list[str] = []
 
     if isinstance(data, dict):
         for k, v in data.items():
-            if k == "evaluations_history" and isinstance(v, list) and v and "trials" in v[0]:
-                lines.extend(_render_evaluations_history(v, indent))
-            elif _is_primitive(v):
+            if _is_primitive(v):
                 lines.append(f"{indent}{k}: {_format_scalar(v)}")
             elif _is_primitive_list(v):
                 lines.append(f"{indent}{k}: {_format_inline(v)}")
@@ -254,16 +282,6 @@ def _compact_markdown(text: str) -> str:
     return collapsed.strip() + "\n"
 
 
-def _count_scalars(obj: Any) -> int:
-    if _is_primitive(obj):
-        return 1
-    if isinstance(obj, list):
-        return sum(_count_scalars(x) for x in obj)
-    if isinstance(obj, dict):
-        return sum(_count_scalars(v) for v in obj.values())
-    raise TypeError(f"Unexpected type in scalar count: {type(obj).__name__}")
-
-
 def _render_file_block(rel_path: str, desc: str) -> tuple[str, int, int]:
     full_path = REPO_ROOT / rel_path
     if not full_path.exists():
@@ -279,7 +297,7 @@ def _render_file_block(rel_path: str, desc: str) -> tuple[str, int, int]:
         body = _compact_markdown(raw_text)
         rendered = header + body
     elif suffix == ".json":
-        data = json.loads(raw_text)
+        data = _prune_data(rel_path, json.loads(raw_text))
         body = "\n".join(_render_structured(data)) + "\n"
         rendered = header + "```yaml\n" + body + "```\n"
     elif suffix in (".yaml", ".yml"):
@@ -294,25 +312,36 @@ def _render_file_block(rel_path: str, desc: str) -> tuple[str, int, int]:
 
 def build_paper_context() -> None:
     parts: list[str] = [
-        "# PAPER_CONTEXT — SPWM-v0.12.4 Complete SSOT Metrics, Architecture & Training Context\n",
-        "> Lossless, token-compacted compilation of all SSOT benchmark JSONs, configuration YAML, and architecture/training/world documentation.\n",
-        "> JSON/YAML files are compacted into schema-aligned Markdown tables and key-value blocks without dropping any fields or values.\n\n",
-        "## 1. SSOT Metrics & Benchmark Data\n\n",
+        "# PAPER_CONTEXT — SPWM-v0.12.4 Complete Architecture, Training, Config & SSOT Benchmark Context\n",
+        "> Compact, zero-truncation compilation of all verified architecture/training/world documentation, configuration YAMLs, and 3-seed SSOT benchmark JSONs/LaTeX tables.\n",
+        "> Ordered with **Section 1 (Architecture, Training, World Physics & Config YAMLs)** first and **Section 2 (Deduplicated 3-Seed SSOT Benchmarks & LaTeX Tables)** second so the entire document fits comfortably inside a single context window.\n\n",
+        "## 0. Authoritative Guardrails for Paper Writing (Read First)\n\n",
+        "1. **Lead Strictly with 3-Seed `mean ± std` (`Seeds 42, 101, 2024`):**\n",
+        "   - **Headline Closed-Loop PIL Grasp Success (`50` unseen test episodes `[3600, 3649]`, $t \\ge t_c$):** SPWM ($N=25$ validation-selected checkpoints from `[3200, 3224]`): **`60.7 ± 2.3%`** (`58.0% / 62.0% / 62.0%`), min error **`0.88 ± 0.11 cm`**, terminal error **`2.01 ± 0.12 cm`**, 2-thread CPU latency **`26.6 ms/step`**. (Original $N=6$ Tier-2 selection is **`58.0 ± 27.1%`**, reported only to contrast small-sample validation variance).\n",
+        "   - **3-Seed ALIF Energy & Sparsity SSOT (`N=400` test split `[3600, 3999]`):** Firing rate **`12.15 ± 0.19%`** (`12.27% / 12.26% / 11.93%`), **`8,150 ± 129 SOPs/step`**, Loihi-2 standby core energy **`12.22 ± 0.19 nJ/step`** (**`0.244 ± 0.004 mW`** @ `20 Hz`, **`4.94 ± 0.08×`** vs. Orin GPU core `60.36 nJ/step`), full E2E closed-loop step energy **`1.0979 mJ/step`** (`21.96 mW`, matching `ANN-Rate`). Do **not** use single-seed Seed-42 energy (`12.34 nJ`, `4.89×`) or single-batch training-loop Tier-2 validation numbers (`100%` on $N=6$, `16.89%` spike rate) as headline test metrics.\n",
+        "2. **CPU Wall-Clock Latency vs. GPU Rollout MACs (Do Not Conflate):**\n",
+        "   - All PIL latencies in Table 2 (`26.6 ms/step` for SPWM vs. `57.7 ms/step` for Equalized Deep GRU and `46.5 ms/step` for Continuous RSSM) are **2-thread CPU wall-clock measurements**, whereas Table 5 models **Jetson Orin GPU** energy (`1.219 GMACs` vs. `1.942 GMACs` and `2.358 GMACs` across $7,680$ batched MPPI rollouts/step). Frame SPWM's advantage over Deep GRU strictly as a **`2.17×` 2-thread CPU wall-clock planning speedup** and a **`1.59×` reduction in batched MPPI rollout MACs / E2E energy**.\n",
+        "3. **Strict Best-Per-Metric Table Bolding:**\n",
+        "   - In Table 2 and Table 4, Equalized Deep GRU (Residual-Gated) achieves the highest in-distribution nominal (`76.7 ± 5.0%`) and `1.0%` sensory-noise (`74.7 ± 3.1%`) grasp success and lowest terminal error (`1.90 cm` / `1.85 cm`), while SPWM achieves the lowest minimum placement error (`0.88 cm` / `0.92 cm`) and **dominates all three zero-shot physical OOD shifts** (`44.7 ± 13.3%` vs. `23.3 ± 12.9%` at `4.80 kg` payload; `52.7 ± 13.3%` vs. `26.7 ± 23.9%` at `0.80×` friction; `48.0 ± 19.3%` vs. `30.0 ± 15.1%` at `1.20×` friction — where Deep GRU collapses by `-60.9%` to `-69.6%` relative). Bold only the true best value in every column/row.\n",
+        "4. **Keep Manuscript Prose Clean of Internal File/Env Artifacts:**\n",
+        "   - In manuscript prose and LaTeX captions, refer to curriculum checkpoints by their algorithmic names (**Tier-2 Val-Best (EMA)**, **Latch Phase 1 (Warmup)**, **Latch Phase 2 (Sensory Fade-Out)**, **Latch Phase 3 (AR(1) Noise Ramp)**, **Latch Phase 4 (DAgger Fine-Tuning)**) and refer to CPU timing as **2-thread CPU wall-clock latency** rather than raw `.pt` filenames or shell environment variables.\n\n",
+        "---\n\n",
+        "## 1. Architecture, Training Curriculum, World Physics & Configuration YAMLs\n\n",
     ]
 
     total_raw_bytes = 0
-    for rel_path, desc in SECTION_1_FILES:
+    for rel_path, desc in SECTION_1_DOCS_AND_CONFIGS:
         block, raw_b, out_b = _render_file_block(rel_path, desc)
         total_raw_bytes += raw_b
         parts.append(block + "\n")
-        print(f"  {rel_path}: {raw_b:,} B -> {out_b:,} B ({100.0 * out_b / raw_b:.1f}%)")
+        print(f"  [Sec 1] {rel_path}: {raw_b:,} B -> {out_b:,} B ({100.0 * out_b / raw_b:.1f}%)")
 
-    parts.append("## 2. Architecture, Training & Environment Context\n\n")
-    for rel_path, desc in SECTION_2_FILES:
+    parts.append("## 2. Deduplicated 3-Seed SSOT Benchmarks & Publication-Ready LaTeX Tables\n\n")
+    for rel_path, desc in SECTION_2_BENCHMARK_FILES:
         block, raw_b, out_b = _render_file_block(rel_path, desc)
         total_raw_bytes += raw_b
         parts.append(block + "\n")
-        print(f"  {rel_path}: {raw_b:,} B -> {out_b:,} B ({100.0 * out_b / raw_b:.1f}%)")
+        print(f"  [Sec 2] {rel_path}: {raw_b:,} B -> {out_b:,} B ({100.0 * out_b / raw_b:.1f}%)")
 
     output_text = "".join(parts)
     OUTPUT_PATH.write_text(output_text, encoding="utf-8")
