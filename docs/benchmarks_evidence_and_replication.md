@@ -1,6 +1,6 @@
-# 03 — Benchmarks, Verified Evidence & Replication Runbook (`v0.14.1`)
+# 03 — Benchmarks, Verified Evidence & Replication Runbook (`v0.14.2`)
 
-All primary closed-loop control metrics (`v0.14.1`) execute inside live synchronous **Unity `6000.5.7f1` PhysX 4 Featherstone + 3D `EventCameraLogDiff.compute` Physics-in-the-Loop (`--unity-pil`)** ([UnityClosedLoopBridge.cs](file:///Users/Mattia/Desktop/Studies/Temp/sim/Assets/Scripts/UnityClosedLoopBridge.cs), [unity_env.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/unity_env.py)), with rigid `FixedJoint` attachment (`payload_attached = (t >= t_c)`), causal outer proportional tracking lead (`kp_outer = 4.0`), synchronized `step_grounded` (`dyn_state.z_prev = curr_z.detach()`, `action = u_exec`), calibrated SE(3)/sag handover (`HO2`), density-gated `_suppress_sparse_speckle`, identical two-stage `C6b -> F4b` M1 contact-stabilization training applied to both `SPWM` and `ANN-Rate`, and identical `N=25` validation-split (`[3200, 3224]`) checkpoint selection across all models prior to unseen test evaluation (`[3600, 3649]`).
+All primary closed-loop control metrics (`v0.14.2`) execute inside live synchronous **Unity `6000.5.7f1` PhysX 4 Featherstone + 3D `EventCameraLogDiff.compute` Physics-in-the-Loop (`--unity-pil`)** ([UnityClosedLoopBridge.cs](file:///Users/Mattia/Desktop/Studies/Temp/sim/Assets/Scripts/UnityClosedLoopBridge.cs), [unity_env.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/unity_env.py)), with rigid `FixedJoint` attachment (`payload_attached = (t >= t_c)`), causal outer proportional tracking lead (`kp_outer = 4.0`), synchronized `step_grounded` (`dyn_state.z_prev = curr_z.detach()`, `action = u_exec`), calibrated SE(3)/sag handover (`HO2`), density-gated `_suppress_sparse_speckle`, identical two-stage `C6b -> F4b` M1 contact-stabilization training applied to both `SPWM` and `ANN-Rate`, and identical `N=25` validation-split (`[3200, 3224]`) checkpoint selection across all models prior to unseen test evaluation (`[3600, 3649]`).
 
 An episode counts as a grasp success iff (i) end-effector position error stays `< 3.0 cm` across the final 3-step settling window, (ii) terminal $\text{SO}(3)$ orientation error `< 0.05 rad`, and (iii) terminal joint velocity $\|\dot{\mathbf{q}}(t_{\text{grasp}})\|_2 < \tau_{\text{vel}} = \max(1.5, 1.1\|\dot{\mathbf{q}}^*_{t_{\text{grasp}}}\|_2)\,\text{rad/s}$.
 
@@ -111,6 +111,8 @@ From [unity_pil_summary.json](file:///Users/Mattia/Desktop/Studies/Temp/results/
     * **`ANN-Rate (C6b->F4b, Residual-Gated)` = `27.07%` (`203/750`, `+25.33 pp`, `247/57`, Exact McNemar `p = 2.40e-29`; Min error `-0.147 cm [-0.180, -0.115]`, `p = 1.33e-16`; Term error `-0.701 cm [-0.804, -0.598]`, `p = 6.01e-33`)** *(and `+14.67 pp`, `p = 1.70e-10` vs pre-`C6b->F4b` `ANN-Rate` at `37.73%`)*.
     * **`SPWM Stage 4a` = `47.20%` (`354/750`, `+5.20 pp`, `114/75`, Exact McNemar `p = 0.00557`; Min error `-0.024 cm`, `p = 0.0387`; Term error `-0.189 cm`, `p = 7.41e-11`)**.
 
+*(Note on nominal `[3600, 3649]` variance across Table 2, Table 4 Nominal, and Section 5.1 Nominal: Although all three evaluate the exact same frozen checkpoints and MPPI seed (`42000 + traj_id`), Table 2 (`57.3 ± 6.1%`, Seed 42 `56.0%`), Table 4 Nominal (`54.0 ± 6.9%`, Seed 42 `46.0%`), and Section 5.1 Nominal (Seed 42 `50.0%`) execute as separate `UnityClosedLoopEnv` evaluation passes with different preceding `reset()` sequences inside the persistent Unity `6000.5.7f1` `-batchmode` PhysX 4 / Metal GPU `EventCameraLogDiff.compute` process, introducing minor run-to-run floating-point and solver-state variance.)*
+
 ### 4.2 Exact McNemar & 10,000-Bootstrap Wilcoxon Paired Significance Tests
 From [paired_significance_tests.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/paired_significance_tests.json):
 
@@ -183,7 +185,7 @@ From [energy_profiling_metrics.json](file:///Users/Mattia/Desktop/Studies/Temp/r
 
 *(Per-seed SPWM values: Seed 42 `12.27%` / `8,229 SOPs` / `12.34 nJ` / `4.89×`; Seed 101 `12.26%` / `8,220 SOPs` / `12.33 nJ` / `4.90×`; Seed 2024 `11.93%` / `8,001 SOPs` / `12.00 nJ` / `5.03×`. Standby `4.94×` saving applies specifically during always-on sensory monitoring when MPPI rollouts are dormant; E2E step energy `1.0979 mJ` matches `ANN-Rate` while delivering `1.59×` and `1.93×` E2E reductions vs `Deep GRU` and `RSSM` from `M1`'s compact MLP.)*
 
-### 5.3 Post-Hoc Table 2 Forensic Decomposition (`v0.14.0`, `N=150` Pooled)
+### 5.3 Post-Hoc Table 2 Forensic Decomposition (`v0.14.2`, `N=150` Pooled)
 Computed using [forensic_unity_pil_decomposition.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/diagnostics/forensic_unity_pil_decomposition.py) across `results/unity_pil/ablations/stage4b_seed*/mppi_benchmark_metrics.json`:
 * **Elimination of `t_c+1` Recoil:** Mean EE error across `[t_c-3 .. t_c+7]` in `SPWM Stage 4b` transitions smoothly: `1.44 -> 1.59 -> 1.86 -> 2.22 (t_c) -> 1.88 (t_c+1) -> 1.84 -> 1.76 -> 1.72 -> 1.71 -> 1.73 -> 1.80 cm` (completely eliminating the `v0.13.0` `2.58 cm` post-attachment spike at `t_c+1`).
 * **Failure-Mode Breakdown (`86/150` pass, `64/150` fail):** `0/150` never reached `<= 3 cm` (100% reach rate), `22/150` post-contact impulse divergence, `27/150` settling-window `>= 3 cm`, `2/150` terminal velocity `>= tau_vel`, and `35/150` exclusive `SO(3)` rotation-only failures (`>= 0.05 rad`). By plane: `Low 37.9% (25/66)`, `Mid 74.1% (40/54)`, `High 70.0% (21/30)`. By mass: `Light 62.7% (32/51)`, `Medium 60.8% (31/51)`, `Heavy 47.9% (23/48)`.
@@ -197,14 +199,8 @@ Computed using [forensic_unity_pil_decomposition.py](file:///Users/Mattia/Deskto
 * **Legacy Pre-Unity Python ODE Provenance:** Historical decoupled diagonal-inertia ODE tables (`60.7 ± 2.3%` SPWM vs `76.7 ± 5.0%` Deep GRU) remain archived in [corl_final_benchmark_summary.md](file:///Users/Mattia/Desktop/Studies/Temp/results/corl_final_benchmark_summary.md) and `ssot_eval_metrics.json["corl_final_verification"]` strictly for regression provenance and are superseded by Unity PhysX 4 PIL (`v0.14.0`).
 
 ```bash
-# 0. AST anti-fallback check + offline test suite (104 unit + 1 live Unity parity test = 105 total)
-.venv/bin/python scripts/scan_fallbacks.py spwm/ experiments/ scripts/
-.venv/bin/pytest tests/ --ignore=tests/test_unity_bridge_parity.py -q
-.venv/bin/pytest tests/test_unity_bridge_parity.py -v -s   # requires Unity 6000.5.7f1
-
-# 1. C6b -> F4b Contact Stabilization (3 seeds from checkpoint_phase_1.pt for SPWM & ANN-Rate)
-PYTHONPATH=. .venv/bin/python experiments/train_m1_contact_stabilization.py --model-type spwm --seeds 42 101 2024 --device mps
-PYTHONPATH=. .venv/bin/python experiments/train_m1_contact_stabilization.py --model-type ann_rate --seeds 42 101 2024 --device mps
+# 0. Verification gate: see README.md Section 4.
+# 1. Training CLIs (Phase 0, Phase 1, C6b -> F4b, ANN-Rate, Baselines): see training_curriculum_and_mppi.md Section 5.
 
 # 2. Open-loop SSOT (Table 1) & 3-seed Energy / ALIF vs ANN mechanism
 PYTHONPATH=. .venv/bin/python scripts/eval_table1_ssot.py

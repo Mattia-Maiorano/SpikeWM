@@ -25,7 +25,7 @@ Implemented in [RepresentationPhaseStrategy](file:///Users/Mattia/Desktop/Studie
 
 ---
 
-## 2. Phase 1 Warmup (`train_m1`) & `v0.14.0` Two-Stage Contact Stabilization (`C6b -> F4b`)
+## 2. Phase 1 Warmup (`train_m1`) & `v0.14.2` Two-Stage Contact Stabilization (`C6b -> F4b`)
 
 ### 2.1 Phase 1 Nominal Warmup & Legacy Latch Curriculum (`train_m1`)
 Implemented in [M1PhaseStrategy](file:///Users/Mattia/Desktop/Studies/Temp/spwm/training/phases/m1_nominal.py#L24-L145) (`145` lines) and orchestrated by [BaseTrainer](file:///Users/Mattia/Desktop/Studies/Temp/spwm/training/engine.py#L190-L316) using [results/spwm_v0_12_4_train_m1/config.yaml](file:///Users/Mattia/Desktop/Studies/Temp/results/spwm_v0_12_4_train_m1/config.yaml):
@@ -36,9 +36,9 @@ Implemented in [M1PhaseStrategy](file:///Users/Mattia/Desktop/Studies/Temp/spwm/
   including latent MSE with `2.0x` position / `3.0x` velocity contact-window weights, decoded SE(3) Frobenius/position MSE, and discounted Monte Carlo value critic $V^*_t = \|\mathbf{p}_{\text{ee}}-\mathbf{p}^*_{\text{ee}}\|_2 + (1 - \cos\theta_{\text{err}}) + 0.95\,V^*_{t+1}$.
 * **Original 4-Phase Latch Forensic (`noise.py:46-154`, superseded after `checkpoint_phase_1.pt`):**
   1. Phase 1 (`w_t = 0.60`, `alpha = 0.0`, `dagger_ratio = 0.0`) produces clean `checkpoint_phase_1.pt` before the irreversible Phase 2 cliff (`7`-epoch `w_t -> 0` drop), noisy full-horizon `H=102` critic spike, and corrupted `6`-trajectory (`[3200..3205]`) Python-ODE DAgger buffer degraded Seeds `101` and `2024` in later phases.
-  2. Therefore, the canonical `v0.14.0` pipeline preserves each seed's untouched **`checkpoint_phase_1.pt`** and executes [M1PhaseStrategy.stabilize_contact](file:///Users/Mattia/Desktop/Studies/Temp/spwm/training/phases/m1_nominal.py#L136-L145) (`C6b -> F4b`), overwriting `checkpoint_phase_2.pt`, `checkpoint_phase_3.pt`, `checkpoint_phase_4.pt`, `model.pt`, and `best_model.pt` cleanly.
+  2. Therefore, the canonical `v0.14.2` pipeline preserves each seed's untouched **`checkpoint_phase_1.pt`** and executes [M1PhaseStrategy.stabilize_contact](file:///Users/Mattia/Desktop/Studies/Temp/spwm/training/phases/m1_nominal.py#L136-L145) (`C6b -> F4b`), overwriting `checkpoint_phase_2.pt`, `checkpoint_phase_3.pt`, `checkpoint_phase_4.pt`, `model.pt`, and `best_model.pt` cleanly.
 
-### 2.2 Canonical `v0.14.0` Two-Stage Contact Stabilization & OOD Symplectic Alignment (`C6b -> F4b`)
+### 2.2 Canonical `v0.14.2` Two-Stage Contact Stabilization & OOD Symplectic Alignment (`C6b -> F4b`)
 Implemented in [spwm/training/contact_stabilization.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/training/contact_stabilization.py) and [experiments/train_m1_contact_stabilization.py](file:///Users/Mattia/Desktop/Studies/Temp/experiments/train_m1_contact_stabilization.py) using [ContactStabilizationConfig](file:///Users/Mattia/Desktop/Studies/Temp/spwm/training/contact_stabilization.py#L46-L104):
 
 * **Frozen Phase 0 Parity & Zero-Drift EMA:** `freeze_phase0_and_verify` freezes all `167,148` Phase 0 parameters and updates only the `224,993` trainable `predictor + critic` weights (`392,141` total). Because float32 EMA previously drifted frozen batch/projection tensors slightly across restarts, [EMATracker.update](file:///Users/Mattia/Desktop/Studies/Temp/spwm/training/replay_buffer.py#L50-L66) now updates only `requires_grad` float tensors (`ema_decay = 0.990`), guaranteeing exact **`max_phase0_weight_diff = 0.0` (`0.00e+00`)** across all seeds (`42, 101, 2024`).
@@ -83,12 +83,9 @@ Implemented in [spwm/training/contact_stabilization.py](file:///Users/Mattia/Des
   * **2-Stage SE(3) Lookahead (`benchmark_mppi_control.py`):** Horizon steps `t + tau <= t_c` target `target_grasp_mat`, while `t + tau > t_c` target `target_final_mat`.
   * **Grasp Success Criteria (`mppi_scorer.py:21-61`):** An episode succeeds iff (i) end-effector position error stays `< 3.0 cm` across the final 3-step settling window, (ii) terminal $\text{SO}(3)$ orientation error `< 0.05 rad`, and (iii) terminal joint velocity $\|\dot{\mathbf{q}}(t_{\text{grasp}})\|_2 < \tau_{\text{vel}} = \max(1.5, 1.1\|\dot{\mathbf{q}}^*_{t_{\text{grasp}}}\|_2)\,\text{rad/s}$.
 * **Equalized Unity PhysX 4 `N=25` Validation Selection (`[3200, 3224]`, [run_unity_pil_val_selection.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/run_unity_pil_val_selection.py)):**
-  Before any test evaluation on `[3600, 3649]`, all `42` candidate checkpoints across `SPWM` (5 per seed), `ANN-Rate` (5 per seed), `Continuous RSSM` (2 per seed), and `Deep GRU` (2 per seed) are evaluated under identical `v0.14.0` Unity PhysX 4 PIL (`results/unity_pil/val_checkpoint_selection.json`). Winners by `max(grasp_success_rate_pct)` with tie-break `min(terminal_error_cm)` then `min(terminal_placement_accuracy_cm)`:
-  * **`SPWM` (`77.3 ± 2.3%` 3-seed Val mean):** Seed 42 selects **`model`** (`76.0%`, `0.61 / 1.37 cm`, `phi1 w>0 = 44.0%`), Seed 101 selects **`checkpoint_phase_4`** (`80.0%`, `0.64 / 1.97 cm`, `phi1 w>0 = 27.5%`, identical to `model.pt`), Seed 2024 selects **`model`** (`76.0%`, `0.59 / 1.63 cm`, `phi1 w>0 = 38.5%`).
-  * **`ANN-Rate (C6b -> F4b)` (`44.0 ± 4.0%` 3-seed Val mean):** Seed 42 selects **`checkpoint_phase_4`** (`44.0%`, `0.73 / 1.70 cm`, `phi1 w>0 = 12.0%`), Seed 101 selects **`checkpoint_phase_4`** (`48.0%`, `0.82 / 2.41 cm`, `phi1 w>0 = 4.5%`), Seed 2024 selects **`checkpoint_phase_3`** (`40.0%`, `0.60 / 2.81 cm`, `phi1 w>0 = 14.0%`).
-  * **`Deep GRU` (`45.3 ± 10.1%` mean):** Selects `model` on all 3 seeds (`56.0% / 44.0% / 36.0%`).
-  * **`Continuous RSSM` (`20.0 ± 4.0%` mean):** Selects `model` (`16.0%`, `20.0%`) and `model_pre_dagger_60ep` (`24.0%`, Seed 101).
-* **Optimization & Training Budget Parity ([training_budget_parity.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/training_budget_parity.json), `contact_stabilization_metrics.json`):** Both `SPWM` and `ANN-Rate` (`392,141` total / `317,900` active params) train Phase 0 (`160` epochs, disjoint), Phase 1 (`240/240/260` epochs to `checkpoint_phase_1.pt`), and the identical two-stage contact stabilization `C6b -> F4b` (`50 + 30` epochs updating `predictor + critic` only with `0.00e+00` frozen Phase 0 diff; `475.9 s`, `463.0 s`, `463.6 s` wall-clock on MPS for `SPWM` vs `926.0 s`, `920.2 s`, `934.0 s` for `ANN-Rate`). `Continuous RSSM` (`76–77` epochs, `0.95–0.98 h`) and `Deep GRU` (`80–99` epochs, `1.11–1.33 h`) backpropagate end-to-end across full 105-step trajectories.
+  Before any test evaluation on `[3600, 3649]`, all `42` candidate checkpoints across `SPWM` (5 per seed: `checkpoint_phase_1..4`, `model`), `ANN-Rate` (5 per seed), `Continuous RSSM` (2 per seed: `model_pre_dagger_60ep`, `model`), and `Deep GRU` (2 per seed: `model_pre_equalized_18ep`, `model`) are evaluated identically in Unity PhysX 4 PIL (`results/unity_pil/val_checkpoint_selection.json`). Winners per seed are selected by `max(grasp_success_rate_pct)`, with deterministic tie-breakers `min(terminal_error_cm)` then `min(terminal_placement_accuracy_cm)`.
+* **Optimization & Training Budget Parity ([training_budget_parity.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/training_budget_parity.json)):** Both `SPWM` and `ANN-Rate` (`392,141` total / `317,900` active params) train Phase 0 (`160` epochs, disjoint), Phase 1 (`240/240/260` epochs to `checkpoint_phase_1.pt`), and the identical two-stage contact stabilization `C6b -> F4b` (`50 + 30` epochs updating `224,993` `predictor + critic` weights only with `167,148` Phase 0 weights frozen at `0.00e+00` diff). `Continuous RSSM` and `Deep GRU` backpropagate end-to-end across full 105-step trajectories with AR(1) + DAgger replay.
+* **Per-Seed Results & Wall-Clock Tables:** See [benchmarks_evidence_and_replication.md](file:///Users/Mattia/Desktop/Studies/Temp/docs/benchmarks_evidence_and_replication.md#L11-L38) Sections 1.1–1.2 for all per-seed `C6b -> F4b` parity metrics, `N=25` validation selection outcomes, and MPS wall-clock budgets.
 
 ---
 
@@ -109,7 +106,7 @@ Implemented in [spwm/training/contact_stabilization.py](file:///Users/Mattia/Des
 .venv/bin/python experiments/train_multiseed.py \
   --seeds 101 2024 --rep-epochs 160 --m1-epochs 240 --output-dir results/multiseed
 
-# 3. Canonical v0.14.1 M1 Contact Stabilization & OOD Symplectic Alignment (C6b -> F4b) for SPWM & ANN-Rate
+# 3. Canonical v0.14.2 M1 Contact Stabilization & OOD Symplectic Alignment (C6b -> F4b) for SPWM & ANN-Rate
 PYTHONPATH=. .venv/bin/python experiments/train_m1_contact_stabilization.py \
   --model-type spwm --seeds 42 101 2024 --device mps
 PYTHONPATH=. .venv/bin/python experiments/train_m1_contact_stabilization.py \
