@@ -14,13 +14,46 @@ Zero upward imports into `spwm.evaluation` and zero silent `strict=False` fallba
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, Optional, Union
+from typing import Any, Dict, Optional, Union
 import chronicle
+import numpy as np
 import torch
 import torch.nn as nn
 
 from spwm.contracts.config import ExperimentConfig
 from spwm.contracts.version import GLOBAL_VERSION
+
+
+def sanitize_checkpoint_value(obj: Any, path: str = "checkpoint") -> Any:
+    """Recursively ensure checkpoint payloads contain strictly plain primitives and torch.Tensor."""
+    if isinstance(obj, torch.Tensor):
+        return obj.detach() if obj.requires_grad else obj
+    if obj is None or isinstance(obj, (bool, int, float, str)):
+        return obj
+    if isinstance(obj, np.floating):
+        return float(obj)
+    if isinstance(obj, np.integer):
+        return int(obj)
+    if isinstance(obj, np.bool_):
+        return bool(obj)
+    if isinstance(obj, dict):
+        clean_dict: Dict[Any, Any] = {}
+        for k, v in obj.items():
+            if not isinstance(k, (str, int, float, bool)):
+                raise TypeError(
+                    f"Checkpoint key of unsupported type {type(k).__name__} at '{path}'. "
+                    "Only plain primitive keys are allowed."
+                )
+            clean_dict[k] = sanitize_checkpoint_value(v, f"{path}.{k}")
+        return clean_dict
+    if isinstance(obj, list):
+        return [sanitize_checkpoint_value(v, f"{path}[{i}]") for i, v in enumerate(obj)]
+    if isinstance(obj, tuple):
+        return tuple(sanitize_checkpoint_value(v, f"{path}[{i}]") for i, v in enumerate(obj))
+    raise TypeError(
+        f"Non-serializable object of type {type(obj).__name__} at '{path}'. "
+        "Checkpoints may only contain plain Python primitives and torch.Tensor objects."
+    )
 
 
 def _extract_submodel_state(full_state: Dict[str, torch.Tensor], prefix: str) -> Dict[str, torch.Tensor]:
@@ -183,5 +216,6 @@ __all__ = [
     "resolve_version_checkpoint",
     "resolve_closed_loop_buffer",
     "enforce_phase_prerequisites",
+    "sanitize_checkpoint_value",
 ]
 

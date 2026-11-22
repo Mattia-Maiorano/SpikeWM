@@ -404,3 +404,143 @@ def test_phase0_homeostasis_se3_rot_and_m1_smooth_loss_contracts() -> None:
     noise = sample_ar1_noise(4, 16, 6, torch.device("cpu"), beta=0.90, base_sigma=0.08, shoulder_multiplier=1.6, elbow_multiplier=1.4)
     assert noise.shape == (4, 16, 6)
     assert torch.isfinite(noise).all()
+
+
+def test_contact_stabilization_freeze_ema_and_dynamic_dims(tmp_path: Path) -> None:
+    """Verify C6b+F4b contact stabilization handles dynamic dims (q_dim=4, p_dim=12),
+    keeps EMATracker zero-drift on frozen params, preserves 0.0 Phase 0 diff, and passes strict=True."""
+    from spwm.models.kinematics import DifferentiableForwardKinematics, compute_rot_error
+    from spwm.training.contact_stabilization import (
+        ContactStabilizationConfig,
+        PackedTrajectorySet,
+        freeze_phase0_and_verify,
+    )
+    from spwm.training.losses import compute_geodesic_so3_loss
+    from spwm.training.replay_buffer import EMATracker
+
+    torch.manual_seed(7)
+    cfg = _make_small_config("train_m1")
+    model = SPWM.from_config(cfg)
+    assert model.q_dim == 4 and model.p_dim == 12 and model.latent_dim == 16
+
+    # Collapse critic intentionally to test automatic re-initialization
+    with torch.no_grad():
+        for p in model.critic.parameters():
+            p.zero_()
+
+    ref_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+    p1_path = tmp_path / "checkpoint_phase_1.pt"
+    torch.save(
+        {
+            "epoch": 1,
+            "best_score": 1.0,
+            "best_epoch": 1,
+            "model_state": ref_state,
+            "ema_state": {k: v.clone() for k, v in ref_state.items()},
+            "config": cfg.to_dict(),
+            "history": [],
+        },
+        p1_path,
+    )
+    p1_bytes_before = p1_path.read_bytes()
+
+    # 1. Verify EMATracker updates only trainable params and causes 0.0 drift on frozen params
+    freeze_phase0_and_verify(model, reference_state=ref_state)
+    ema = EMATracker(model=model, decay=0.90, device=torch.device("cpu"))
+    assert set(ema.shadow.keys()) == set(model.state_dict().keys())
+    with torch.no_grad():
+        for name, p in model.named_parameters():
+            if name.startswith("predictor."):
+                p.add_(1.0)
+    ema.update(model)
+    for name in model.state_dict():
+        diff = (ema.shadow[name] - ref_state[name]).abs().max().item()
+        if name.startswith(("encoder.", "dynamics.", "sensory_predictor.", "physical_decoder.")):
+            assert diff == 0.0, f"EMATracker drifted frozen tensor {name}: {diff}"
+        elif name.startswith("predictor."):
+            assert diff > 0.0, f"EMATracker failed to decay trainable tensor {name}"
+
+    # 2. Verify singularity-free SO(3) geodesic loss matches compute_rot_error and has finite grad at theta=0
+    fk = DifferentiableForwardKinematics()
+    q_a = torch.tensor([[0.1, -0.2, 0.3, -0.1, 0.2, 0.05]], requires_grad=True)
+    q_b = torch.tensor([[0.1, -0.2, 0.3, -0.1, 0.2, 0.05]])
+    T_a = fk.forward_homogeneous(q_a)
+    T_b = fk.forward_homogeneous(q_b)
+    geo_zero, theta_zero = compute_geodesic_so3_loss(T_a[:, :3, :3], T_b[:, :3, :3])
+    geo_zero.sum().backward()
+    assert torch.isfinite(q_a.grad).all()
+    assert abs(float(theta_zero.item())) < 1e-4
+
+    q_c = torch.tensor([[0.4, -0.1, -0.2, 0.3, -0.4, 0.25]])
+    T_c = fk.forward_homogeneous(q_c)
+    _, theta_diff = compute_geodesic_so3_loss(T_a[:, :3, :3].detach(), T_c[:, :3, :3])
+    assert abs(float(theta_diff.item()) - compute_rot_error(fk, q_a.detach(), T_c[0])) < 1e-4
+
+    # 3. Verify full C6b -> F4b stabilization through M1PhaseStrategy.stabilize_contact
+    model_run = SPWM.from_config(cfg)
+    loss_fn = SPWMLoss.from_config(cfg.loss)
+    strategy = M1PhaseStrategy(model_run, cfg, loss_fn, torch.device("cpu"))
+
+    N, T = 4, 20
+    flags = torch.zeros(N, T, dtype=torch.long)
+    flags[:, 10:16] = 1
+    flags[:, 16:] = 2
+    train_set = PackedTrajectorySet(
+        events=torch.randint(0, 2, (N, T, 4, 16, 16), dtype=torch.uint8),
+        actions=torch.randn(N, T, 6) * 0.2,
+        flat_kinematics=torch.randn(N, T, 12) * 0.2,
+        phase_flags=flags,
+        t_c=torch.full((N,), 11, dtype=torch.long),
+        sampling_weights=torch.ones(N, dtype=torch.float64),
+        trajectory_ids=torch.arange(N, dtype=torch.long),
+    )
+    val_set = PackedTrajectorySet(
+        events=torch.randint(0, 2, (N, T, 4, 16, 16), dtype=torch.uint8),
+        actions=torch.randn(N, T, 6) * 0.2,
+        flat_kinematics=torch.randn(N, T, 12) * 0.2,
+        phase_flags=flags,
+        t_c=torch.full((N,), 11, dtype=torch.long),
+        sampling_weights=torch.ones(N, dtype=torch.float64),
+        trajectory_ids=torch.arange(100, 100 + N, dtype=torch.long),
+    )
+    out_dir = tmp_path / "stab_out"
+    stab_cfg = ContactStabilizationConfig(
+        c6b_epochs=2,
+        mid_snapshot_epoch=1,
+        eval_frequency=1,
+        batch_size=2,
+        stream_b_horizon=6,
+        f4b_epochs=2,
+        f4b_k_ood=3,
+        f4b_k_drift=6,
+    )
+    strategy.stabilize_contact(
+        train_data=train_set,
+        val_data=val_set,
+        stab_cfg=stab_cfg,
+        phase1_ckpt_path=p1_path,
+        output_dir=out_dir,
+    )
+
+    assert p1_path.read_bytes() == p1_bytes_before, "checkpoint_phase_1.pt must remain untouched!"
+    required_keys = {"epoch", "best_score", "best_epoch", "model_state", "optimizers_state", "config", "history"}
+    for fname in ("checkpoint_phase_2.pt", "checkpoint_phase_3.pt", "checkpoint_phase_4.pt", "model.pt", "best_model.pt"):
+        ckpt_f = out_dir / fname
+        assert ckpt_f.is_file(), f"Missing stabilized checkpoint: {ckpt_f}"
+        raw = torch.load(ckpt_f, map_location="cpu", weights_only=True)
+        _assert_only_primitives_and_tensors(raw, fname)
+        assert required_keys.issubset(raw.keys())
+        reloaded = SPWM.from_config(cfg)
+        reloaded.load_state_dict(raw["model_state"], strict=True)
+        for name, tensor in raw["model_state"].items():
+            if name.startswith(("encoder.", "dynamics.", "sensory_predictor.", "physical_decoder.")):
+                assert (tensor.float() - ref_state[name].float()).abs().max().item() == 0.0
+
+    final_state = torch.load(out_dir / "model.pt", map_location="cpu", weights_only=True)["model_state"]
+    assert float(final_state["critic.net.0.weight"].std().item()) > 1e-3
+    pred_diff = max(
+        float((final_state[k] - ref_state[k]).abs().max().item())
+        for k in final_state
+        if k.startswith("predictor.")
+    )
+    assert pred_diff > 0.0

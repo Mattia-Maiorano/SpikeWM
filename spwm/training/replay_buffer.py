@@ -48,7 +48,8 @@ class EMATracker:
 
     @torch.no_grad()
     def update(self, model: nn.Module) -> None:
-        """Update EMA shadow parameters with current model parameters."""
+        """Update EMA shadow weights for trainable parameters and copy frozen tensors verbatim."""
+        trainable_names = {n for n, p in model.named_parameters() if p.requires_grad}
         for k, v in model.state_dict().items():
             if k not in self.shadow:
                 t = v.clone().detach()
@@ -56,15 +57,12 @@ class EMATracker:
                     t = t.to(self.device)
                 self.shadow[k] = t
                 continue
-            if torch.is_floating_point(v):
-                target_v = v.detach()
-                if self.device is not None and target_v.device != self.shadow[k].device:
-                    target_v = target_v.to(self.shadow[k].device)
+            target_v = v.detach()
+            if self.device is not None and target_v.device != self.shadow[k].device:
+                target_v = target_v.to(self.shadow[k].device)
+            if k in trainable_names and torch.is_floating_point(v):
                 self.shadow[k].mul_(self.decay).add_(target_v, alpha=1.0 - self.decay)
             else:
-                target_v = v.detach()
-                if self.device is not None and target_v.device != self.shadow[k].device:
-                    target_v = target_v.to(self.shadow[k].device)
                 self.shadow[k].copy_(target_v)
 
     def copy_to(self, model: nn.Module) -> None:

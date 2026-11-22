@@ -15,7 +15,7 @@ Zero silent `getattr` fallbacks; strictly typed against `LossConfig`.
 from __future__ import annotations
 
 from contextlib import contextmanager
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Sequence, Tuple
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -298,6 +298,144 @@ def compute_m1_loss(
     }
 
 
+def compute_geodesic_so3_loss(
+    rot_pred: torch.Tensor,
+    rot_true: torch.Tensor,
+) -> Tuple[torch.Tensor, torch.Tensor]:
+    """Compute singularity-free SO(3) geodesic loss ``(1 - cos(theta)) + 0.5 * theta`` and angle ``theta`` (rad)."""
+    r_rel = torch.matmul(rot_pred.transpose(-1, -2), rot_true)
+    trace_r = torch.diagonal(r_rel, dim1=-2, dim2=-1).sum(-1)
+    cos_theta = torch.clamp((trace_r - 1.0) * 0.5, -1.0, 1.0)
+    v_skew = torch.stack(
+        [
+            r_rel[..., 2, 1] - r_rel[..., 1, 2],
+            r_rel[..., 0, 2] - r_rel[..., 2, 0],
+            r_rel[..., 1, 0] - r_rel[..., 0, 1],
+        ],
+        dim=-1,
+    )
+    sin_theta = 0.5 * torch.sqrt((v_skew ** 2).sum(dim=-1) + 1e-12)
+    theta = torch.atan2(sin_theta, cos_theta)
+    geo = (1.0 - cos_theta) + 0.5 * theta
+    return geo, theta
+
+
+def compute_contact_step_weights(
+    step_indices: torch.Tensor,
+    contact_steps: torch.Tensor,
+    contact_weight: float = 2.0,
+    pre_steps: int = 2,
+    post_steps: int = 7,
+) -> torch.Tensor:
+    """Return per-timestep weights emphasizing the contact window ``[t_c - pre_steps, t_c + post_steps]``."""
+    tc_col = contact_steps.unsqueeze(1)
+    in_window = (step_indices >= (tc_col - int(pre_steps))) & (step_indices <= (tc_col + int(post_steps)))
+    ones = torch.ones_like(step_indices, dtype=torch.float32)
+    return torch.where(in_window, torch.full_like(ones, float(contact_weight)), ones)
+
+
+def compute_contact_kinematic_loss(
+    m1_traj: torch.Tensor,
+    target_latents: torch.Tensor,
+    target_kin: torch.Tensor,
+    q_dim: int,
+    joint_count: int,
+    critic: nn.Module,
+    physical_decoder: nn.Module,
+    fk: nn.Module,
+    step_weights: torch.Tensor,
+    dt: float = 0.05,
+    lambda_latent: float = 0.20,
+    lambda_pos_lat: float = 1.0,
+    lambda_vel_lat: float = 0.5,
+    lambda_pos_kin: float = 3.0,
+    lambda_vel_kin: float = 5.0,
+    joint_vel_weights: Sequence[float] = (1.0, 1.0, 1.0, 1.5, 1.2, 2.5),
+    w_ee_mse: float = 40.0,
+    w_ee_l2: float = 10.0,
+    w_rot_geo: float = 15.0,
+    w_rot_frob: float = 0.0,
+    w_smooth: float = 1.0,
+    w_critic: float = 0.25,
+    gamma: float = 0.95,
+    w_rot_critic: float = 1.0,
+    compute_critic: bool = False,
+) -> Tuple[torch.Tensor, Dict[str, float]]:
+    """Compute contact-window and wrist-weighted latent, SE(3) FK, geodesic SO(3), and critic losses."""
+    if len(joint_vel_weights) != joint_count:
+        raise ValueError(
+            f"joint_vel_weights length ({len(joint_vel_weights)}) must equal joint_count ({joint_count})."
+        )
+
+    w_lat = step_weights.unsqueeze(-1)
+    pos_lat_sq = (m1_traj[..., :q_dim] - target_latents[..., :q_dim]) ** 2
+    vel_lat_sq = (m1_traj[..., q_dim:] - target_latents[..., q_dim:]) ** 2
+    loss_pos_lat = (w_lat * pos_lat_sq).mean()
+    loss_vel_lat = (w_lat * vel_lat_sq).mean()
+    loss_latent = float(lambda_latent) * (
+        float(lambda_pos_lat) * loss_pos_lat + float(lambda_vel_lat) * loss_vel_lat
+    )
+
+    pred_q = physical_decoder.pos_head(m1_traj[..., :q_dim])
+    pred_p = physical_decoder.vel_head(m1_traj[..., q_dim:])
+    tgt_q = target_kin[..., :joint_count]
+    tgt_p = target_kin[..., joint_count : 2 * joint_count]
+
+    j_w = torch.tensor(list(joint_vel_weights), device=m1_traj.device, dtype=m1_traj.dtype).view(1, 1, joint_count)
+    loss_pos_kin = (w_lat * ((pred_q - tgt_q) ** 2)).mean()
+    loss_vel_kin = (w_lat * j_w * ((pred_p - tgt_p) ** 2)).mean()
+
+    t_pred = fk.forward_homogeneous(pred_q)
+    t_true = fk.forward_homogeneous(tgt_q)
+    ee_diff = t_pred[..., :3, 3] - t_true[..., :3, 3]
+    ee_sq_sum = (ee_diff ** 2).sum(dim=-1)
+    ee_dist = torch.sqrt(ee_sq_sum + 1e-10)
+    loss_ee_mse = (step_weights * ee_sq_sum).mean()
+    loss_ee_l2 = (step_weights * ee_dist).mean()
+
+    rot_geo, _ = compute_geodesic_so3_loss(t_pred[..., :3, :3], t_true[..., :3, :3])
+    loss_rot_geo = (step_weights * rot_geo).mean()
+    loss_rot_frob = (step_weights * ((t_pred[..., :3, :3] - t_true[..., :3, :3]) ** 2).sum(dim=(-2, -1))).mean()
+
+    loss_smooth = _decoded_kinematic_temporal_loss(
+        pos_pred=pred_q, vel_pred=pred_p, pos_true=tgt_q, dt=dt, reduce_joint_sum=False
+    )
+
+    loss_kin = (
+        float(lambda_pos_kin) * loss_pos_kin
+        + float(lambda_vel_kin) * loss_vel_kin
+        + float(w_ee_mse) * loss_ee_mse
+        + float(w_ee_l2) * loss_ee_l2
+        + float(w_rot_frob) * loss_rot_frob
+        + float(w_rot_geo) * loss_rot_geo
+        + float(w_smooth) * loss_smooth
+    )
+
+    loss_critic = torch.zeros((), device=m1_traj.device, dtype=m1_traj.dtype)
+    if compute_critic and w_critic > 0.0:
+        loss_critic = compute_critic_mc_loss(
+            critic=critic,
+            physical_decoder=physical_decoder,
+            fk=fk,
+            pred_latents=m1_traj.detach(),
+            target_latents=target_latents,
+            gamma=gamma,
+            w_rot_critic=w_rot_critic,
+        )
+
+    total = loss_latent + loss_kin + float(w_critic) * loss_critic
+    stats = {
+        "total": float(total.item()),
+        "latent": float(loss_latent.item()),
+        "kin": float(loss_kin.item()),
+        "ee_cm": float(ee_dist.mean().item() * 100.0),
+        "rot_geo": float(rot_geo.mean().item()),
+        "vel_mse": float(((pred_p - tgt_p) ** 2).mean().item()),
+        "critic": float(loss_critic.item()),
+    }
+    return total, stats
+
+
 @contextmanager
 def _frozen(module: nn.Module):
     """Context manager that temporarily sets requires_grad=False on all module parameters."""
@@ -571,7 +709,10 @@ class SPWMLoss(nn.Module):
 
 __all__ = [
     "_frozen",
+    "compute_contact_kinematic_loss",
+    "compute_contact_step_weights",
     "compute_critic_mc_loss",
+    "compute_geodesic_so3_loss",
     "compute_m1_loss",
     "compute_representation_loss",
     "decompose_latent_loss",

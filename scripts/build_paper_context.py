@@ -18,63 +18,75 @@ OUTPUT_PATH = REPO_ROOT / "PAPER_CONTEXT.md"
 SECTION_1_DOCS_AND_CONFIGS: list[tuple[str, str]] = [
     (
         "docs_verified/README.md",
-        "Verified master overview, grounded PIL benchmarks, 3-seed validation, and documentation index",
+        "Verified v0.14.0 master overview, Unity PhysX 4 PIL benchmarks, C6b->F4b stabilization, and documentation index",
     ),
     (
         "docs_verified/01_SYSTEM_AND_ARCHITECTURE.md",
-        "Verified system, Unity 6 (6000.5.7f1) PhysX 4 environment, Python 100 Hz PIL ArticulatedArmPhysicsStepper ODE, neural equations, parameter census, and negative ablations",
+        "Verified system, Unity 6 (6000.5.7f1) PhysX 4 environment, neural + _suppress_sparse_speckle equations, parameter census, and negative ablations",
     ),
     (
         "docs_verified/02_TRAINING_CURRICULUM_AND_MPPI.md",
-        "Verified Phase 0 & Phase 1 loss formulations, 2-phase/4-latch curriculum, FK residual handover gate equation, Latent MPPI cost formulation, and equalized baseline training regimes",
+        "Verified Phase 0, C6b->F4b contact stabilization & OOD symplectic alignment, synchronized step_grounded + HO2 handover, Latent MPPI cost, and equalized baselines",
     ),
     (
         "docs_verified/03_BENCHMARKS_EVIDENCE_AND_REPLICATION.md",
-        "Verified SSOT Tables 1–5, residual-gated baseline fairness, 3-seed 6-row ablation, neuromorphic standby vs. E2E energy framing, forensic decomposition, and replication commands",
+        "Verified v0.14.0 SSOT Tables 1-5, N=25 validation selection, N=750 pooled OOD & paired statistics, ALIF vs ANN-Rate mechanism, forensic decomposition, and replication runbook",
     ),
     (
         "results/spwm_v0_12_4_train_m1/config.yaml",
-        "Exact hyperparameters used for the v0.12.4 Phase 1 (train_m1) run",
+        "Exact hyperparameters used for the Phase 1 (train_m1) base warmup run",
     ),
     (
         "results/spwm_v0_12_4_train_representation/config.yaml",
-        "Exact hyperparameters used for the v0.12.4 Phase 0 (train_representation) run",
+        "Exact hyperparameters used for the Phase 0 (train_representation) run",
     ),
 ]
 
-# Section 2 holds the deduplicated, array-pruned 3-seed SSOT benchmark data and LaTeX tables.
+# Section 2 holds the deduplicated, array-pruned 3-seed v0.14.0 Unity PhysX 4 & SSOT benchmark data.
 SECTION_2_BENCHMARK_FILES: list[tuple[str, str]] = [
     (
-        "results/corl_final_benchmark_summary.md",
-        "Final grounded 3-seed, 50-episode PIL, 6-row disentangled ablation, equalized baselines, 3-model robustness, and energy summary + publication-ready LaTeX tables (Tables 1–5)",
+        "results/unity_pil/unity_pil_summary.json",
+        "Authoritative v0.14.0 3-seed Unity PhysX 4 PIL Tables 2, 3, and 4 + Oracle/BC benchmarks ([3600, 3649])",
     ),
     (
-        "results/multiseed/multiseed_metrics.json",
-        "Master 3-seed (42, 101, 2024) SSOT aggregate & per-seed metrics: open-loop horizons, 50-ep PIL (open-loop, ungated, residual-gated), 6-row disentangled ablation, 3-model PIL robustness (SPWM N=25 Val-Sel, ANN-Rate, Deep GRU), baseline training budgets, and 3-seed Loihi-2/Orin energy summary",
+        "results/unity_pil/val_checkpoint_selection.json",
+        "Equalized N=25 Unity PhysX 4 validation-split ([3200, 3224]) selection across all 42 candidate checkpoints",
+    ),
+    (
+        "results/unity_pil/paired_significance_tests.json",
+        "Pooled N=150 Exact McNemar & 10,000-bootstrap Wilcoxon tests across Table 2 and all 5 Table 4 conditions",
     ),
     (
         "results/spwm_v0_12_4_train_m1/comparative_metrics_v0_12_4.json",
-        "Table 1 N=400 open-loop horizon metrics (H in {1, 5, 10, 25, 50, 100}) across SPWM, ANN-Rate, Continuous RSSM, Equalized Deep GRU (3 seeds each), and Continuous ConvLSTM (Seed 42) [100-step raw curve arrays pruned]",
+        "Table 1 N=400 open-loop horizon metrics (H in {1, 5, 10, 25, 50, 100}) across SPWM, ANN-Rate, Continuous RSSM, Equalized Deep GRU (3 seeds each), and Continuous ConvLSTM (Seed 42) [100-step curve arrays pruned]",
     ),
     (
-        "results/diagnostics/forensic_rssm_gru_failure.json",
-        "Forensic 150-episode failure-mode decomposition (3 seeds x 50 episodes) of Continuous RSSM, equalized Deep GRU, ANN-Rate, and SPWM (N=25 Val-Sel) across Un-Gated Online (w_t=1.0) and Residual-Gated Online PIL regimes",
+        "results/spwm_v0_12_4_train_m1/contact_stabilization_metrics.json",
+        "Seed 42 C6b->F4b contact stabilization parity (max_phase0_weight_diff=0.0, ALIF firing rate, offline val metrics)",
     ),
     (
-        "results/diagnostics/spwm_seed_variance_audit.json",
-        "3-seed SPWM internal module convergence audit on full N=400 test split (||W_u||_2 spectral/Frobenius norms, gate_scale distribution, 12.15 +- 0.19% ALIF spike rate, <= 2.34% silent, 0.0% hyperactive fractions, and PIL handover trigger rates) [histogram arrays pruned]",
+        "results/multiseed/seed_101_m1/contact_stabilization_metrics.json",
+        "Seed 101 C6b->F4b contact stabilization parity and offline validation metrics",
     ),
     (
-        "results/baselines/classical_and_bc_pil/classical_bc_pil_metrics.json",
-        "50-episode PIL benchmarks for Privileged State-Oracle Jacobian-IK + PD (96.0%) and Reactive BC (0.0%)",
+        "results/multiseed/seed_2024_m1/contact_stabilization_metrics.json",
+        "Seed 2024 C6b->F4b contact stabilization parity and offline validation metrics",
     ),
     (
-        "results/robustness_benchmark/robustness_metrics.json",
-        "7-condition N=400 open-loop sensor perturbation suite (threshold shift, background activity noise, refractory dropout) and Seed 42 (Latch Phase 4) 50-episode PIL robustness breakdown by elevation and mass tier",
+        "results/diagnostics/alif_vs_ann_mechanism.json",
+        "v0.14.0 Seed 42 ALIF (gamma=0.18) vs LIF (gamma=0.0) vs ANN-Rate offline noise masking & Unity PIL closed-loop ablation",
+    ),
+    (
+        "results/ann_ablation/tuning_audit_seed42/audit_summary.json",
+        "Seed 42 3x3 ANN-Rate hyperparameter sensitivity audit vs canonical 160+240 schedule",
+    ),
+    (
+        "results/unity_pil/training_budget_parity.json",
+        "3-seed training epochs, gradient steps, wall-clock hours, and parameter count parity across architectures",
     ),
     (
         "results/ssot_eval_metrics.json",
-        "Open-loop vs. unconditional phasic handover summary scalars (0.1115 vs 0.1482 rad), 15-checkpoint N=25 validation selection matrix ([3200, 3224]), validation handover threshold sweep (tau in {0.026, 0.020, 0.015} m), and 3-seed standby vs. E2E energy breakdown [100-step curve arrays and duplicate tables pruned]",
+        "3-seed ALIF standby core vs end-to-end closed-loop energy summary [unity_physx4_pil duplicates & curve arrays pruned]",
     ),
 ]
 
@@ -119,28 +131,8 @@ _TupleSafeLoader.add_constructor("tag:yaml.org,2002:python/tuple", _construct_py
 def _prune_data(rel_path: str, data: Any) -> Any:
     """Prune raw 100-step curve arrays, per-episode trial dumps, and cross-file duplicate subtrees."""
     if rel_path == "results/ssot_eval_metrics.json" and isinstance(data, dict):
-        # Keep unique top-level scalars + key horizons from open_curve_mean/handover_curve_mean
-        open_c = data["open_curve_mean"]
-        hand_c = data["handover_curve_mean"]
         cfv = data["corl_final_verification"]
-        upil = data["unity_physx4_pil"]
         pruned_ssot: dict[str, Any] = {
-            "n_test": data["n_test"],
-            "horizon": data["horizon"],
-            "mean_spike_rate_seed42": data["mean_spike_rate"],
-            "open_overall_l2_mean_rad": data["open_overall_mean"],
-            "open_h100_l2_mean_rad": data["open_h100_mean"],
-            "unconditional_phasic_handover_overall_l2_mean_rad": data["handover_overall_mean"],
-            "open_vs_unconditional_handover_l2_rad_at_horizons": {
-                f"h={h}": {
-                    "open_loop_l2_rad": round(float(open_c[h - 1]), 5),
-                    "unconditional_handover_l2_rad": round(float(hand_c[h - 1]), 5),
-                }
-                for h in (1, 5, 10, 25, 50, 80, 100)
-            },
-            "unity_physx4_pil": _prune_data("unity_physx4_pil_sub", upil),
-            "val25_checkpoint_selection": cfv["val25_checkpoint_selection"],
-            "val_handover_threshold_sweep": cfv["val_handover_threshold_sweep"],
             "energy_summary": cfv["energy_summary"],
         }
         return pruned_ssot
@@ -321,16 +313,17 @@ def _render_file_block(rel_path: str, desc: str) -> tuple[str, int, int]:
 
 def build_paper_context() -> None:
     parts: list[str] = [
-        "# PAPER_CONTEXT — SPWM-v0.13.0 Complete Architecture, Unity PhysX 4 PIL & SSOT Benchmark Context\n",
-        "> Compact, zero-truncation compilation of all verified architecture/training/world documentation, configuration YAMLs, and 3-seed SSOT benchmark JSONs/LaTeX tables.\n",
-        "> Ordered with **Section 1 (Architecture, Training, World Physics & Config YAMLs)** first and **Section 2 (Deduplicated 3-Seed SSOT Benchmarks & LaTeX Tables)** second so the entire document fits comfortably inside a single context window.\n\n",
+        "# PAPER_CONTEXT — SPWM-v0.14.0 Complete Architecture, Unity PhysX 4 PIL & SSOT Benchmark Context\n",
+        "> Compact, zero-truncation compilation of all verified v0.14.0 architecture/training/world documentation, configuration YAMLs, and 3-seed SSOT benchmark JSONs.\n",
+        "> Ordered with **Section 1 (Architecture, C6b->F4b Training, World Physics & Config YAMLs)** first and **Section 2 (Deduplicated 3-Seed v0.14.0 SSOT Benchmarks)** second so the entire document fits cleanly inside a single context window.\n\n",
         "## 0. Authoritative Guardrails for Paper Writing (Read First)\n\n",
-        "1. **Lead Strictly with Synchronous Unity `6000.5.7f1` PhysX 4 PIL (`--unity-pil`, Seeds `42, 101, 2024`, Identical `N=25` Validation Selection `[3200, 3224]`):**\n",
-        "   - **Headline Closed-Loop Unity-PIL Benchmark (`50` unseen test episodes `[3600, 3649]`, $t \\ge t_c$, 3D `EventCameraLogDiff.compute`):** SPWM Stage 4b (`38.0 ± 12.0%`, `57/150`, `0.89 ± 0.09 cm` min error, `1.99 ± 0.35 cm` terminal error, `22.3 ms/step`, `17.3%` episodes / `2.8%` $\\phi_t=1$ steps with live `w_t > 0` handover) vs. SPWM Stage 4a ($w_t \\equiv 0$, `34.7 ± 15.1%`, `2.25 cm` terminal err, Wilcoxon `p=0.000355`), Continuous RSSM (`12.0 ± 5.3%` residual-gated, Exact McNemar `p=2.71e-7`), ANN-Rate (`42.7 ± 14.2%`, McNemar `p=0.457`, Wilcoxon min err `p=0.0183` / term err `p=0.0101`), Equalized Deep GRU (`57.3 ± 9.5%`, `38.7 ms/step`, `1.11 cm` min err vs. SPWM `0.89 cm` Wilcoxon `p=0.00105`).\n",
-        "   - **Zero-Shot Unity-PIL Robustness (`N=150` Pooled Paired Tests):** SPWM Stage 4b achieves statistically significantly lower minimum placement error than both Deep GRU (`p <= 0.00148`, `1.70e-15` at `1.0%` noise) and ANN-Rate (`p <= 0.0464`) across all 5 conditions, outperforms ANN-Rate on `4.80 kg` payload extrapolation (`24.0%` vs. `20.7%`), and beats Stage 4a ($w_t=0$) across all 5 conditions via live 3D visual loop closure.\n",
-        "   - **3-Seed ALIF Energy & Sparsity SSOT (`N=400` test split `[3600, 3999]`):** Firing rate **`12.15 ± 0.19%`** (`12.27% / 12.26% / 11.93%`), **`8,150 ± 129 SOPs/step`**, Loihi-2 standby core energy **`12.22 ± 0.19 nJ/step`** (**`0.244 ± 0.004 mW`** @ `20 Hz`, **`4.94 ± 0.08×`** vs. Orin GPU core `60.36 nJ/step`), full E2E closed-loop step energy **`1.0979 mJ/step`** (`21.96 mW`, matching `ANN-Rate`). Do **not** use single-seed Seed-42 energy (`12.34 nJ`, `4.89×`) or legacy Python ODE metrics as headline results.\n",
-        "2. **Strict Best-Per-Metric Table Bolding & Algorithmic Naming:**\n",
-        "   - Refer to curriculum checkpoints cleanly by their algorithmic names (**Tier-2 Val-Best (EMA)**, **Latch Phase 1–4**). Bold only the true best mean value in each column.\n\n",
+        "1. **Lead Strictly with Synchronous Unity `6000.5.7f1` PhysX 4 PIL (`--unity-pil`, Seeds `42, 101, 2024`, `v0.14.0` Equalized `N=25` Validation Selection `[3200, 3224]`):**\n",
+        "   - **Validation Selection (`[3200, 3224]`, 42 candidate checkpoints):** SPWM achieves **`77.3 ± 2.3%`** (`model` `76.0%`, `checkpoint_phase_4` `80.0%`, `model` `76.0%`) with `0.00e+00` frozen Phase 0 drift (`C6b -> F4b`), vs `ANN-Rate 52.0%`, `Deep GRU 45.3%`, `Continuous RSSM 20.0%`.\n",
+        "   - **Headline Closed-Loop Unity-PIL Nominal (`50` unseen test episodes `[3600, 3649]`, $t \\ge t_c$, 3D `EventCameraLogDiff.compute`):** **`SPWM Stage 4b (HO2 Residual-Gated)`** (`57.3 ± 6.1%`, `0.64 ± 0.07 cm` min error, `1.80 ± 0.45 cm` terminal error, `23.5 ms/step`, `83.3%` episodes / `40.0%` $\\phi_t=1$ steps with live `w_t > 0`) vs. `SPWM Stage 4a` ($w_t \\equiv 0$, `51.3 ± 7.0%`, `0.69 cm` min `Wilcoxon p=0.0277`, `2.03 cm` term `p=2.53e-04`), `Deep GRU (Residual-Gated)` (`44.0 ± 8.7%`, `+13.3 pp`, McNemar `p=0.0105`, Min `p=1.08e-14`, Term `p=0.0144`, `40.6 ms/step`), `Deep GRU (Open-Loop, w_t=0)` (`56.7 ± 10.3%`, `+0.7 pp`, McNemar `p=1.0`, Min `0.64 vs 1.10 cm` Wilcoxon `p=7.93e-12`, Term `1.80 vs 1.94 cm` `p=0.7662`), `ANN-Rate (Res.-Gated)` (`42.0 ± 10.4%`, `+15.3 pp`, McNemar `p=0.00515`, Min `p=5.05e-08`, Term `p=9.39e-06`), `Continuous RSSM (Res.-Gated)` (`9.3 ± 9.2%`, `+48.0 pp`, `p=2.76e-18`), Privileged Oracle (`44.0%`), and Reactive BC (`0.0%`).\n",
+        "   - **Zero-Shot Unity-PIL Robustness (`N=750` Pooled Table 4 + `N=150` per Condition):** Across all 5 conditions (`Nominal`, `1.0% Noise`, `4.80 kg Payload`, `0.80x Friction`, `1.20x Friction`), **`SPWM Stage 4b` (`52.40%`)** outperforms `Deep GRU` (`36.13%`, `+16.27 pp`, Exact McNemar `p=8.34e-14`, Min `p=3.59e-68`, Term `p=4.99e-13`), `ANN-Rate` (`37.73%`, `+14.67 pp`, `p=1.70e-10`), and `SPWM Stage 4a` (`47.20%`, `+5.20 pp`, `p=0.00557`). Under `1.0%` sensory noise (`_suppress_sparse_speckle`), `SPWM Stage 4b` achieves `59.3 ± 8.1%` vs `Deep GRU 35.3%` (`p=1.01e-05`) and `ANN-Rate 38.0%` (`p=2.08e-04`).\n",
+        "   - **Table 1 Open-Loop SSOT (`N=400`, `[3600, 3999]`, `t_start=4`) & 3-Seed ALIF Energy:** `SPWM` achieves `0.00616 ± 0.00048` `H=10` Vel MSE (`3.0×` lower than `Deep GRU` `0.01852`), **`0.00523 ± 0.00029`** `H=100` Vel MSE (`16.7×` lower than `Deep GRU` `0.08716`), and **`0.06038 ± 0.00301`** overall L2. Firing rate **`12.15 ± 0.19%`** (`12.27% / 12.26% / 11.93%`), **`8,150 ± 129 SOPs/step`**, Loihi-2 standby core **`12.22 ± 0.19 nJ/step`** (**`0.244 ± 0.004 mW`** @ `20 Hz`, **`4.94 ± 0.08×`** vs Orin `60.36 nJ`), `1.219 GMACs`, full E2E **`1.0979 mJ/step`** (`21.96 mW`).\n",
+        "2. **Strict Best-Per-Metric Table Bolding & Parity Candor:**\n",
+        "   - Always report both `Deep GRU (Residual-Gated)` and `Deep GRU (Open-Loop)` transparently. Bold only the true best mean value in each column.\n\n",
     ]
 
     total_raw_bytes = 0

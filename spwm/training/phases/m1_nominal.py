@@ -1,6 +1,7 @@
 """Phase 1 Training Strategy: Action-Conditioned Latent Attractor Dynamics (`train_m1`)."""
 from __future__ import annotations
-from typing import Dict, Optional, Tuple
+from pathlib import Path
+from typing import Any, Dict, Optional, Tuple, Union
 import torch
 import torch.nn as nn
 
@@ -9,6 +10,12 @@ from spwm.contracts.states import DynamicsState
 from spwm.contracts.tensors import assert_phase_space_contract, assert_tensor_contract
 from spwm.models.kinematics import DifferentiableForwardKinematics
 from spwm.models.rollout import compute_rollout_schedule, ground_initial_state, rollout_latent, step_grounded
+from spwm.training.contact_stabilization import (
+    ContactStabilizationConfig,
+    PackedTrajectorySet,
+    freeze_phase0_and_verify,
+    run_contact_stabilization,
+)
 from spwm.training.losses import SPWMLoss
 from spwm.training.metrics import position_error, velocity_error
 from spwm.training.noise import compute_mppi_noise_alpha, sample_ar1_noise
@@ -20,11 +27,8 @@ class M1PhaseStrategy(PhaseStrategy):
     def setup(self) -> None:
         if isinstance(self.loss_fn, nn.Identity):
             self.loss_fn = SPWMLoss.from_config(self.cfg.loss).to(self.device)
-        for p in self.model.parameters():
-            p.requires_grad = False
+        freeze_phase0_and_verify(self.model)
         train_params = list(self.model.predictor.parameters()) + list(self.model.critic.parameters())
-        for p in train_params:
-            p.requires_grad = True
         self.fk = DifferentiableForwardKinematics().to(self.device)
         self.predictor_optimizer = torch.optim.Adam(train_params, lr=self.cfg.training.learning_rate, weight_decay=self.cfg.training.weight_decay)
 
@@ -128,3 +132,14 @@ class M1PhaseStrategy(PhaseStrategy):
     def validate_step(self, batch: Dict[str, torch.Tensor]) -> Dict[str, float]:
         self.model.eval()
         return {f"val_{k}": v for k, v in self._compute_m1_objectives(*self._extract_batch(batch), epoch=None, is_train=False)[1].items()}
+
+    def stabilize_contact(
+        self, train_data: PackedTrajectorySet, val_data: PackedTrajectorySet,
+        stab_cfg: Optional[ContactStabilizationConfig] = None, phase1_ckpt_path: Optional[Union[str, Path]] = None,
+        output_dir: Optional[Union[str, Path]] = None,
+    ) -> Dict[str, Any]:
+        """Run two-stage `C6b` -> `F4b` contact stabilization and OOD symplectic alignment."""
+        return run_contact_stabilization(
+            model=self.model, cfg=self.cfg, train_data=train_data, val_data=val_data,
+            device=self.device, stab_cfg=stab_cfg, phase1_ckpt_path=phase1_ckpt_path, output_dir=output_dir,
+        )

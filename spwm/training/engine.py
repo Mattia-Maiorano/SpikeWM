@@ -23,7 +23,6 @@ import re
 import time
 from typing import Any, Callable, Dict, List, Optional, Sequence, Union
 import chronicle
-import numpy as np
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
@@ -52,43 +51,12 @@ from spwm.training.checkpoints import (
     load_representation_checkpoint,
     resolve_closed_loop_buffer,
     resolve_version_checkpoint,
+    sanitize_checkpoint_value as _sanitize_checkpoint_value,
 )
 from spwm.training.losses import SPWMLoss
 from spwm.training.noise import LatchCurriculumState, compute_dagger_ratio
 from spwm.training.phases import PredictorPhaseHandler
 from spwm.training.replay_buffer import ClosedLoopBuffer, EMATracker
-
-
-def _sanitize_checkpoint_value(obj: Any, path: str = "checkpoint") -> Any:
-    """Recursively ensure checkpoint payloads contain strictly plain primitives and torch.Tensor."""
-    if isinstance(obj, torch.Tensor):
-        return obj.detach() if obj.requires_grad else obj
-    if obj is None or isinstance(obj, (bool, int, float, str)):
-        return obj
-    if isinstance(obj, np.floating):
-        return float(obj)
-    if isinstance(obj, np.integer):
-        return int(obj)
-    if isinstance(obj, np.bool_):
-        return bool(obj)
-    if isinstance(obj, dict):
-        clean_dict: Dict[Any, Any] = {}
-        for k, v in obj.items():
-            if not isinstance(k, (str, int, float, bool)):
-                raise TypeError(
-                    f"Checkpoint key of unsupported type {type(k).__name__} at '{path}'. "
-                    "Only plain primitive keys are allowed."
-                )
-            clean_dict[k] = _sanitize_checkpoint_value(v, f"{path}.{k}")
-        return clean_dict
-    if isinstance(obj, list):
-        return [_sanitize_checkpoint_value(v, f"{path}[{i}]") for i, v in enumerate(obj)]
-    if isinstance(obj, tuple):
-        return tuple(_sanitize_checkpoint_value(v, f"{path}[{i}]") for i, v in enumerate(obj))
-    raise TypeError(
-        f"Non-serializable object of type {type(obj).__name__} at '{path}'. "
-        "Checkpoints may only contain plain Python primitives and torch.Tensor objects."
-    )
 
 
 class BaseTrainer:

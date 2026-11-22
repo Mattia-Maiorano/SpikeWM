@@ -10,18 +10,18 @@
   "split": "test",
   "checkpoint": "results/multiseed_rssm/seed_2024/deep_gru/model.pt",
   "episodes_evaluated": 50,
-  "total_benchmark_time_sec": 58.96324774995446,
+  "total_benchmark_time_sec": 62.269739915966056,
   "overall_metrics": {
     "grasp_success_rate_pct": 68.0,
     "terminal_placement_accuracy_cm": 1.1227657842636107,
     "placement_accuracy_std_cm": 0.8420776492797004,
-    "terminal_error_cm": 1.8657410281896591,
-    "terminal_error_std_cm": 1.3592757406957459,
-    "mppi_inference_latency_ms": 38.642292067512656,
-    "mean_joint_accel_rad_s2": 0.005127484581898898,
-    "std_joint_accel_rad_s2": 0.003981225553645989,
-    "mean_joint_jerk_rad_s3": 0.004102654699236155,
-    "std_joint_jerk_rad_s3": 0.0038148699608673057,
+    "terminal_error_cm": 1.8657413619756698,
+    "terminal_error_std_cm": 1.3592756742565009,
+    "mppi_inference_latency_ms": 40.589978773250685,
+    "mean_joint_accel_rad_s2": 0.005127488065045327,
+    "std_joint_accel_rad_s2": 0.003981230405196597,
+    "mean_joint_jerk_rad_s3": 0.004102903176099062,
+    "std_joint_jerk_rad_s3": 0.0038152261364203686,
     "mean_direction_flips": 14.76,
     "std_direction_flips": 4.8767202093210145
   },
@@ -54,7 +54,7 @@
       "terminal_placement_error_cm": 3.6804850101470947,
       "terminal_angular_velocity": 0.2208453267812729,
       "grasp_success": false,
-      "mean_latency_ms": 41.282879463064354,
+      "mean_latency_ms": 42.872461253344746,
       "step_errors_cm": [
         9.927680969238281,
         8.446756362915039,
@@ -120,7 +120,7 @@
       "terminal_placement_error_cm": 1.940219521522522,
       "terminal_angular_velocity": 0.4126614034175873,
       "grasp_success": false,
-      "mean_latency_ms": 38.492141308129895,
+      "mean_latency_ms": 40.52868891657064,
       "step_errors_cm": [
         18.204730987548828,
         17.176074981689453,
@@ -186,7 +186,7 @@
       "terminal_placement_error_cm": 0.7284258604049683,
       "terminal_angular_velocity": 0.29502201080322266,
       "grasp_success": true,
-      "mean_latency_ms": 38.55377978262758,
+      "mean_latency_ms": 40.81918896658213,
       "step_errors_cm": [
         12.086038589477539,
         10.679362297058105,
@@ -252,7 +252,7 @@
       "terminal_placement_error_cm": 0.9890508651733398,
       "terminal_angular_velocity": 0.18916432559490204,
       "grasp_success": true,
-      "mean_latency_ms": 38.17565187845113,
+      "mean_latency_ms": 40.93828571162054,
       "step_errors_cm": [
         17.830970764160156,
         15.787572860717773,
@@ -318,7 +318,7 @@
       "terminal_placement_error_cm": 4.517385482788086,
       "terminal_angular_velocity": 0.7172148823738098,
       "grasp_success": false,
-      "mean_latency_ms": 38.61882511409931,
+      "mean_latency_ms": 40.40572717203759,
       "step_errors_cm": [
         15.5624361038208,
         14.67186164855957,
@@ -376,7 +376,7 @@
       "terminal_placement_error_cm": 1.1325621604919434,
       "terminal_angular_velocity": 0.30780985951423645,
       "grasp_success": true,
-      "mean_latency_ms": 38.301904735687586,
+      "mean_latency_ms": 40.60144793142432,
       "step_errors_cm": [
         15.180624008178711,
         13.372344017028809,
@@ -442,7 +442,7 @@
       "terminal_placement_error_cm": 0.2628852128982544,
       "terminal_angular_velocity": 0.14036838710308075,
       "grasp_success": true,
-      "mean_latency_ms": 38.42552684779678,
+      "mean_latency_ms": 40.14653416899299,
       "step_errors_cm": [
         21.292001724243164,
         20.168954849243164,
@@ -508,7 +508,7 @@
       "terminal_placement_error_cm": 1.7984503507614136,
       "terminal_angular_velocity": 0.204705148935318,
       "grasp_success": true,
-      "mean_latency_ms": 38.51865471889531,
+      "mean_latency_ms": 40.525424115393044,
       "step_errors_cm": [
         10.315511703491211,
         9.164077758789062,
@@ -574,7 +574,7 @@
       "terminal_placement_error_cm": 1.1116472482681274,
       "terminal_angular_velocity": 0.0817723423242569,
       "grasp_success": true,
-      "mean_latency_ms": 38.466546177265364,
+      "mean_latency_ms": 40.4131071242903,
       "step_errors_cm": [
         19.287364959716797,
         18.09302520751953,
@@ -640,7 +640,7 @@
       "terminal_placement_error_cm": 1.226452350616455,
       "terminal_angular_velocity": 0.5085852742195129,
       "grasp_success": true,
-      "mean_latency_ms": 38.19773181749042,
+      "mean_latency_ms": 41.22216662653955,
       "step_errors_cm": [
         11.430179595947266,
         11.066205978393555,
@@ -694,7 +694,7 @@
       "terminal_placement_error_cm": 2.5448718070983887,
       "terminal_angular_velocity": 0.17571257054805756,
       "grasp_success": true,
-      "mean_latency_ms": 38.49686309695244,
+      "mean_latency_ms": 41.161322804068085,
       "step_errors_cm": [
         16.908662796020508,
         14.930856704711914,
@@ -760,7 +760,7 @@
       "terminal_placement_error_cm": 2.197120428085327,
       "terminal_angular_velocity": 0.4045560956001282,
       "grasp_success": false,
-      "mean_latency_ms": 38.41612869165028,
+      "mean_latency_ms": 40.46933681947058,
       "step_errors_cm": [
         18.056777954101562,
         17.662185668945312,
@@ -821,7 +821,7 @@
       "terminal_placement_error_cm": 0.8443403244018555,
       "terminal_angular_velocity": 0.5898482799530029,
       "grasp_success": true,
-      "mean_latency_ms": 38.3496026791233,
+      "mean_latency_ms": 40.529752927665996,
       "step_errors_cm": [
         15.505090713500977,
         13.404618263244629,
@@ -887,7 +887,7 @@
       "terminal_placement_error_cm": 2.1012234687805176,
       "terminal_angular_velocity": 0.21243546903133392,
       "grasp_success": true,
-      "mean_latency_ms": 38.68738850412358,
+      "mean_latency_ms": 40.49260268636447,
       "step_errors_cm": [
         22.06715965270996,
         20.834840774536133,
@@ -953,7 +953,7 @@
       "terminal_placement_error_cm": 0.9522949457168579,
       "terminal_angular_velocity": 0.16679994761943817,
       "grasp_success": true,
-      "mean_latency_ms": 40.179135273709626,
+      "mean_latency_ms": 40.238369073319646,
       "step_errors_cm": [
         8.15381908416748,
         7.007377624511719,
@@ -1019,7 +1019,7 @@
       "terminal_placement_error_cm": 7.32810640335083,
       "terminal_angular_velocity": 0.28060486912727356,
       "grasp_success": false,
-      "mean_latency_ms": 40.31298066339722,
+      "mean_latency_ms": 40.35947636917366,
       "step_errors_cm": [
         13.260828018188477,
         11.818266868591309,
@@ -1085,7 +1085,7 @@
       "terminal_placement_error_cm": 1.5102112293243408,
       "terminal_angular_velocity": 0.19092722237110138,
       "grasp_success": false,
-      "mean_latency_ms": 38.76063818920796,
+      "mean_latency_ms": 40.45900879550333,
       "step_errors_cm": [
         16.60828971862793,
         16.826641082763672,
@@ -1142,7 +1142,7 @@
       "terminal_placement_error_cm": 2.0693790912628174,
       "terminal_angular_velocity": 0.07878361642360687,
       "grasp_success": true,
-      "mean_latency_ms": 38.56833329025124,
+      "mean_latency_ms": 40.081857146495686,
       "step_errors_cm": [
         13.017834663391113,
         10.987005233764648,
@@ -1208,7 +1208,7 @@
       "terminal_placement_error_cm": 1.6246321201324463,
       "terminal_angular_velocity": 0.37094053626060486,
       "grasp_success": true,
-      "mean_latency_ms": 38.861732419508584,
+      "mean_latency_ms": 40.47929491095532,
       "step_errors_cm": [
         18.2706356048584,
         17.38361358642578,
@@ -1272,7 +1272,7 @@
       "terminal_placement_error_cm": 0.3325299024581909,
       "terminal_angular_velocity": 0.1927405595779419,
       "grasp_success": true,
-      "mean_latency_ms": 38.14914575195871,
+      "mean_latency_ms": 43.09413244066361,
       "step_errors_cm": [
         14.698380470275879,
         13.241741180419922,
@@ -1338,7 +1338,7 @@
       "terminal_placement_error_cm": 0.4054432213306427,
       "terminal_angular_velocity": 0.24525175988674164,
       "grasp_success": true,
-      "mean_latency_ms": 38.92672471868406,
+      "mean_latency_ms": 40.26639286894351,
       "step_errors_cm": [
         21.853046417236328,
         20.43106460571289,
@@ -1404,7 +1404,7 @@
       "terminal_placement_error_cm": 1.6385830640792847,
       "terminal_angular_velocity": 0.25003209710121155,
       "grasp_success": true,
-      "mean_latency_ms": 38.59259966079013,
+      "mean_latency_ms": 40.27526789078755,
       "step_errors_cm": [
         8.194911003112793,
         7.251963138580322,
@@ -1470,7 +1470,7 @@
       "terminal_placement_error_cm": 1.420967698097229,
       "terminal_angular_velocity": 0.21102909743785858,
       "grasp_success": true,
-      "mean_latency_ms": 38.19956697822948,
+      "mean_latency_ms": 40.57525601820089,
       "step_errors_cm": [
         16.044408798217773,
         14.84329891204834,
@@ -1536,7 +1536,7 @@
       "terminal_placement_error_cm": 1.2012081146240234,
       "terminal_angular_velocity": 0.1271890103816986,
       "grasp_success": true,
-      "mean_latency_ms": 38.90893749088388,
+      "mean_latency_ms": 40.53226522360505,
       "step_errors_cm": [
         18.96147918701172,
         19.119001388549805,
@@ -1596,7 +1596,7 @@
       "terminal_placement_error_cm": 5.964582443237305,
       "terminal_angular_velocity": 0.34192612767219543,
       "grasp_success": false,
-      "mean_latency_ms": 38.00120077877572,
+      "mean_latency_ms": 40.098014844781055,
       "step_errors_cm": [
         8.479351997375488,
         7.09291410446167,
@@ -1662,7 +1662,7 @@
       "terminal_placement_error_cm": 1.3719651699066162,
       "terminal_angular_velocity": 0.18712300062179565,
       "grasp_success": true,
-      "mean_latency_ms": 38.76521713599296,
+      "mean_latency_ms": 40.35212946057852,
       "step_errors_cm": [
         19.343385696411133,
         18.627487182617188,
@@ -1728,7 +1728,7 @@
       "terminal_placement_error_cm": 0.5834850668907166,
       "terminal_angular_velocity": 0.3826565146446228,
       "grasp_success": true,
-      "mean_latency_ms": 38.49877227081119,
+      "mean_latency_ms": 40.116688972505344,
       "step_errors_cm": [
         13.287841796875,
         11.858783721923828,
@@ -1794,7 +1794,7 @@
       "terminal_placement_error_cm": 0.6694856286048889,
       "terminal_angular_velocity": 0.1807163953781128,
       "grasp_success": true,
-      "mean_latency_ms": 38.26670393963078,
+      "mean_latency_ms": 40.35034826041998,
       "step_errors_cm": [
         19.92107582092285,
         18.0051212310791,
@@ -1860,7 +1860,7 @@
       "terminal_placement_error_cm": 1.5184763669967651,
       "terminal_angular_velocity": 0.30766546726226807,
       "grasp_success": false,
-      "mean_latency_ms": 38.776532611033566,
+      "mean_latency_ms": 40.57798373590534,
       "step_errors_cm": [
         15.41415023803711,
         14.025461196899414,
@@ -1916,7 +1916,7 @@
       "terminal_placement_error_cm": 2.410677909851074,
       "terminal_angular_velocity": 0.1550695151090622,
       "grasp_success": true,
-      "mean_latency_ms": 38.311288617218715,
+      "mean_latency_ms": 40.17736467981844,
       "step_errors_cm": [
         14.036904335021973,
         12.897199630737305,
@@ -1982,7 +1982,7 @@
       "terminal_placement_error_cm": 0.6407687067985535,
       "terminal_angular_velocity": 0.23984768986701965,
       "grasp_success": true,
-      "mean_latency_ms": 38.71294335927814,
+      "mean_latency_ms": 40.42595172300935,
       "step_errors_cm": [
         20.719547271728516,
         20.8826847076416,
@@ -2045,7 +2045,7 @@
       "terminal_placement_error_cm": 1.8982023000717163,
       "terminal_angular_velocity": 0.16960325837135315,
       "grasp_success": false,
-      "mean_latency_ms": 38.790687440528664,
+      "mean_latency_ms": 40.14365044505602,
       "step_errors_cm": [
         9.896080017089844,
         8.450104713439941,
@@ -2111,7 +2111,7 @@
       "terminal_placement_error_cm": 2.0092885494232178,
       "terminal_angular_velocity": 0.13831524550914764,
       "grasp_success": true,
-      "mean_latency_ms": 38.71461756560685,
+      "mean_latency_ms": 40.31810739460135,
       "step_errors_cm": [
         19.04669189453125,
         18.164487838745117,
@@ -2177,7 +2177,7 @@
       "terminal_placement_error_cm": 0.6585481762886047,
       "terminal_angular_velocity": 0.2697031795978546,
       "grasp_success": true,
-      "mean_latency_ms": 38.41818006393233,
+      "mean_latency_ms": 40.311484975973144,
       "step_errors_cm": [
         9.500065803527832,
         7.084377765655518,
@@ -2243,7 +2243,7 @@
       "terminal_placement_error_cm": 1.2809795141220093,
       "terminal_angular_velocity": 0.08091318607330322,
       "grasp_success": true,
-      "mean_latency_ms": 38.73733774941814,
+      "mean_latency_ms": 40.4429181487233,
       "step_errors_cm": [
         18.49764633178711,
         16.553712844848633,
@@ -2309,7 +2309,7 @@
       "terminal_placement_error_cm": 2.3122971057891846,
       "terminal_angular_velocity": 0.6947599649429321,
       "grasp_success": false,
-      "mean_latency_ms": 38.41226254589856,
+      "mean_latency_ms": 40.05928966216743,
       "step_errors_cm": [
         17.636152267456055,
         16.456680297851562,
@@ -2367,7 +2367,7 @@
       "terminal_placement_error_cm": 3.400280237197876,
       "terminal_angular_velocity": 1.1612273454666138,
       "grasp_success": false,
-      "mean_latency_ms": 38.56563082912804,
+      "mean_latency_ms": 40.72533644752444,
       "step_errors_cm": [
         8.86412525177002,
         7.7245683670043945,
@@ -2425,15 +2425,15 @@
         0.4692378342151642
       ],
       "final_ee_pos": [
-        -0.20552077889442444,
-        1.1927802562713623,
-        0.4889979660511017
+        -0.2055206596851349,
+        1.1927803754806519,
+        0.48899808526039124
       ],
       "min_placement_error_cm": 0.30050942301750183,
-      "terminal_placement_error_cm": 1.5951725244522095,
-      "terminal_angular_velocity": 0.14979921281337738,
+      "terminal_placement_error_cm": 1.5951892137527466,
+      "terminal_angular_velocity": 0.1497977375984192,
       "grasp_success": true,
-      "mean_latency_ms": 38.741441963273765,
+      "mean_latency_ms": 40.29789132099332,
       "step_errors_cm": [
         23.43929100036621,
         23.536264419555664,
@@ -2454,20 +2454,20 @@
         1.3117077350616455,
         1.6992106437683105,
         2.138911247253418,
-        2.4557816982269287,
-        2.7589375972747803,
-        1.567173957824707,
-        1.6290552616119385,
-        1.7546789646148682,
-        1.7976717948913574,
-        1.7487417459487915,
-        1.6513668298721313,
-        1.5951725244522095
+        2.456556558609009,
+        2.759202241897583,
+        1.5674272775650024,
+        1.6295533180236816,
+        1.754913091659546,
+        1.7976181507110596,
+        1.7485965490341187,
+        1.6512953042984009,
+        1.5951892137527466
       ],
-      "grasp_error_cm": 2.7589375972747803,
-      "grasp_rot_error_rad": 0.022546174004673958,
-      "mean_joint_accel_rad_s2": 0.01067270990461111,
-      "mean_joint_jerk_rad_s3": 0.009565192274749279,
+      "grasp_error_cm": 2.759202241897583,
+      "grasp_rot_error_rad": 0.02250383235514164,
+      "mean_joint_accel_rad_s2": 0.010672884061932564,
+      "mean_joint_jerk_rad_s3": 0.00957761611789465,
       "direction_flips": 20,
       "handover_weights_phi1": [
         0.0,
@@ -2499,7 +2499,7 @@
       "terminal_placement_error_cm": 2.0536434650421143,
       "terminal_angular_velocity": 0.1913737654685974,
       "grasp_success": true,
-      "mean_latency_ms": 38.56353267162506,
+      "mean_latency_ms": 40.18525457442073,
       "step_errors_cm": [
         8.997241973876953,
         7.512341499328613,
@@ -2565,7 +2565,7 @@
       "terminal_placement_error_cm": 4.184845924377441,
       "terminal_angular_velocity": 0.2826829254627228,
       "grasp_success": false,
-      "mean_latency_ms": 38.683437496989164,
+      "mean_latency_ms": 40.24361459388664,
       "step_errors_cm": [
         15.279989242553711,
         13.932496070861816,
@@ -2631,7 +2631,7 @@
       "terminal_placement_error_cm": 0.4256518483161926,
       "terminal_angular_velocity": 0.41913333535194397,
       "grasp_success": true,
-      "mean_latency_ms": 38.14655987662263,
+      "mean_latency_ms": 40.20986455725506,
       "step_errors_cm": [
         12.310812950134277,
         12.454812049865723,
@@ -2685,7 +2685,7 @@
       "terminal_placement_error_cm": 1.1780643463134766,
       "terminal_angular_velocity": 0.08018343895673752,
       "grasp_success": true,
-      "mean_latency_ms": 38.53327810065821,
+      "mean_latency_ms": 40.12458781445665,
       "step_errors_cm": [
         15.059803009033203,
         13.078035354614258,
@@ -2751,7 +2751,7 @@
       "terminal_placement_error_cm": 1.5642973184585571,
       "terminal_angular_velocity": 0.19059288501739502,
       "grasp_success": true,
-      "mean_latency_ms": 38.729175824024104,
+      "mean_latency_ms": 40.304750102855586,
       "step_errors_cm": [
         20.25236701965332,
         19.052043914794922,
@@ -2812,7 +2812,7 @@
       "terminal_placement_error_cm": 2.1165084838867188,
       "terminal_angular_velocity": 0.15326626598834991,
       "grasp_success": true,
-      "mean_latency_ms": 38.086632353952155,
+      "mean_latency_ms": 40.29445832046414,
       "step_errors_cm": [
         11.769293785095215,
         10.498804092407227,
@@ -2878,7 +2878,7 @@
       "terminal_placement_error_cm": 1.1831942796707153,
       "terminal_angular_velocity": 0.5420717597007751,
       "grasp_success": false,
-      "mean_latency_ms": 38.73498960248461,
+      "mean_latency_ms": 40.43851182463446,
       "step_errors_cm": [
         22.600740432739258,
         22.0937442779541,
@@ -2944,7 +2944,7 @@
       "terminal_placement_error_cm": 1.7912819385528564,
       "terminal_angular_velocity": 0.2269449681043625,
       "grasp_success": true,
-      "mean_latency_ms": 38.44164281534696,
+      "mean_latency_ms": 40.25341969515596,
       "step_errors_cm": [
         8.051457405090332,
         6.808534145355225,
@@ -3010,7 +3010,7 @@
       "terminal_placement_error_cm": 1.7907161712646484,
       "terminal_angular_velocity": 0.10344432294368744,
       "grasp_success": true,
-      "mean_latency_ms": 38.51649857408899,
+      "mean_latency_ms": 40.25141668639013,
       "step_errors_cm": [
         16.91259002685547,
         15.688715934753418,
@@ -3076,7 +3076,7 @@
       "terminal_placement_error_cm": 1.2469182014465332,
       "terminal_angular_velocity": 1.3135005235671997,
       "grasp_success": false,
-      "mean_latency_ms": 38.82715368251267,
+      "mean_latency_ms": 40.17117098096366,
       "step_errors_cm": [
         16.452425003051758,
         16.338897705078125,
@@ -3133,7 +3133,7 @@
       "terminal_placement_error_cm": 2.4965903759002686,
       "terminal_angular_velocity": 0.13702130317687988,
       "grasp_success": false,
-      "mean_latency_ms": 38.10700148876224,
+      "mean_latency_ms": 45.176883855934385,
       "step_errors_cm": [
         12.328231811523438,
         10.708670616149902,
@@ -3199,7 +3199,7 @@
       "terminal_placement_error_cm": 3.3826534748077393,
       "terminal_angular_velocity": 0.34874799847602844,
       "grasp_success": false,
-      "mean_latency_ms": 38.58846476606022,
+      "mean_latency_ms": 39.96047762204678,
       "step_errors_cm": [
         19.004640579223633,
         17.60761260986328,

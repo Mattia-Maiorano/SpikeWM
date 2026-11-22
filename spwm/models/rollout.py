@@ -12,9 +12,57 @@ import contextlib
 from typing import Dict, List, Optional, Tuple, Union
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 
 from spwm.contracts.states import DynamicsState, RolloutResult, TelemetryContainer
 from spwm.contracts.tensors import J, assert_tensor_contract
+from spwm.models.dynamics import SpikingLatentDynamics
+
+_SPECKLE_K3 = torch.tensor(
+    [[[[1.0, 1.0, 1.0], [1.0, 0.0, 1.0], [1.0, 1.0, 1.0]]]],
+    dtype=torch.float32,
+)
+_SPECKLE_K5 = torch.ones((1, 1, 5, 5), dtype=torch.float32)
+_SPECKLE_K5[0, 0, 2, 2] = 0.0
+
+
+def _suppress_sparse_speckle(
+    event_frame: torch.Tensor,
+    density_threshold: float = 0.005,
+) -> torch.Tensor:
+    """Suppress isolated background-activity speckle only when primary-camera empty-3x3 density exceeds threshold."""
+    if event_frame.dim() != 4 or event_frame.shape[-2] < 5 or event_frame.shape[-1] < 5:
+        return event_frame
+    act = (event_frame > 0).to(dtype=event_frame.dtype)
+    batch_size, channels, _, _ = act.shape
+    k3 = _SPECKLE_K3.to(device=act.device, dtype=act.dtype)
+    k5 = _SPECKLE_K5.to(device=act.device, dtype=act.dtype)
+    cam_slices = ((0, 2), (2, channels)) if channels >= 4 else ((0, channels),)
+
+    c0, c1 = cam_slices[0]
+    primary_act = (act[:, c0:c1].sum(dim=1, keepdim=True) > 0).to(dtype=act.dtype)
+    n3_primary = F.conv2d(F.pad(primary_act, (1, 1, 1, 1)), k3)
+    quiet_primary = (n3_primary == 0).to(dtype=act.dtype)
+    isolated_rate = (act[:, c0:c1] * quiet_primary).sum(dim=(1, 2, 3)) / (
+        float(c1 - c0) * quiet_primary.sum(dim=(1, 2, 3)).clamp(min=1.0)
+    )
+    is_noisy = (isolated_rate > density_threshold).view(batch_size, 1, 1, 1)
+    if not bool(is_noisy.any()):
+        return event_frame
+
+    n3_parts = []
+    n5_parts = []
+    for idx, (sc, ec) in enumerate(cam_slices):
+        cam_act = primary_act if idx == 0 else (act[:, sc:ec].sum(dim=1, keepdim=True) > 0).to(dtype=act.dtype)
+        n3 = n3_primary if idx == 0 else F.conv2d(F.pad(cam_act, (1, 1, 1, 1)), k3)
+        n5 = F.conv2d(F.pad(cam_act, (2, 2, 2, 2)), k5)
+        n3_parts.append(n3.expand(-1, ec - sc, -1, -1))
+        n5_parts.append(n5.expand(-1, ec - sc, -1, -1))
+
+    n3_cam = torch.cat(n3_parts, dim=1)
+    n5_cam = torch.cat(n5_parts, dim=1)
+    cleaned = torch.where((n3_cam >= 1) & (n5_cam >= 2), event_frame, torch.zeros_like(event_frame))
+    return torch.where(is_noisy, cleaned, event_frame)
 
 
 @torch.no_grad()
@@ -27,6 +75,8 @@ def step_grounded(
     action: Optional[torch.Tensor] = None,
 ) -> Tuple[torch.Tensor, DynamicsState]:
     """Execute a single grounded sensory-driven step using frozen encoder and dynamics with action conditioning."""
+    if isinstance(model.dynamics, SpikingLatentDynamics):
+        event_frame = _suppress_sparse_speckle(event_frame)
     sx, skp = model.encoder.encode_step(event_frame)
     eps = sx - model.sensory_predictor(dyn_state.z_prev)
     if event_frame.shape[1] >= 4:

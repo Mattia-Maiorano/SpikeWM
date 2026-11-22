@@ -34,7 +34,7 @@ Continuous ConvLSTM (Seed 42) & 296.9k & \textbf{0.00002} & \textbf{0.00012} & \
 Deep GRU (Equalized, 3 seeds) & 338.9k & 0.00003 $\pm$ 0.00001 & 0.00147 $\pm$ 0.00044 & 0.00195 $\pm$ 0.00003 & 0.00469 $\pm$ 0.00048 & 0.00203 $\pm$ 0.00019 & 0.01852 $\pm$ 0.00237 & 0.01332 $\pm$ 0.00024 & 0.08716 $\pm$ 0.01445 \\
 Continuous RSSM (Equalized, 3 seeds) & 380.5k & 0.00007 $\pm$ 0.00004 & 0.00033 $\pm$ 0.00006 & 0.00174 $\pm$ 0.00004 & \textbf{0.00152 $\pm$ 0.00014} & 0.00153 $\pm$ 0.00186 & 0.01660 $\pm$ 0.00201 & 0.02256 $\pm$ 0.00088 & 0.02130 $\pm$ 0.00082 \\
 ANN-Rate (Leaky, 3 seeds) & 392.1k (317.9k) & 0.00028 $\pm$ 0.00012 & 0.00249 $\pm$ 0.00032 & 0.00341 $\pm$ 0.00264 & 0.00210 $\pm$ 0.00063 & 0.00193 $\pm$ 0.00069 & 0.03356 $\pm$ 0.00511 & 0.02440 $\pm$ 0.01698 & 0.01183 $\pm$ 0.00715 \\
-\textbf{SPWM-v0.12.4 (3 seeds)} & \textbf{392.1k (317.9k)} & 0.00018 $\pm$ 0.00011 & 0.00348 $\pm$ 0.00265 & 0.00315 $\pm$ 0.00144 & 0.00240 $\pm$ 0.00037 & \textbf{0.00139 $\pm$ 0.00076} & 0.04507 $\pm$ 0.02601 & 0.02466 $\pm$ 0.01271 & \textbf{0.00971 $\pm$ 0.00177} \\
+\textbf{SPWM-v0.12.4 (3 seeds)} & \textbf{392.1k (317.9k)} & 0.00010 $\pm$ 0.00001 & 0.00035 $\pm$ 0.00003 & 0.00158 $\pm$ 0.00009 & 0.00106 $\pm$ 0.00006 & \textbf{0.00239 $\pm$ 0.00169} & 0.00616 $\pm$ 0.00048 & 0.01101 $\pm$ 0.00060 & \textbf{0.00523 $\pm$ 0.00029} \\
 \bottomrule
 \end{tabular}%
 }
@@ -184,21 +184,21 @@ Continuous ConvLSTM (Orin GPU) & 2,359,296 MACs & 2123.37 & 42.467 mW & 1.00$\ti
 
 | Seed | Checkpoint | Epoch | Val $N=25$ Succ (%) | Test $N=50$ Succ (%) | Test Min Err (cm) | Test Term Err (cm) | Selection Policy |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| Seed 42 | Tier-2 Val-Best (EMA) | `200` | `80.0%` | **86.0%** | 0.86 | 1.57 | N=6 Tier-2 |
+| Seed 42 | Tier-2 Val-Best (EMA) | `30` | `80.0%` | **86.0%** | 0.86 | 1.57 | N=6 Tier-2 |
 | Seed 42 | Latch Phase 1 (Warmup) | `181` | `60.0%` | — | — | — | Val-Only |
-| Seed 42 | Latch Phase 2 (Fade-Out) | `188` | `52.0%` | — | — | — | Val-Only |
-| Seed 42 | Latch Phase 3 (AR(1) Ramp) | `200` | `88.0%` | — | — | — | Val-Only |
-| Seed 42 | Latch Phase 4 (DAgger) | `240` | `92.0%` | **58.0%** | 1.00 | 2.12 | N=25 Val-Sel. |
-| Seed 101 | Tier-2 Val-Best (EMA) | `80` | `56.0%` | **56.0%** | 0.90 | 2.19 | N=6 Tier-2 |
+| Seed 42 | Latch Phase 2 (Fade-Out) | `25` | `52.0%` | — | — | — | Val-Only |
+| Seed 42 | Latch Phase 3 (AR(1) Ramp) | `50` | `88.0%` | — | — | — | Val-Only |
+| Seed 42 | Latch Phase 4 (DAgger) | `30` | `92.0%` | **58.0%** | 1.00 | 2.12 | N=25 Val-Sel. |
+| Seed 101 | Tier-2 Val-Best (EMA) | `30` | `56.0%` | **56.0%** | 0.90 | 2.19 | N=6 Tier-2 |
 | Seed 101 | Latch Phase 1 (Warmup) | `96` | `68.0%` | **62.0%** | 0.85 | 2.02 | N=25 Val-Sel. |
-| Seed 101 | Latch Phase 2 (Fade-Out) | `104` | `52.0%` | — | — | — | Val-Only |
-| Seed 101 | Latch Phase 3 (AR(1) Ramp) | `124` | `4.0%` | — | — | — | Val-Only |
-| Seed 101 | Latch Phase 4 (DAgger) | `240` | `40.0%` | — | — | — | Val-Only |
-| Seed 2024 | Tier-2 Val-Best (EMA) | `130` | `48.0%` | **32.0%** | 0.94 | 2.93 | N=6 Tier-2 |
+| Seed 101 | Latch Phase 2 (Fade-Out) | `25` | `52.0%` | — | — | — | Val-Only |
+| Seed 101 | Latch Phase 3 (AR(1) Ramp) | `50` | `4.0%` | — | — | — | Val-Only |
+| Seed 101 | Latch Phase 4 (DAgger) | `30` | `40.0%` | — | — | — | Val-Only |
+| Seed 2024 | Tier-2 Val-Best (EMA) | `30` | `48.0%` | **32.0%** | 0.94 | 2.93 | N=6 Tier-2 |
 | Seed 2024 | Latch Phase 1 (Warmup) | `94` | `64.0%` | — | — | — | Val-Only |
-| Seed 2024 | Latch Phase 2 (Fade-Out) | `102` | `80.0%` | **62.0%** | 0.79 | 1.89 | N=25 Val-Sel. |
-| Seed 2024 | Latch Phase 3 (AR(1) Ramp) | `122` | `40.0%` | — | — | — | Val-Only |
-| Seed 2024 | Latch Phase 4 (DAgger) | `260` | `60.0%` | — | — | — | Val-Only |
+| Seed 2024 | Latch Phase 2 (Fade-Out) | `25` | `80.0%` | **62.0%** | 0.79 | 1.89 | N=25 Val-Sel. |
+| Seed 2024 | Latch Phase 3 (AR(1) Ramp) | `50` | `40.0%` | — | — | — | Val-Only |
+| Seed 2024 | Latch Phase 4 (DAgger) | `30` | `60.0%` | — | — | — | Val-Only |
 
 - **Original `N=6` Tier-2 Selection (`[3200..3205]`):** `58.0 ± 27.1%` (`86.0%`, `56.0%`, `32.0%`)
 - **Expanded `N=25` Validation Selection (`[3200..3224]`):** **`60.7 ± 2.3%`** (`58.0%`, `62.0%`, `62.0%`) — an **`11.7×` reduction in inter-seed test std** (`27.1% → 2.3%`) with higher mean success and zero test-set peeking.

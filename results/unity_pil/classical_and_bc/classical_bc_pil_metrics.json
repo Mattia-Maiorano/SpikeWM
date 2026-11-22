@@ -13,22 +13,22 @@
     "mean_joint_jerk_rad_s3": 0.007705171625129879,
     "std_joint_jerk_rad_s3": 0.00736610492046469,
     "mean_direction_flips": 10.56,
-    "mppi_inference_latency_ms": 5.051520641750927
+    "mppi_inference_latency_ms": 5.4405428839497345
   },
   "reactive_bc_pil": {
     "model_label": "bc",
     "episodes_evaluated": 50,
     "grasp_success_rate_pct": 0.0,
-    "terminal_placement_accuracy_cm": 1.462348796725273,
-    "placement_accuracy_std_cm": 1.107888693389172,
-    "terminal_error_cm": 7.943522238731385,
-    "terminal_error_std_cm": 3.0877968680172794,
-    "mean_joint_accel_rad_s2": 0.007623031991533935,
-    "std_joint_accel_rad_s2": 0.0033860682812760544,
-    "mean_joint_jerk_rad_s3": 0.01066193513572216,
-    "std_joint_jerk_rad_s3": 0.004406148677292536,
-    "mean_direction_flips": 20.86,
-    "mppi_inference_latency_ms": 3.335034347082853,
+    "terminal_placement_accuracy_cm": 1.2966755513846875,
+    "placement_accuracy_std_cm": 0.8407630400544,
+    "terminal_error_cm": 7.72976104259491,
+    "terminal_error_std_cm": 3.063370778775595,
+    "mean_joint_accel_rad_s2": 0.0074981506355106834,
+    "std_joint_accel_rad_s2": 0.0029493282692515483,
+    "mean_joint_jerk_rad_s3": 0.010483454531058669,
+    "std_joint_jerk_rad_s3": 0.0037340412805796073,
+    "mean_direction_flips": 21.04,
+    "mppi_inference_latency_ms": 3.374603586953462,
     "parameter_count": 322210
   }
 }

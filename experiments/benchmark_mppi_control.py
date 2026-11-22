@@ -24,7 +24,7 @@ import numpy as np
 import torch
 
 from spwm.contracts.config import ExperimentConfig, MPPIConfig
-from spwm.contracts.states import PredictorOutput
+from spwm.contracts.states import DynamicsState, PredictorOutput
 from spwm.contracts.version import GLOBAL_VERSION
 from spwm.data.datasets import create_dataloaders_from_config
 from spwm.data.event_camera import EventCameraSimulator, OnlineEventCameraStream
@@ -247,14 +247,20 @@ def _compute_residual_handover_weight(
     dec_pred = physical_decoder(z_pred)
     ee_pred_now = fk(dec_pred[:, :6])[0].detach()
     dist_pred = float(torch.norm(ee_pred_now - target_final_mat[:3, 3]).item())
+    rot_pred = compute_rot_error(fk, dec_pred[0, :6], target_final_mat)
     dec_obs = physical_decoder(z_obs)
     ee_obs_now = fk(dec_obs[:, :6])[0].detach()
     dist_obs = float(torch.norm(ee_obs_now - target_final_mat[:3, 3]).item())
     rot_obs = compute_rot_error(fk, dec_obs[0, :6], target_final_mat)
     if dist_pred > dist_threshold and dist_obs < 0.025 and rot_obs < 0.049:
         return 0.85
-    if dist_obs < dist_pred and t <= t_c + 2:
-        return 0.40 * max(0.0, min(1.0, (dist_pred - 0.032) / 0.04))
+    if rot_pred > 0.045 and rot_obs < (rot_pred - 0.005) and dist_obs < 0.030 and rot_obs < 0.055:
+        return 0.50
+    if dist_obs < dist_pred and rot_obs < 0.08:
+        return 0.40 * max(0.0, min(1.0, (dist_pred - 0.020) / 0.035))
+    if t >= t_c and dist_pred < 0.022 and rot_pred < 0.035:
+        if (dist_obs > dist_pred + 0.006 or rot_obs > rot_pred + 0.018) and dist_obs < 0.045 and rot_obs < 0.085:
+            return 0.25
     return 0.0
 
 
@@ -490,31 +496,67 @@ def run_episode(
                             handover_weights_phi1.append(0.0)
                         curr_z = z_pred
                 elif dyn_state is not None:
-                    z_obs, dyn_state = step_grounded(
-                        model,
-                        ev_online,
-                        dyn_state,
-                        in_sensory_phase=True,
-                        unconstrained=False,
-                        action=u_pd_t,
-                    )
-                    if use_handover and int(phase_flags[t].item()) == 1:
-                        w_t = _compute_residual_handover_weight(
-                            fk,
-                            model.physical_decoder,
-                            z_pred,
-                            z_obs,
-                            target_final_mat,
-                            t,
-                            t_c,
-                            dist_threshold=handover_dist_threshold,
+                    u_step_t = u_exec.unsqueeze(0)
+                    if int(phase_flags[t].item()) == 1:
+                        sync_state = DynamicsState(
+                            memory_state=dyn_state.memory_state,
+                            z_prev=curr_z.detach(),
+                            ema_spikes=dyn_state.ema_spikes,
+                            grounded_steps=dyn_state.grounded_steps,
                         )
-                        handover_weights_phi1.append(float(w_t))
-                        curr_z = (1.0 - w_t) * z_pred + w_t * z_obs
-                    else:
-                        if int(phase_flags[t].item()) == 1:
+                        z_obs, dyn_state = step_grounded(
+                            model,
+                            ev_online,
+                            sync_state,
+                            in_sensory_phase=True,
+                            unconstrained=False,
+                            action=u_step_t,
+                        )
+                        if use_handover:
+                            w_t = _compute_residual_handover_weight(
+                                fk,
+                                model.physical_decoder,
+                                z_pred,
+                                z_obs,
+                                target_final_mat,
+                                t,
+                                t_c,
+                                dist_threshold=handover_dist_threshold,
+                            )
+                            handover_weights_phi1.append(float(w_t))
+                            curr_z = (1.0 - w_t) * z_pred + w_t * z_obs
+                        else:
                             handover_weights_phi1.append(0.0)
+                            curr_z = z_pred
+                        dyn_state = DynamicsState(
+                            memory_state=dyn_state.memory_state,
+                            z_prev=curr_z.detach(),
+                            ema_spikes=dyn_state.ema_spikes,
+                            grounded_steps=dyn_state.grounded_steps,
+                        )
+                    else:
+                        zero_steps = torch.zeros_like(dyn_state.grounded_steps)
+                        sync_state = DynamicsState(
+                            memory_state=dyn_state.memory_state,
+                            z_prev=curr_z.detach(),
+                            ema_spikes=dyn_state.ema_spikes,
+                            grounded_steps=zero_steps,
+                        )
+                        _, new_dyn = step_grounded(
+                            model,
+                            ev_online,
+                            sync_state,
+                            in_sensory_phase=False,
+                            unconstrained=False,
+                            action=u_step_t,
+                        )
                         curr_z = z_pred
+                        dyn_state = DynamicsState(
+                            memory_state=new_dyn.memory_state,
+                            z_prev=curr_z.detach(),
+                            ema_spikes=new_dyn.ema_spikes,
+                            grounded_steps=torch.zeros_like(new_dyn.grounded_steps),
+                        )
                 else:
                     curr_z = z_pred
             else:

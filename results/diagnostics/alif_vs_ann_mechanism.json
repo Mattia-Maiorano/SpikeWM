@@ -5,41 +5,41 @@
     3649
   ],
   "checkpoints": {
-    "spwm_alif": "results/spwm_v0_12_4_train_m1/checkpoint_phase_4.pt",
+    "spwm_alif": "results/spwm_v0_12_4_train_m1/model.pt",
     "ann_rate": "results/ann_ablation/seed_42_m1/checkpoint_phase_4.pt"
   },
   "representation_noise_and_momentum_analysis": {
     "spwm_alif_gamma_0.18": {
-      "mean_fd_jacobian_dp_dE_fro": 0.011338000104483938,
-      "median_fd_jacobian_dp_dE_fro": 0.004179675828722063,
-      "p95_fd_jacobian_dp_dE_fro": 0.01597485741781119,
-      "mean_fd_memory_sensitivity_ds_dE": 0.06421804303598157,
-      "memory_zero_delta_fraction_under_1pct_noise": 0.9981034226190476,
-      "clean_momentum_norm_mean": 8.06739865103222,
-      "clean_momentum_norm_var": 0.023299945747692292,
-      "noisy_momentum_norm_mean": 8.069277322224208,
-      "noisy_momentum_norm_var": 0.024939581854998994,
-      "pre_attachment_z_dispersion_mean": 1.357154205260907,
-      "pre_attachment_z_dispersion_std": 0.49923264608522194,
-      "post_attachment_z_dispersion_mean": 0.7047692672888393,
-      "post_attachment_z_dispersion_std": 0.2525504403119321,
-      "mean_memory_activation": 0.12256473214285714
+      "mean_fd_jacobian_dp_dE_fro": 0.006205730013827561,
+      "median_fd_jacobian_dp_dE_fro": 0.0030105667722339973,
+      "p95_fd_jacobian_dp_dE_fro": 0.016154549922185818,
+      "mean_fd_memory_sensitivity_ds_dE": 0.056391560258873534,
+      "memory_zero_delta_fraction_under_1pct_noise": 0.9983809523809524,
+      "clean_momentum_norm_mean": 8.067405160177321,
+      "clean_momentum_norm_var": 0.023304483064029158,
+      "noisy_momentum_norm_mean": 8.061658738817487,
+      "noisy_momentum_norm_var": 0.025276336401510717,
+      "pre_attachment_z_dispersion_mean": 0.7005131473263378,
+      "pre_attachment_z_dispersion_std": 0.3099509307386321,
+      "post_attachment_z_dispersion_mean": 0.5865434382597018,
+      "post_attachment_z_dispersion_std": 0.1455961358836835,
+      "mean_memory_activation": 0.1225610119047619
     },
     "spwm_lif_gamma_0.00": {
-      "mean_fd_jacobian_dp_dE_fro": 0.013117586675576666,
-      "median_fd_jacobian_dp_dE_fro": 0.00613226853417,
-      "p95_fd_jacobian_dp_dE_fro": 0.019644886848164317,
-      "mean_fd_memory_sensitivity_ds_dE": 0.07085601998834827,
-      "memory_zero_delta_fraction_under_1pct_noise": 0.9978616071428571,
-      "clean_momentum_norm_mean": 8.089843368348621,
-      "clean_momentum_norm_var": 0.03239768936857619,
-      "noisy_momentum_norm_mean": 8.095397232691447,
-      "noisy_momentum_norm_var": 0.03282474854813814,
-      "pre_attachment_z_dispersion_mean": 1.721716117563099,
-      "pre_attachment_z_dispersion_std": 0.631580439622871,
-      "post_attachment_z_dispersion_mean": 1.1993870008625631,
-      "post_attachment_z_dispersion_std": 0.21191897316572633,
-      "mean_memory_activation": 0.21202232142857144
+      "mean_fd_jacobian_dp_dE_fro": 0.007584951538491928,
+      "median_fd_jacobian_dp_dE_fro": 0.004365444444088835,
+      "p95_fd_jacobian_dp_dE_fro": 0.018661576053520982,
+      "mean_fd_memory_sensitivity_ds_dE": 0.06074982031094133,
+      "memory_zero_delta_fraction_under_1pct_noise": 0.9982209821428571,
+      "clean_momentum_norm_mean": 8.08966988554455,
+      "clean_momentum_norm_var": 0.032445441993369996,
+      "noisy_momentum_norm_mean": 8.082182155790782,
+      "noisy_momentum_norm_var": 0.03440978521997076,
+      "pre_attachment_z_dispersion_mean": 0.9212698461689416,
+      "pre_attachment_z_dispersion_std": 0.42793891486235996,
+      "post_attachment_z_dispersion_mean": 1.139327083370853,
+      "post_attachment_z_dispersion_std": 0.2030664422782322,
+      "mean_memory_activation": 0.21203125
     },
     "ann_rate_continuous": {
       "mean_fd_jacobian_dp_dE_fro": 0.0019764887059357155,
@@ -61,80 +61,80 @@
   "unity_pil_closed_loop_ablation": {
     "spwm_alif_gamma_0.18": {
       "nominal": {
-        "grasp_success_rate_pct": 42.0,
-        "min_placement_error_mean_cm": 0.8590428680181503,
-        "terminal_error_mean_cm": 1.8557873511314391,
-        "mean_joint_accel_rad_s2": 0.006087082112208009,
-        "pre_attachment_ee_dispersion_cm": 4.871780184326258,
-        "post_attachment_ee_dispersion_cm": 2.052420998982021
+        "grasp_success_rate_pct": 50.0,
+        "min_placement_error_mean_cm": 0.6349354799091816,
+        "terminal_error_mean_cm": 1.5141623443365098,
+        "mean_joint_accel_rad_s2": 0.008535653054714203,
+        "pre_attachment_ee_dispersion_cm": 3.657466256008255,
+        "post_attachment_ee_dispersion_cm": 1.69076870066779
       },
       "sensory_noise_1pct": {
-        "grasp_success_rate_pct": 26.0,
-        "min_placement_error_mean_cm": 1.1881589168310165,
-        "terminal_error_mean_cm": 2.353097478151321,
-        "mean_joint_accel_rad_s2": 0.0069802439119666815,
-        "pre_attachment_ee_dispersion_cm": 7.060599811188697,
-        "post_attachment_ee_dispersion_cm": 2.6905602680359566
+        "grasp_success_rate_pct": 64.0,
+        "min_placement_error_mean_cm": 0.621254431605339,
+        "terminal_error_mean_cm": 1.448294507265091,
+        "mean_joint_accel_rad_s2": 0.008149571157991886,
+        "pre_attachment_ee_dispersion_cm": 4.401168018301869,
+        "post_attachment_ee_dispersion_cm": 1.6489762335164204
       },
       "payload_4_80kg": {
-        "grasp_success_rate_pct": 26.0,
-        "min_placement_error_mean_cm": 0.9578843522071838,
-        "terminal_error_mean_cm": 1.9745767068862916,
-        "mean_joint_accel_rad_s2": 0.006264263363555074,
-        "pre_attachment_ee_dispersion_cm": 4.865352061149411,
-        "post_attachment_ee_dispersion_cm": 2.251974002804075
+        "grasp_success_rate_pct": 42.0,
+        "min_placement_error_mean_cm": 0.738440859913826,
+        "terminal_error_mean_cm": 1.4640369817614556,
+        "mean_joint_accel_rad_s2": 0.008704751478508115,
+        "pre_attachment_ee_dispersion_cm": 3.7729857403820715,
+        "post_attachment_ee_dispersion_cm": 1.9510388606786728
       }
     },
     "spwm_lif_gamma_0.00": {
       "nominal": {
-        "grasp_success_rate_pct": 40.0,
-        "min_placement_error_mean_cm": 0.9411546215415001,
-        "terminal_error_mean_cm": 2.003519755601883,
-        "mean_joint_accel_rad_s2": 0.006339781787246466,
-        "pre_attachment_ee_dispersion_cm": 5.672913745704262,
-        "post_attachment_ee_dispersion_cm": 1.9722678217717575
+        "grasp_success_rate_pct": 57.99999999999999,
+        "min_placement_error_mean_cm": 0.6809484285116195,
+        "terminal_error_mean_cm": 1.5595082640647888,
+        "mean_joint_accel_rad_s2": 0.008672758489847183,
+        "pre_attachment_ee_dispersion_cm": 4.030711856862679,
+        "post_attachment_ee_dispersion_cm": 1.72481902718544
       },
       "sensory_noise_1pct": {
-        "grasp_success_rate_pct": 16.0,
-        "min_placement_error_mean_cm": 1.16007539331913,
-        "terminal_error_mean_cm": 2.5412298226356507,
-        "mean_joint_accel_rad_s2": 0.007097339415922761,
-        "pre_attachment_ee_dispersion_cm": 7.691038923142515,
-        "post_attachment_ee_dispersion_cm": 2.7732445669174193
+        "grasp_success_rate_pct": 57.99999999999999,
+        "min_placement_error_mean_cm": 0.6495226736366749,
+        "terminal_error_mean_cm": 1.597402508854866,
+        "mean_joint_accel_rad_s2": 0.008559276573359966,
+        "pre_attachment_ee_dispersion_cm": 4.773347606005898,
+        "post_attachment_ee_dispersion_cm": 1.8157511234709196
       },
       "payload_4_80kg": {
-        "grasp_success_rate_pct": 18.0,
-        "min_placement_error_mean_cm": 0.9959945201873779,
-        "terminal_error_mean_cm": 2.132790701389313,
-        "mean_joint_accel_rad_s2": 0.006554455985315144,
-        "pre_attachment_ee_dispersion_cm": 5.733347171185951,
-        "post_attachment_ee_dispersion_cm": 2.3223199721319334
+        "grasp_success_rate_pct": 36.0,
+        "min_placement_error_mean_cm": 0.6907323766499758,
+        "terminal_error_mean_cm": 1.6813256865739823,
+        "mean_joint_accel_rad_s2": 0.008831041669473051,
+        "pre_attachment_ee_dispersion_cm": 4.05184507698605,
+        "post_attachment_ee_dispersion_cm": 1.9492661280291423
       }
     },
     "ann_rate_continuous": {
       "nominal": {
-        "grasp_success_rate_pct": 48.0,
-        "min_placement_error_mean_cm": 1.1938405345380305,
-        "terminal_error_mean_cm": 2.1766888213157656,
-        "mean_joint_accel_rad_s2": 0.008140075271949172,
-        "pre_attachment_ee_dispersion_cm": 5.66369331334403,
-        "post_attachment_ee_dispersion_cm": 2.086694339130606
+        "grasp_success_rate_pct": 46.0,
+        "min_placement_error_mean_cm": 1.1612745195627212,
+        "terminal_error_mean_cm": 2.1771812576055525,
+        "mean_joint_accel_rad_s2": 0.007888334025628864,
+        "pre_attachment_ee_dispersion_cm": 5.653825135095876,
+        "post_attachment_ee_dispersion_cm": 2.0801340495688576
       },
       "sensory_noise_1pct": {
-        "grasp_success_rate_pct": 48.0,
-        "min_placement_error_mean_cm": 1.29027844697237,
-        "terminal_error_mean_cm": 2.4263936924934386,
-        "mean_joint_accel_rad_s2": 0.008143017287366092,
-        "pre_attachment_ee_dispersion_cm": 5.563501320522774,
-        "post_attachment_ee_dispersion_cm": 2.2207616819228444
+        "grasp_success_rate_pct": 44.0,
+        "min_placement_error_mean_cm": 1.2835660222172738,
+        "terminal_error_mean_cm": 2.3673713409900667,
+        "mean_joint_accel_rad_s2": 0.008084961734712124,
+        "pre_attachment_ee_dispersion_cm": 5.561485955627624,
+        "post_attachment_ee_dispersion_cm": 2.215308684195791
       },
       "payload_4_80kg": {
-        "grasp_success_rate_pct": 26.0,
-        "min_placement_error_mean_cm": 1.155753742158413,
-        "terminal_error_mean_cm": 2.167275980710983,
-        "mean_joint_accel_rad_s2": 0.00830069457180798,
-        "pre_attachment_ee_dispersion_cm": 5.687284643870832,
-        "post_attachment_ee_dispersion_cm": 2.1179534173011776
+        "grasp_success_rate_pct": 20.0,
+        "min_placement_error_mean_cm": 1.1219625502824784,
+        "terminal_error_mean_cm": 2.1401788425445556,
+        "mean_joint_accel_rad_s2": 0.0082458461727947,
+        "pre_attachment_ee_dispersion_cm": 5.6856450243395225,
+        "post_attachment_ee_dispersion_cm": 2.150544236387525
       }
     }
   },
