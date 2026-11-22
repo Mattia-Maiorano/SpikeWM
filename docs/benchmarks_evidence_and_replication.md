@@ -217,4 +217,7 @@ OMP_NUM_THREADS=2 PYTHONPATH=. .venv/bin/python scripts/diagnostics/run_coincide
 PYTHONPATH=. .venv/bin/python scripts/diagnostics/forensic_unity_pil_decomposition.py
 PYTHONPATH=. .venv/bin/python scripts/aggregate_corl_final_verification.py
 PYTHONPATH=. .venv/bin/python scripts/build_paper_context.py
+
+# 4. IEEE RA-L Publication Figure Suite (fig1_overview.pdf .. fig4_mechanistic.pdf)
+PYTHONPATH=. .venv/bin/python build_all_figs.py
 ```
