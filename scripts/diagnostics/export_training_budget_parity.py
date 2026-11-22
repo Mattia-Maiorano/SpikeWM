@@ -47,7 +47,7 @@ def _summarize_spwm_style_logs(rep_dir: Path, m1_dir: Path, param_count: int) ->
     flops_per_step = 6.0 * float(param_count) * float(SEQ_LEN) * float(BATCH_SIZE)
     total_flops = total_grad_steps * flops_per_step
 
-    return {
+    out: Dict[str, Any] = {
         "phase0_epochs": rep_epochs,
         "phase1_to_4_epochs": m1_epochs,
         "total_epochs": rep_epochs + m1_epochs,
@@ -65,6 +65,16 @@ def _summarize_spwm_style_logs(rep_dir: Path, m1_dir: Path, param_count: int) ->
         "phase0_final_val_loss": float(rep_log[-1]["val_loss"]),
         "phase1_to_4_best_val_loss": float(min(float(e["val_loss"]) for e in m1_log)),
     }
+    stab_path = m1_dir / "contact_stabilization_metrics.json"
+    if stab_path.is_file():
+        stab_doc = json.load(open(stab_path, "r", encoding="utf-8"))
+        out["contact_stabilization_c6b_epochs"] = 50
+        out["contact_stabilization_f4b_epochs"] = 30
+        out["contact_stabilization_wall_clock_sec"] = float(stab_doc["elapsed_sec"])
+        out["contact_stabilization_c6b_best_score"] = float(stab_doc["c6b_best_score"])
+        out["contact_stabilization_f4b_best_score"] = float(stab_doc["f4b_best_score"])
+        out["contact_stabilization_max_phase0_diff"] = float(stab_doc["parity"]["max_phase0_weight_diff"])
+    return out
 
 
 def _summarize_baseline_dir(

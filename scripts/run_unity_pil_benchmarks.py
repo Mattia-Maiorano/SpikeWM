@@ -486,6 +486,7 @@ def main() -> None:
             "spwm_stage4a": [],
             "ann_rate": [],
             "deep_gru": [],
+            "deep_gru_open_loop": [],
         }
         for seed in (42, 101, 2024):
             spwm_sel = val_sel["spwm"][str(seed)]
@@ -525,6 +526,15 @@ def main() -> None:
                     out_root / "robustness" / f"deep_gru_seed{seed}",
                     f"Rob-DeepGRU-s{seed}",
                     use_handover=True, baseline_handover_mode="residual_gated", device=device,
+                )
+            )
+            rob_runs["deep_gru_open_loop"].append(
+                _eval_robustness_run(
+                    unity_env, test_ids, dataset_dir, fk, "deep_gru", seed,
+                    Path(gru_sel["config_path"]), Path(gru_sel["checkpoint_path"]),
+                    out_root / "robustness" / f"deep_gru_open_loop_seed{seed}",
+                    f"Rob-DeepGRU-OpenLoop-s{seed}",
+                    use_handover=False, baseline_handover_mode="open_loop", device=device,
                 )
             )
 

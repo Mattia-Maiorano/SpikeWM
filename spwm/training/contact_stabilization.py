@@ -31,6 +31,7 @@ import torch.nn.functional as F
 
 from spwm.contracts.config import ExperimentConfig
 from spwm.contracts.states import ALIFState, DynamicsState, MultiTimescaleState
+from spwm.models.ann_ablation import ANNWorldModel, ContinuousRateState
 from spwm.models.kinematics import DifferentiableForwardKinematics
 from spwm.models.world_model import SPWM
 from spwm.training.checkpoints import sanitize_checkpoint_value
@@ -41,6 +42,8 @@ from spwm.training.losses import (
 )
 from spwm.training.replay_buffer import EMATracker
 from spwm.utils.reproducibility import set_seed
+
+StabilizableWorldModel = Union[SPWM, ANNWorldModel]
 
 
 @dataclass(frozen=True)
@@ -135,7 +138,7 @@ def _resolve_joint_weights(weights: Tuple[float, ...], joint_count: int, fallbac
 
 
 def freeze_phase0_and_verify(
-    model: SPWM,
+    model: StabilizableWorldModel,
     reference_state: Optional[Dict[str, torch.Tensor]] = None,
 ) -> None:
     """Freeze Phase 0 modules, unfreeze `predictor` and `critic`, and verify zero drift."""
@@ -161,7 +164,7 @@ def freeze_phase0_and_verify(
 
 
 def load_phase1_for_stabilization(
-    model: SPWM,
+    model: StabilizableWorldModel,
     phase1_ckpt_path: Union[str, Path],
     device: torch.device,
 ) -> Tuple[Dict[str, torch.Tensor], Dict[str, Any]]:
@@ -271,7 +274,7 @@ def pack_trajectory_dataset(
 
 @torch.no_grad()
 def extract_phase0_features(
-    model: SPWM,
+    model: StabilizableWorldModel,
     events: torch.Tensor,
     actions: torch.Tensor,
     batch_size: int = 128,
@@ -333,7 +336,7 @@ def extract_phase0_features(
 
 @torch.no_grad()
 def init_dynamics_state_from_features(
-    model: SPWM,
+    model: StabilizableWorldModel,
     sx: torch.Tensor,
     skp: torch.Tensor,
     ev_act: torch.Tensor,
@@ -346,7 +349,9 @@ def init_dynamics_state_from_features(
     n = sx.shape[0]
     max_t = int(t_starts.max().item())
 
-    num_tiers = len(model.dynamics.init_state(1, device=device).memory_state.population_states)
+    init_mem = model.dynamics.init_state(1, device=device).memory_state
+    is_rate_mem = isinstance(init_mem, ContinuousRateState)
+    num_tiers = len(init_mem.m_mem) if is_rate_mem else len(init_mem.population_states)
     v_mem_chunks: List[List[torch.Tensor]] = [[] for _ in range(num_tiers)]
     a_adapt_chunks: List[List[torch.Tensor]] = [[] for _ in range(num_tiers)]
     spk_chunks: List[List[torch.Tensor]] = [[] for _ in range(num_tiers)]
@@ -364,9 +369,16 @@ def init_dynamics_state_from_features(
         ts_b = t_starts[s:e].to(device)
 
         state = model.dynamics.init_state(b_cur, device=device)
-        v_mem_out = [torch.zeros_like(ps.v_mem) for ps in state.memory_state.population_states]
-        a_adapt_out = [torch.zeros_like(ps.a_adapt) for ps in state.memory_state.population_states]
-        spk_out = [torch.zeros_like(ps.spikes) for ps in state.memory_state.population_states]
+        if is_rate_mem:
+            rate_mem = state.memory_state
+            assert isinstance(rate_mem, ContinuousRateState)
+            v_mem_out = [torch.zeros_like(m) for m in rate_mem.m_mem]
+            a_adapt_out = []
+            spk_out = [torch.zeros_like(r) for r in rate_mem.rates]
+        else:
+            v_mem_out = [torch.zeros_like(ps.v_mem) for ps in state.memory_state.population_states]
+            a_adapt_out = [torch.zeros_like(ps.a_adapt) for ps in state.memory_state.population_states]
+            spk_out = [torch.zeros_like(ps.spikes) for ps in state.memory_state.population_states]
         z_out = torch.zeros_like(state.z_prev)
         ema_out = torch.zeros_like(state.ema_spikes)
         g_out = torch.zeros_like(state.grounded_steps)
@@ -384,33 +396,47 @@ def init_dynamics_state_from_features(
             )
             mask = (ts_b == t).unsqueeze(-1)
             if bool(mask.any()):
-                for k in range(num_tiers):
-                    ps = state.memory_state.population_states[k]
-                    v_mem_out[k] = torch.where(mask, ps.v_mem, v_mem_out[k])
-                    a_adapt_out[k] = torch.where(mask, ps.a_adapt, a_adapt_out[k])
-                    spk_out[k] = torch.where(mask, ps.spikes, spk_out[k])
+                if is_rate_mem:
+                    cur_rm = state.memory_state
+                    assert isinstance(cur_rm, ContinuousRateState)
+                    for k in range(num_tiers):
+                        v_mem_out[k] = torch.where(mask, cur_rm.m_mem[k], v_mem_out[k])
+                        spk_out[k] = torch.where(mask, cur_rm.rates[k], spk_out[k])
+                else:
+                    for k in range(num_tiers):
+                        ps = state.memory_state.population_states[k]
+                        v_mem_out[k] = torch.where(mask, ps.v_mem, v_mem_out[k])
+                        a_adapt_out[k] = torch.where(mask, ps.a_adapt, a_adapt_out[k])
+                        spk_out[k] = torch.where(mask, ps.spikes, spk_out[k])
                 z_out = torch.where(mask, z_t, z_out)
                 ema_out = torch.where(mask, state.ema_spikes, ema_out)
                 g_out = torch.where(mask, state.grounded_steps, g_out)
 
         for k in range(num_tiers):
             v_mem_chunks[k].append(v_mem_out[k].cpu())
-            a_adapt_chunks[k].append(a_adapt_out[k].cpu())
+            if not is_rate_mem:
+                a_adapt_chunks[k].append(a_adapt_out[k].cpu())
             spk_chunks[k].append(spk_out[k].cpu())
         z_chunks.append(z_out.cpu())
         ema_chunks.append(ema_out.cpu())
         g_chunks.append(g_out.cpu())
 
-    mem_state = MultiTimescaleState(
-        population_states=[
-            ALIFState(
-                v_mem=torch.cat(v_mem_chunks[k], dim=0),
-                a_adapt=torch.cat(a_adapt_chunks[k], dim=0),
-                spikes=torch.cat(spk_chunks[k], dim=0),
-            )
-            for k in range(num_tiers)
-        ]
-    )
+    if is_rate_mem:
+        mem_state: Any = ContinuousRateState(
+            m_mem=[torch.cat(v_mem_chunks[k], dim=0) for k in range(num_tiers)],
+            rates=[torch.cat(spk_chunks[k], dim=0) for k in range(num_tiers)],
+        )
+    else:
+        mem_state = MultiTimescaleState(
+            population_states=[
+                ALIFState(
+                    v_mem=torch.cat(v_mem_chunks[k], dim=0),
+                    a_adapt=torch.cat(a_adapt_chunks[k], dim=0),
+                    spikes=torch.cat(spk_chunks[k], dim=0),
+                )
+                for k in range(num_tiers)
+            ]
+        )
     return DynamicsState(
         memory_state=mem_state,
         z_prev=torch.cat(z_chunks, dim=0),
@@ -420,8 +446,13 @@ def init_dynamics_state_from_features(
 
 
 def _slice_dynamics_state(dyn_all: DynamicsState, b_idx: torch.Tensor, device: torch.device) -> DynamicsState:
-    return DynamicsState(
-        memory_state=MultiTimescaleState(
+    if isinstance(dyn_all.memory_state, ContinuousRateState):
+        mem_state: Any = ContinuousRateState(
+            m_mem=[m[b_idx].to(device) for m in dyn_all.memory_state.m_mem],
+            rates=[r[b_idx].to(device) for r in dyn_all.memory_state.rates],
+        )
+    else:
+        mem_state = MultiTimescaleState(
             population_states=[
                 ALIFState(
                     v_mem=ps.v_mem[b_idx].to(device),
@@ -430,7 +461,9 @@ def _slice_dynamics_state(dyn_all: DynamicsState, b_idx: torch.Tensor, device: t
                 )
                 for ps in dyn_all.memory_state.population_states
             ]
-        ),
+        )
+    return DynamicsState(
+        memory_state=mem_state,
         z_prev=dyn_all.z_prev[b_idx].to(device),
         ema_spikes=dyn_all.ema_spikes[b_idx].to(device),
         grounded_steps=dyn_all.grounded_steps[b_idx].to(device),
@@ -438,7 +471,7 @@ def _slice_dynamics_state(dyn_all: DynamicsState, b_idx: torch.Tensor, device: t
 
 
 def rollout_cached_active_perception(
-    model: SPWM,
+    model: StabilizableWorldModel,
     z_init: torch.Tensor,
     actions: torch.Tensor,
     flags_rollout: torch.Tensor,
@@ -552,7 +585,7 @@ def rollout_cached_active_perception(
 
 
 def compute_action_jacobian_hinge(
-    model: SPWM,
+    model: StabilizableWorldModel,
     z0: torch.Tensor,
     u0: torch.Tensor,
     z1_clean: torch.Tensor,
@@ -578,7 +611,7 @@ def compute_action_jacobian_hinge(
 
 
 def compute_jacobian_symplectic_alignment(
-    model: SPWM,
+    model: StabilizableWorldModel,
     z_in: torch.Tensor,
     u_in: torch.Tensor,
     dt: float,
@@ -619,7 +652,7 @@ def compute_jacobian_symplectic_alignment(
 
 
 def compute_ood_symplectic_losses(
-    model: SPWM,
+    model: StabilizableWorldModel,
     z0: torch.Tensor,
     u_gt: torch.Tensor,
     dt: float,
@@ -670,7 +703,7 @@ def compute_ood_symplectic_losses(
 
 
 def compute_drifted_vmatch_loss(
-    model: SPWM,
+    model: StabilizableWorldModel,
     z0_clean: torch.Tensor,
     u_gt_long: torch.Tensor,
     dt: float,
@@ -731,7 +764,7 @@ def compute_drifted_vmatch_loss(
 
 @torch.no_grad()
 def evaluate_offline_stabilization(
-    model: SPWM,
+    model: StabilizableWorldModel,
     fk: DifferentiableForwardKinematics,
     val_data: PackedTrajectorySet,
     val_feats: Phase0FeatureCache,
@@ -920,7 +953,7 @@ def build_stabilization_checkpoint(
     epoch: int,
     best_score: float,
     best_epoch: int,
-    model: SPWM,
+    model: StabilizableWorldModel,
     optimizer: torch.optim.Optimizer,
     cfg: ExperimentConfig,
     history: List[Dict[str, Any]],
@@ -973,7 +1006,7 @@ def _sample_stream_b_starts(
 
 def _run_stabilization_stage(
     stage_name: str,
-    model: SPWM,
+    model: StabilizableWorldModel,
     cfg: ExperimentConfig,
     stab_cfg: ContactStabilizationConfig,
     fk: DifferentiableForwardKinematics,
@@ -1297,7 +1330,7 @@ def _run_stabilization_stage(
 
 
 def run_contact_stabilization(
-    model: SPWM,
+    model: StabilizableWorldModel,
     cfg: ExperimentConfig,
     train_data: PackedTrajectorySet,
     val_data: PackedTrajectorySet,

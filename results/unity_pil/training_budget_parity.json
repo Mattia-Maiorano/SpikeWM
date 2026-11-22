@@ -65,7 +65,13 @@
           1.07858080130357
         ],
         "phase0_final_val_loss": 1.301118566439702,
-        "phase1_to_4_best_val_loss": 0.2481814714578482
+        "phase1_to_4_best_val_loss": 0.2481814714578482,
+        "contact_stabilization_c6b_epochs": 50,
+        "contact_stabilization_f4b_epochs": 30,
+        "contact_stabilization_wall_clock_sec": 475.92869125003926,
+        "contact_stabilization_c6b_best_score": 4.308372224215418,
+        "contact_stabilization_f4b_best_score": 4.387307022698224,
+        "contact_stabilization_max_phase0_diff": 0.0
       },
       "101": {
         "phase0_epochs": 160,
@@ -127,7 +133,13 @@
           0.9333240756621728
         ],
         "phase0_final_val_loss": 1.325118477527912,
-        "phase1_to_4_best_val_loss": 0.31132733134123
+        "phase1_to_4_best_val_loss": 0.31132733134123,
+        "contact_stabilization_c6b_epochs": 50,
+        "contact_stabilization_f4b_epochs": 30,
+        "contact_stabilization_wall_clock_sec": 462.9648241669638,
+        "contact_stabilization_c6b_best_score": 4.385774241294712,
+        "contact_stabilization_f4b_best_score": 4.451158560346812,
+        "contact_stabilization_max_phase0_diff": 0.0
       },
       "2024": {
         "phase0_epochs": 160,
@@ -191,7 +203,13 @@
           1.5114018366887019
         ],
         "phase0_final_val_loss": 1.4611695546370287,
-        "phase1_to_4_best_val_loss": 0.2941682911836184
+        "phase1_to_4_best_val_loss": 0.2941682911836184,
+        "contact_stabilization_c6b_epochs": 50,
+        "contact_stabilization_f4b_epochs": 30,
+        "contact_stabilization_wall_clock_sec": 463.5855619580252,
+        "contact_stabilization_c6b_best_score": 4.333067568950355,
+        "contact_stabilization_f4b_best_score": 4.3770332941785455,
+        "contact_stabilization_max_phase0_diff": 0.0
       }
     },
     "ann_rate": {
@@ -255,7 +273,13 @@
           1.4927181463975172
         ],
         "phase0_final_val_loss": 1.04238321689459,
-        "phase1_to_4_best_val_loss": 0.2647626812641437
+        "phase1_to_4_best_val_loss": 0.2647626812641437,
+        "contact_stabilization_c6b_epochs": 50,
+        "contact_stabilization_f4b_epochs": 30,
+        "contact_stabilization_wall_clock_sec": 926.0344682920258,
+        "contact_stabilization_c6b_best_score": 4.129209365230054,
+        "contact_stabilization_f4b_best_score": 4.230116382241249,
+        "contact_stabilization_max_phase0_diff": 0.0
       },
       "101": {
         "phase0_epochs": 160,
@@ -317,7 +341,13 @@
           1.8145428529152503
         ],
         "phase0_final_val_loss": 1.1572550168404212,
-        "phase1_to_4_best_val_loss": 0.29426419276457566
+        "phase1_to_4_best_val_loss": 0.29426419276457566,
+        "contact_stabilization_c6b_epochs": 50,
+        "contact_stabilization_f4b_epochs": 30,
+        "contact_stabilization_wall_clock_sec": 920.2289579169592,
+        "contact_stabilization_c6b_best_score": 4.259247655514628,
+        "contact_stabilization_f4b_best_score": 4.407718196045607,
+        "contact_stabilization_max_phase0_diff": 0.0
       },
       "2024": {
         "phase0_epochs": 160,
@@ -379,7 +409,13 @@
           1.8382110595703125
         ],
         "phase0_final_val_loss": 1.1462280612725477,
-        "phase1_to_4_best_val_loss": 0.29090602008196026
+        "phase1_to_4_best_val_loss": 0.29090602008196026,
+        "contact_stabilization_c6b_epochs": 50,
+        "contact_stabilization_f4b_epochs": 30,
+        "contact_stabilization_wall_clock_sec": 933.9894265829353,
+        "contact_stabilization_c6b_best_score": 4.229774649720639,
+        "contact_stabilization_f4b_best_score": 4.468256274238229,
+        "contact_stabilization_max_phase0_diff": 0.0
       }
     },
     "continuous_rssm": {

@@ -544,3 +544,114 @@ def test_contact_stabilization_freeze_ema_and_dynamic_dims(tmp_path: Path) -> No
         if k.startswith("predictor.")
     )
     assert pred_diff > 0.0
+
+
+def test_ann_rate_contact_stabilization_freeze_and_ema_parity(tmp_path: Path) -> None:
+    """Verify ANN-Rate (ContinuousRateDynamics) C6b -> F4b contact stabilization preserves
+    0.00e+00 Phase 0 drift, EMATracker parity, strict=True, and weights_only=True."""
+    from spwm.models.ann_ablation import ANNWorldModel
+    from spwm.training.contact_stabilization import (
+        ContactStabilizationConfig,
+        PackedTrajectorySet,
+        freeze_phase0_and_verify,
+        run_contact_stabilization,
+    )
+    from spwm.training.replay_buffer import EMATracker
+
+    torch.manual_seed(17)
+    cfg = _make_small_config("train_m1")
+    ann_model = ANNWorldModel.from_config(cfg)
+
+    with torch.no_grad():
+        for p in ann_model.critic.parameters():
+            p.zero_()
+
+    ref_state = {k: v.detach().cpu().clone() for k, v in ann_model.state_dict().items()}
+    p1_path = tmp_path / "ann_checkpoint_phase_1.pt"
+    torch.save(
+        {
+            "epoch": 1,
+            "best_score": 1.0,
+            "best_epoch": 1,
+            "model_state": ref_state,
+            "ema_state": {k: v.clone() for k, v in ref_state.items()},
+            "config": cfg.to_dict(),
+            "history": [],
+        },
+        p1_path,
+    )
+    p1_bytes_before = p1_path.read_bytes()
+
+    freeze_phase0_and_verify(ann_model, reference_state=ref_state)
+    ema = EMATracker(model=ann_model, decay=0.90, device=torch.device("cpu"))
+    assert set(ema.shadow.keys()) == set(ann_model.state_dict().keys())
+    with torch.no_grad():
+        for name, p in ann_model.named_parameters():
+            if name.startswith("predictor."):
+                p.add_(0.5)
+    ema.update(ann_model)
+    for name in ann_model.state_dict():
+        diff = (ema.shadow[name] - ref_state[name]).abs().max().item()
+        if name.startswith(("encoder.", "dynamics.", "sensory_predictor.", "physical_decoder.")):
+            assert diff == 0.0, f"EMATracker drifted frozen ANN-Rate tensor {name}: {diff}"
+        elif name.startswith("predictor."):
+            assert diff > 0.0, f"EMATracker failed to decay trainable ANN-Rate tensor {name}"
+
+    N, T = 4, 20
+    flags = torch.zeros(N, T, dtype=torch.long)
+    flags[:, 10:16] = 1
+    flags[:, 16:] = 2
+    train_set = PackedTrajectorySet(
+        events=torch.randint(0, 2, (N, T, 4, 16, 16), dtype=torch.uint8),
+        actions=torch.randn(N, T, 6) * 0.2,
+        flat_kinematics=torch.randn(N, T, 12) * 0.2,
+        phase_flags=flags,
+        t_c=torch.full((N,), 11, dtype=torch.long),
+        sampling_weights=torch.ones(N, dtype=torch.float64),
+        trajectory_ids=torch.arange(N, dtype=torch.long),
+    )
+    val_set = PackedTrajectorySet(
+        events=torch.randint(0, 2, (N, T, 4, 16, 16), dtype=torch.uint8),
+        actions=torch.randn(N, T, 6) * 0.2,
+        flat_kinematics=torch.randn(N, T, 12) * 0.2,
+        phase_flags=flags,
+        t_c=torch.full((N,), 11, dtype=torch.long),
+        sampling_weights=torch.ones(N, dtype=torch.float64),
+        trajectory_ids=torch.arange(100, 100 + N, dtype=torch.long),
+    )
+    out_dir = tmp_path / "ann_stab_out"
+    stab_cfg = ContactStabilizationConfig(
+        c6b_epochs=2,
+        mid_snapshot_epoch=1,
+        eval_frequency=1,
+        batch_size=2,
+        stream_b_horizon=6,
+        f4b_epochs=2,
+        f4b_k_ood=3,
+        f4b_k_drift=6,
+    )
+    run_contact_stabilization(
+        model=ANNWorldModel.from_config(cfg),
+        cfg=cfg,
+        train_data=train_set,
+        val_data=val_set,
+        device="cpu",
+        stab_cfg=stab_cfg,
+        phase1_ckpt_path=p1_path,
+        output_dir=out_dir,
+        seed=42,
+        verbose=False,
+    )
+
+    assert p1_path.read_bytes() == p1_bytes_before, "ann_checkpoint_phase_1.pt must remain untouched!"
+    for fname in ("checkpoint_phase_2.pt", "checkpoint_phase_3.pt", "checkpoint_phase_4.pt", "model.pt", "best_model.pt"):
+        ckpt_f = out_dir / fname
+        assert ckpt_f.is_file(), f"Missing stabilized ANN-Rate checkpoint: {ckpt_f}"
+        raw = torch.load(ckpt_f, map_location="cpu", weights_only=True)
+        _assert_only_primitives_and_tensors(raw, fname)
+        reloaded = ANNWorldModel.from_config(cfg)
+        reloaded.load_state_dict(raw["model_state"], strict=True)
+        for name, tensor in raw["model_state"].items():
+            if name.startswith(("encoder.", "dynamics.", "sensory_predictor.", "physical_decoder.")):
+                assert (tensor.float() - ref_state[name].float()).abs().max().item() == 0.0
+

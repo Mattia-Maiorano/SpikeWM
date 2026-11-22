@@ -17,19 +17,15 @@ OUTPUT_PATH = REPO_ROOT / "PAPER_CONTEXT.md"
 # and Section 4 (Experimental Setup) are guaranteed to sit at the top of any context window.
 SECTION_1_DOCS_AND_CONFIGS: list[tuple[str, str]] = [
     (
-        "docs_verified/README.md",
-        "Verified v0.14.0 master overview, Unity PhysX 4 PIL benchmarks, C6b->F4b stabilization, and documentation index",
-    ),
-    (
-        "docs_verified/01_SYSTEM_AND_ARCHITECTURE.md",
+        "docs/system_and_architecture.md",
         "Verified system, Unity 6 (6000.5.7f1) PhysX 4 environment, neural + _suppress_sparse_speckle equations, parameter census, and negative ablations",
     ),
     (
-        "docs_verified/02_TRAINING_CURRICULUM_AND_MPPI.md",
+        "docs/training_curriculum_and_mppi.md",
         "Verified Phase 0, C6b->F4b contact stabilization & OOD symplectic alignment, synchronized step_grounded + HO2 handover, Latent MPPI cost, and equalized baselines",
     ),
     (
-        "docs_verified/03_BENCHMARKS_EVIDENCE_AND_REPLICATION.md",
+        "docs/benchmarks_evidence_and_replication.md",
         "Verified v0.14.0 SSOT Tables 1-5, N=25 validation selection, N=750 pooled OOD & paired statistics, ALIF vs ANN-Rate mechanism, forensic decomposition, and replication runbook",
     ),
     (
@@ -71,6 +67,18 @@ SECTION_2_BENCHMARK_FILES: list[tuple[str, str]] = [
     (
         "results/multiseed/seed_2024_m1/contact_stabilization_metrics.json",
         "Seed 2024 C6b->F4b contact stabilization parity and offline validation metrics",
+    ),
+    (
+        "results/ann_ablation/seed_42_m1/contact_stabilization_metrics.json",
+        "ANN-Rate Seed 42 C6b->F4b contact stabilization parity (max_phase0_weight_diff=0.0, mean rate, offline val metrics)",
+    ),
+    (
+        "results/ann_ablation/seed_101_m1/contact_stabilization_metrics.json",
+        "ANN-Rate Seed 101 C6b->F4b contact stabilization parity and offline validation metrics",
+    ),
+    (
+        "results/ann_ablation/seed_2024_m1/contact_stabilization_metrics.json",
+        "ANN-Rate Seed 2024 C6b->F4b contact stabilization parity and offline validation metrics",
     ),
     (
         "results/diagnostics/alif_vs_ann_mechanism.json",
@@ -313,17 +321,17 @@ def _render_file_block(rel_path: str, desc: str) -> tuple[str, int, int]:
 
 def build_paper_context() -> None:
     parts: list[str] = [
-        "# PAPER_CONTEXT — SPWM-v0.14.0 Complete Architecture, Unity PhysX 4 PIL & SSOT Benchmark Context\n",
-        "> Compact, zero-truncation compilation of all verified v0.14.0 architecture/training/world documentation, configuration YAMLs, and 3-seed SSOT benchmark JSONs.\n",
-        "> Ordered with **Section 1 (Architecture, C6b->F4b Training, World Physics & Config YAMLs)** first and **Section 2 (Deduplicated 3-Seed v0.14.0 SSOT Benchmarks)** second so the entire document fits cleanly inside a single context window.\n\n",
+        "# PAPER_CONTEXT — SPWM-v0.14.1 Complete Architecture, Unity PhysX 4 PIL & SSOT Benchmark Context\n",
+        "> Compact, zero-truncation compilation of all verified v0.14.1 architecture/training/world documentation, configuration YAMLs, and 3-seed SSOT benchmark JSONs.\n",
+        "> Ordered with **Section 1 (Architecture, C6b->F4b Training, World Physics & Config YAMLs)** first and **Section 2 (Deduplicated 3-Seed v0.14.1 SSOT Benchmarks)** second so the entire document fits cleanly inside a single context window.\n\n",
         "## 0. Authoritative Guardrails for Paper Writing (Read First)\n\n",
-        "1. **Lead Strictly with Synchronous Unity `6000.5.7f1` PhysX 4 PIL (`--unity-pil`, Seeds `42, 101, 2024`, `v0.14.0` Equalized `N=25` Validation Selection `[3200, 3224]`):**\n",
-        "   - **Validation Selection (`[3200, 3224]`, 42 candidate checkpoints):** SPWM achieves **`77.3 ± 2.3%`** (`model` `76.0%`, `checkpoint_phase_4` `80.0%`, `model` `76.0%`) with `0.00e+00` frozen Phase 0 drift (`C6b -> F4b`), vs `ANN-Rate 52.0%`, `Deep GRU 45.3%`, `Continuous RSSM 20.0%`.\n",
-        "   - **Headline Closed-Loop Unity-PIL Nominal (`50` unseen test episodes `[3600, 3649]`, $t \\ge t_c$, 3D `EventCameraLogDiff.compute`):** **`SPWM Stage 4b (HO2 Residual-Gated)`** (`57.3 ± 6.1%`, `0.64 ± 0.07 cm` min error, `1.80 ± 0.45 cm` terminal error, `23.5 ms/step`, `83.3%` episodes / `40.0%` $\\phi_t=1$ steps with live `w_t > 0`) vs. `SPWM Stage 4a` ($w_t \\equiv 0$, `51.3 ± 7.0%`, `0.69 cm` min `Wilcoxon p=0.0277`, `2.03 cm` term `p=2.53e-04`), `Deep GRU (Residual-Gated)` (`44.0 ± 8.7%`, `+13.3 pp`, McNemar `p=0.0105`, Min `p=1.08e-14`, Term `p=0.0144`, `40.6 ms/step`), `Deep GRU (Open-Loop, w_t=0)` (`56.7 ± 10.3%`, `+0.7 pp`, McNemar `p=1.0`, Min `0.64 vs 1.10 cm` Wilcoxon `p=7.93e-12`, Term `1.80 vs 1.94 cm` `p=0.7662`), `ANN-Rate (Res.-Gated)` (`42.0 ± 10.4%`, `+15.3 pp`, McNemar `p=0.00515`, Min `p=5.05e-08`, Term `p=9.39e-06`), `Continuous RSSM (Res.-Gated)` (`9.3 ± 9.2%`, `+48.0 pp`, `p=2.76e-18`), Privileged Oracle (`44.0%`), and Reactive BC (`0.0%`).\n",
-        "   - **Zero-Shot Unity-PIL Robustness (`N=750` Pooled Table 4 + `N=150` per Condition):** Across all 5 conditions (`Nominal`, `1.0% Noise`, `4.80 kg Payload`, `0.80x Friction`, `1.20x Friction`), **`SPWM Stage 4b` (`52.40%`)** outperforms `Deep GRU` (`36.13%`, `+16.27 pp`, Exact McNemar `p=8.34e-14`, Min `p=3.59e-68`, Term `p=4.99e-13`), `ANN-Rate` (`37.73%`, `+14.67 pp`, `p=1.70e-10`), and `SPWM Stage 4a` (`47.20%`, `+5.20 pp`, `p=0.00557`). Under `1.0%` sensory noise (`_suppress_sparse_speckle`), `SPWM Stage 4b` achieves `59.3 ± 8.1%` vs `Deep GRU 35.3%` (`p=1.01e-05`) and `ANN-Rate 38.0%` (`p=2.08e-04`).\n",
-        "   - **Table 1 Open-Loop SSOT (`N=400`, `[3600, 3999]`, `t_start=4`) & 3-Seed ALIF Energy:** `SPWM` achieves `0.00616 ± 0.00048` `H=10` Vel MSE (`3.0×` lower than `Deep GRU` `0.01852`), **`0.00523 ± 0.00029`** `H=100` Vel MSE (`16.7×` lower than `Deep GRU` `0.08716`), and **`0.06038 ± 0.00301`** overall L2. Firing rate **`12.15 ± 0.19%`** (`12.27% / 12.26% / 11.93%`), **`8,150 ± 129 SOPs/step`**, Loihi-2 standby core **`12.22 ± 0.19 nJ/step`** (**`0.244 ± 0.004 mW`** @ `20 Hz`, **`4.94 ± 0.08×`** vs Orin `60.36 nJ`), `1.219 GMACs`, full E2E **`1.0979 mJ/step`** (`21.96 mW`).\n",
+        "1. **Lead Strictly with Synchronous Unity `6000.5.7f1` PhysX 4 PIL (`--unity-pil`, Seeds `42, 101, 2024`, `v0.14.1` Equalized `N=25` Validation Selection `[3200, 3224]` & Full `C6b->F4b` M1 Parity):**\n",
+        "   - **Validation Selection (`[3200, 3224]`, 42 candidate checkpoints):** SPWM (`C6b->F4b`) achieves **`77.3 ± 2.3%`** (`model` `76.0%`, `checkpoint_phase_4` `80.0%`, `model` `76.0%`) with `0.00e+00` frozen Phase 0 drift, vs `Deep GRU 45.3 ± 10.1%`, `ANN-Rate (C6b->F4b) 44.0 ± 4.0%` (`checkpoint_phase_4` `44.0%`, `checkpoint_phase_4` `48.0%`, `checkpoint_phase_3` `40.0%`), and `Continuous RSSM 20.0 ± 4.0%`.\n",
+        "   - **Headline Closed-Loop Unity-PIL Nominal (`50` unseen test episodes `[3600, 3649]`, $t \\ge t_c$, 3D `EventCameraLogDiff.compute`):** **`SPWM Stage 4b (HO2 Residual-Gated)`** (`57.3 ± 6.1%`, `0.64 ± 0.07 cm` min error, `1.80 ± 0.45 cm` terminal error, `23.5 ms/step`, `83.3%` episodes / `40.0%` $\\phi_t=1$ steps with live `w_t > 0`) vs. `SPWM Stage 4a` ($w_t \\equiv 0$, `51.3 ± 7.0%`, `0.69 cm` min `Wilcoxon p=0.0277`, `2.03 cm` term `p=2.53e-04`), `Deep GRU (Residual-Gated)` (`44.0 ± 8.7%`, `+13.3 pp`, McNemar `p=0.0105`, Min `p=1.08e-14`, Term `p=0.0144`, `40.6 ms/step`), `Deep GRU (Open-Loop, w_t=0)` (`56.7 ± 10.3%`, `+0.7 pp`, McNemar `p=1.0`, Min `0.64 vs 1.10 cm` Wilcoxon `p=7.93e-12`, Term `1.80 vs 1.94 cm` `p=0.7662`), `ANN-Rate (C6b->F4b, Res.-Gated)` (`24.7 ± 10.1%`, `+32.7 pp`, McNemar `p=1.38e-09`, Min `0.64 vs 0.79 cm` `p=8.57e-05`, Term `1.80 vs 2.36 cm` `p=4.31e-06`; pre-`C6b->F4b` DAgger `ANN-Rate` `42.0 ± 10.4%`, `1.13 cm` min, `2.34 cm` term), `Continuous RSSM (Res.-Gated)` (`9.3 ± 9.2%`, `+48.0 pp`, `p=2.76e-18`), Privileged Oracle (`44.0%`), and Reactive BC (`0.0%`).\n",
+        "   - **Zero-Shot Unity-PIL Robustness (`N=750` Pooled Table 4 + `N=150` per Condition):** Across all 5 conditions (`Nominal`, `1.0% Noise`, `4.80 kg Payload`, `0.80x Friction`, `1.20x Friction`), **`SPWM Stage 4b` (`52.40%`)** outperforms `Deep GRU (Open-Loop, w_t=0)` (`48.80%`, `+3.60 pp`, `132/105`, Exact McNemar `p=0.0910`, Min `0.668 vs 1.307 cm` Wilcoxon `p=1.75e-62`, Term `1.790 vs 2.076 cm` `p=0.00112`), `Deep GRU (Residual-Gated)` (`36.13%`, `+16.27 pp`, Exact McNemar `p=8.34e-14`, Min `p=3.58e-68`, Term `p=4.99e-13`), `ANN-Rate (C6b->F4b, Res.-Gated)` (`27.07%`, `+25.33 pp`, `p=2.40e-29`, Min `0.668 vs 0.816 cm` `p=1.33e-16`, Term `1.790 vs 2.491 cm` `p=6.01e-33`), and `SPWM Stage 4a` (`47.20%`, `+5.20 pp`, `p=0.00557`). Under `1.0%` sensory noise (`_suppress_sparse_speckle`), `SPWM Stage 4b` achieves **`59.3 ± 8.1%`** vs `Deep GRU (Open-Loop) 43.3%` (`+16.0 pp`, `p=0.00369`), `Deep GRU (Res.-Gated) 35.3%` (`+24.0 pp`, `p=1.01e-05`), and `ANN-Rate (C6b->F4b) 29.3%` (`+30.0 pp`, `p=2.42e-07`).\n",
+        "   - **Table 1 Open-Loop SSOT (`N=400`, `[3600, 3999]`, `t_start=4`) & 3-Seed ALIF Energy:** `SPWM` achieves `0.00616 ± 0.00048` `H=10` Vel MSE (`3.0×` lower than `Deep GRU` `0.01852`), **`0.00523 ± 0.00029`** `H=100` Vel MSE (`16.7×` lower than `Deep GRU` `0.08716` and lower than `ANN-Rate (C6b->F4b)` `0.00577 ± 0.00036`), and **`0.06038 ± 0.00301`** overall L2 (vs `ANN-Rate (C6b->F4b)` `0.06087 ± 0.00192`). Firing rate **`12.15 ± 0.19%`** (`12.27% / 12.26% / 11.93%`), **`8,150 ± 129 SOPs/step`**, Loihi-2 standby core **`12.22 ± 0.19 nJ/step`** (**`0.244 ± 0.004 mW`** @ `20 Hz`, **`4.94 ± 0.08×`** vs Orin `60.36 nJ`), `1.219 GMACs`, full E2E **`1.0979 mJ/step`** (`21.96 mW`).\n",
         "2. **Strict Best-Per-Metric Table Bolding & Parity Candor:**\n",
-        "   - Always report both `Deep GRU (Residual-Gated)` and `Deep GRU (Open-Loop)` transparently. Bold only the true best mean value in each column.\n\n",
+        "   - Always report both `Deep GRU (Residual-Gated)` and `Deep GRU (Open-Loop, w_t=0)` transparently across Table 2 and Table 4, and report both `ANN-Rate (C6b->F4b)` and pre-stabilization `ANN-Rate`. Bold only the true best mean value in each column.\n\n",
     ]
 
     total_raw_bytes = 0

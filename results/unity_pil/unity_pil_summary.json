@@ -46,41 +46,41 @@
     },
     "ann_rate_open_loop": {
       "per_seed_success_pct": [
-        46.0,
-        22.0,
-        50.0
+        26.0,
+        36.0,
+        14.000000000000002
       ],
-      "success_mean_pct": 39.333333333333336,
-      "success_std_pct": 15.14375558880073,
-      "min_err_mean_cm": 1.1417815984785558,
-      "min_err_std_cm": 0.18605231367889194,
-      "term_err_mean_cm": 2.40829393863678,
-      "term_err_std_cm": 0.5409956074847364,
-      "accel_mean": 0.008283859686926007,
-      "jerk_mean": 0.007597207400637368,
-      "flips_mean": 22.03333333333333,
-      "latency_mean_ms": 23.52046931232299,
+      "success_mean_pct": 25.333333333333332,
+      "success_std_pct": 11.015141094572202,
+      "min_err_mean_cm": 0.8200215794270237,
+      "min_err_std_cm": 0.02511078484478024,
+      "term_err_mean_cm": 2.3907231706380845,
+      "term_err_std_cm": 0.7789008824959862,
+      "accel_mean": 0.010004210512464244,
+      "jerk_mean": 0.010017407190365096,
+      "flips_mean": 25.27333333333333,
+      "latency_mean_ms": 23.210346992891175,
       "episodes_with_w_gt_0_mean_pct": 0.0,
       "phi1_steps_with_w_gt_0_mean_pct": 0.0
     },
     "ann_rate_residual_gated": {
       "per_seed_success_pct": [
-        48.0,
-        30.0,
-        48.0
+        26.0,
+        34.0,
+        14.000000000000002
       ],
-      "success_mean_pct": 42.0,
-      "success_std_pct": 10.392304845413264,
-      "min_err_mean_cm": 1.1315780009826024,
-      "min_err_std_cm": 0.20424580668567568,
-      "term_err_mean_cm": 2.335656485557556,
-      "term_err_std_cm": 0.5446225599228646,
-      "accel_mean": 0.008350481102243066,
-      "jerk_mean": 0.007716265671576063,
-      "flips_mean": 22.546666666666667,
-      "latency_mean_ms": 23.522924993879343,
-      "episodes_with_w_gt_0_mean_pct": 19.333333333333332,
-      "phi1_steps_with_w_gt_0_mean_pct": 7.333333333333333
+      "success_mean_pct": 24.666666666666668,
+      "success_std_pct": 10.066445913694333,
+      "min_err_mean_cm": 0.7895261270801227,
+      "min_err_std_cm": 0.04667040180815173,
+      "term_err_mean_cm": 2.3613444395860035,
+      "term_err_std_cm": 0.7216282028726169,
+      "accel_mean": 0.01008954635510842,
+      "jerk_mean": 0.010169353305051724,
+      "flips_mean": 26.406666666666666,
+      "latency_mean_ms": 23.176052161106853,
+      "episodes_with_w_gt_0_mean_pct": 24.666666666666668,
+      "phi1_steps_with_w_gt_0_mean_pct": 10.333333333333334
     },
     "rssm_open_loop": {
       "per_seed_success_pct": [
@@ -495,73 +495,73 @@
     "ann_rate": {
       "Nominal Baseline": {
         "per_seed_success_pct": [
-          42.0,
-          30.0,
-          56.00000000000001
+          38.0,
+          48.0,
+          28.000000000000004
         ],
-        "success_mean_pct": 42.666666666666664,
-        "success_std_pct": 13.012814197295427,
-        "min_err_mean_cm": 1.1218777363002301,
-        "term_err_mean_cm": 2.355337353348732,
-        "episodes_with_handover_mean_pct": 21.333333333333332,
-        "phi1_steps_with_handover_mean_pct": 7.25,
-        "mean_nonzero_handover_w": 0.26052585444383386
+        "success_mean_pct": 38.0,
+        "success_std_pct": 9.999999999999998,
+        "min_err_mean_cm": 0.829606948941946,
+        "term_err_mean_cm": 2.521275045077006,
+        "episodes_with_handover_mean_pct": 26.0,
+        "phi1_steps_with_handover_mean_pct": 9.416666666666666,
+        "mean_nonzero_handover_w": 0.22538781631885008
       },
       "Sensory Noise Injection (1.0%)": {
         "per_seed_success_pct": [
-          46.0,
-          22.0,
-          46.0
+          20.0,
+          48.0,
+          20.0
         ],
-        "success_mean_pct": 38.0,
-        "success_std_pct": 13.856406460551018,
-        "min_err_mean_cm": 1.2182561040918032,
-        "term_err_mean_cm": 2.510913661321004,
-        "episodes_with_handover_mean_pct": 18.0,
-        "phi1_steps_with_handover_mean_pct": 7.333333333333333,
-        "mean_nonzero_handover_w": 0.2386560294410539
+        "success_mean_pct": 29.333333333333332,
+        "success_std_pct": 16.165807537309522,
+        "min_err_mean_cm": 0.8008200326065222,
+        "term_err_mean_cm": 2.503395191431046,
+        "episodes_with_handover_mean_pct": 16.0,
+        "phi1_steps_with_handover_mean_pct": 6.083333333333333,
+        "mean_nonzero_handover_w": 0.2176712318411607
       },
       "Payload Extrapolation (4.80 kg)": {
         "per_seed_success_pct": [
-          22.0,
+          14.000000000000002,
           18.0,
-          30.0
+          10.0
         ],
-        "success_mean_pct": 23.333333333333332,
-        "success_std_pct": 6.110100926607786,
-        "min_err_mean_cm": 1.1326903099318344,
-        "term_err_mean_cm": 2.311978302001953,
-        "episodes_with_handover_mean_pct": 20.666666666666668,
-        "phi1_steps_with_handover_mean_pct": 6.666666666666667,
-        "mean_nonzero_handover_w": 0.19496073563287308
+        "success_mean_pct": 14.0,
+        "success_std_pct": 4.0,
+        "min_err_mean_cm": 0.8337920159101486,
+        "term_err_mean_cm": 2.55348394036293,
+        "episodes_with_handover_mean_pct": 26.666666666666668,
+        "phi1_steps_with_handover_mean_pct": 12.083333333333334,
+        "mean_nonzero_handover_w": 0.2195064051918716
       },
       "Actuator Drift (0.80x Friction)": {
         "per_seed_success_pct": [
-          48.0,
-          40.0,
-          62.0
+          22.0,
+          36.0,
+          20.0
         ],
-        "success_mean_pct": 50.0,
-        "success_std_pct": 11.135528725660043,
-        "min_err_mean_cm": 1.106520655254523,
-        "term_err_mean_cm": 2.3830705406268438,
-        "episodes_with_handover_mean_pct": 26.666666666666668,
-        "phi1_steps_with_handover_mean_pct": 9.083333333333334,
-        "mean_nonzero_handover_w": 0.1993280728827437
+        "success_mean_pct": 26.0,
+        "success_std_pct": 8.717797887081348,
+        "min_err_mean_cm": 0.7892685602108638,
+        "term_err_mean_cm": 2.3526856576402984,
+        "episodes_with_handover_mean_pct": 30.0,
+        "phi1_steps_with_handover_mean_pct": 10.666666666666666,
+        "mean_nonzero_handover_w": 0.239287752644071
       },
       "Actuator Drift (1.20x Friction)": {
         "per_seed_success_pct": [
-          38.0,
-          24.0,
-          42.0
+          28.000000000000004,
+          40.0,
+          16.0
         ],
-        "success_mean_pct": 34.666666666666664,
-        "success_std_pct": 9.451631252505218,
-        "min_err_mean_cm": 1.1805065618952117,
-        "term_err_mean_cm": 2.413002145290375,
-        "episodes_with_handover_mean_pct": 21.333333333333332,
-        "phi1_steps_with_handover_mean_pct": 6.833333333333333,
-        "mean_nonzero_handover_w": 0.1953852330229381
+        "success_mean_pct": 28.0,
+        "success_std_pct": 12.0,
+        "min_err_mean_cm": 0.8240972837309043,
+        "term_err_mean_cm": 2.524257813890775,
+        "episodes_with_handover_mean_pct": 26.666666666666668,
+        "phi1_steps_with_handover_mean_pct": 9.833333333333334,
+        "mean_nonzero_handover_w": 0.23614935850996296
       }
     },
     "deep_gru": {
@@ -634,6 +634,78 @@
         "episodes_with_handover_mean_pct": 72.0,
         "phi1_steps_with_handover_mean_pct": 34.833333333333336,
         "mean_nonzero_handover_w": 0.2413275172568695
+      }
+    },
+    "deep_gru_open_loop": {
+      "Nominal Baseline": {
+        "per_seed_success_pct": [
+          48.0,
+          54.0,
+          68.0
+        ],
+        "success_mean_pct": 56.666666666666664,
+        "success_std_pct": 10.263202878893768,
+        "min_err_mean_cm": 1.1096265066663424,
+        "term_err_mean_cm": 1.9364264182249709,
+        "episodes_with_handover_mean_pct": 0.0,
+        "phi1_steps_with_handover_mean_pct": 0.0,
+        "mean_nonzero_handover_w": 0.0
+      },
+      "Sensory Noise Injection (1.0%)": {
+        "per_seed_success_pct": [
+          36.0,
+          36.0,
+          57.99999999999999
+        ],
+        "success_mean_pct": 43.333333333333336,
+        "success_std_pct": 12.701705922171763,
+        "min_err_mean_cm": 1.9439517110089461,
+        "term_err_mean_cm": 2.3649545084436734,
+        "episodes_with_handover_mean_pct": 0.0,
+        "phi1_steps_with_handover_mean_pct": 0.0,
+        "mean_nonzero_handover_w": 0.0
+      },
+      "Payload Extrapolation (4.80 kg)": {
+        "per_seed_success_pct": [
+          24.0,
+          30.0,
+          44.0
+        ],
+        "success_mean_pct": 32.666666666666664,
+        "success_std_pct": 10.263202878893768,
+        "min_err_mean_cm": 1.2282817445198695,
+        "term_err_mean_cm": 2.1555695380767186,
+        "episodes_with_handover_mean_pct": 0.0,
+        "phi1_steps_with_handover_mean_pct": 0.0,
+        "mean_nonzero_handover_w": 0.0
+      },
+      "Actuator Drift (0.80x Friction)": {
+        "per_seed_success_pct": [
+          50.0,
+          62.0,
+          72.0
+        ],
+        "success_mean_pct": 61.333333333333336,
+        "success_std_pct": 11.015141094572202,
+        "min_err_mean_cm": 1.1049833955367407,
+        "term_err_mean_cm": 1.896926089823246,
+        "episodes_with_handover_mean_pct": 0.0,
+        "phi1_steps_with_handover_mean_pct": 0.0,
+        "mean_nonzero_handover_w": 0.0
+      },
+      "Actuator Drift (1.20x Friction)": {
+        "per_seed_success_pct": [
+          38.0,
+          48.0,
+          64.0
+        ],
+        "success_mean_pct": 50.0,
+        "success_std_pct": 13.114877048604,
+        "min_err_mean_cm": 1.1484926308194796,
+        "term_err_mean_cm": 2.0250119084119795,
+        "episodes_with_handover_mean_pct": 0.0,
+        "phi1_steps_with_handover_mean_pct": 0.0,
+        "mean_nonzero_handover_w": 0.0
       }
     }
   }

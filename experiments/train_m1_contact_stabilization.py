@@ -33,12 +33,14 @@ import torch
 
 from spwm.contracts.config import ExperimentConfig
 from spwm.data.datasets import EventWorldDataset
+from spwm.models.ann_ablation import ANNWorldModel
 from spwm.models.kinematics import DifferentiableForwardKinematics
 from spwm.models.world_model import SPWM
 from spwm.training.contact_stabilization import (
     ContactStabilizationConfig,
     PackedTrajectorySet,
     Phase0FeatureCache,
+    StabilizableWorldModel,
     evaluate_offline_stabilization,
     extract_phase0_features,
     freeze_phase0_and_verify,
@@ -54,9 +56,16 @@ DEFAULT_SEED_DIRS: Dict[int, Path] = {
     2024: Path("results/multiseed/seed_2024_m1"),
 }
 
+DEFAULT_ANN_SEED_DIRS: Dict[int, Path] = {
+    42: Path("results/ann_ablation/seed_42_m1"),
+    101: Path("results/ann_ablation/seed_101_m1"),
+    2024: Path("results/ann_ablation/seed_2024_m1"),
+}
 
-def _parse_seed_dirs(raw_overrides: List[str], seeds: List[int]) -> Dict[int, Path]:
-    mapping: Dict[int, Path] = dict(DEFAULT_SEED_DIRS)
+
+def _parse_seed_dirs(raw_overrides: List[str], seeds: List[int], model_type: str = "spwm") -> Dict[int, Path]:
+    base_map = DEFAULT_ANN_SEED_DIRS if model_type == "ann_rate" else DEFAULT_SEED_DIRS
+    mapping: Dict[int, Path] = dict(base_map)
     for item in raw_overrides:
         if "=" not in item:
             raise ValueError(f"Expected seed=path format for --output-dirs, got '{item}'")
@@ -85,7 +94,7 @@ def _verify_split_isolation(train_ids: List[int], val_ids: List[int]) -> None:
 
 @torch.no_grad()
 def _measure_phase0_diff_and_spike_rate(
-    model: SPWM,
+    model: StabilizableWorldModel,
     phase1_ckpt_path: Path,
     val_data: PackedTrajectorySet,
     device: torch.device,
@@ -110,18 +119,40 @@ def _measure_phase0_diff_and_spike_rate(
     total_params = sum(p.numel() for p in model.parameters())
     trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     frozen_params = total_params - trainable_params
+    active_params = int(
+        total_params
+        - sum(p.numel() for p in model.critic.parameters())
+        - sum(p.numel() for p in model.dynamics.W_vel.parameters())
+    )
     return {
         "max_phase0_weight_diff": max_phase0_diff,
         "mean_alif_firing_rate": mean_spike_rate,
+        "mean_memory_activation": mean_spike_rate,
         "total_params": int(total_params),
+        "active_params": int(active_params),
         "trainable_params": int(trainable_params),
         "frozen_params": int(frozen_params),
     }
 
 
+def _instantiate_model(model_type: str, cfg: ExperimentConfig, device: torch.device) -> StabilizableWorldModel:
+    if model_type == "ann_rate":
+        return ANNWorldModel.from_config(cfg).to(device)
+    if model_type == "spwm":
+        return SPWM.from_config(cfg).to(device)
+    raise ValueError(f"Unsupported model_type '{model_type}'. Expected 'spwm' or 'ann_rate'.")
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Train M1 Contact Stabilization (C6b -> F4b) from untouched Phase 1 checkpoints."
+    )
+    parser.add_argument(
+        "--model-type",
+        type=str,
+        default="spwm",
+        choices=["spwm", "ann_rate"],
+        help="Model architecture to stabilize ('spwm' or 'ann_rate').",
     )
     parser.add_argument("--seeds", type=int, nargs="+", default=[42, 101, 2024], help="Random seeds to stabilize.")
     parser.add_argument("--device", type=str, default="cpu", choices=["cpu", "mps", "cuda"], help="Target torch device.")
@@ -156,7 +187,8 @@ def main() -> None:
     args = parse_args()
     torch.set_num_threads(int(args.threads))
     device = torch.device(args.device)
-    seed_dirs = _parse_seed_dirs(args.output_dirs, args.seeds)
+    model_type = str(args.model_type)
+    seed_dirs = _parse_seed_dirs(args.output_dirs, args.seeds, model_type=model_type)
 
     train_ids = list(range(0, 3200))
     val_ids = list(range(3200, int(args.val_end)))
@@ -222,16 +254,19 @@ def main() -> None:
         if not p1_path.is_file():
             raise FileNotFoundError(f"Missing untouched Phase 1 checkpoint: {p1_path}")
 
-        chronicle.log_application_title(f"Seed {seed}: Contact Stabilization (C6b -> F4b) | Dir={seed_dir}")
+        chronicle.log_application_title(
+            f"[{model_type.upper()}] Seed {seed}: Contact Stabilization (C6b -> F4b) | Dir={seed_dir}"
+        )
         set_seed(seed)
         cfg = ExperimentConfig.load(cfg_path)
-        model = SPWM.from_config(cfg).to(device)
+        model = _instantiate_model(model_type, cfg, device)
 
         train_feats: Phase0FeatureCache | None = None
         val_feats: Phase0FeatureCache | None = None
         if cache_root is not None:
-            tr_feat_p = cache_root / f"train_features_seed_{seed}.pt"
-            va_feat_p = cache_root / f"val_features_seed_{seed}.pt"
+            feat_prefix = f"{model_type}_" if model_type != "spwm" else ""
+            tr_feat_p = cache_root / f"{feat_prefix}train_features_seed_{seed}.pt"
+            va_feat_p = cache_root / f"{feat_prefix}val_features_seed_{seed}.pt"
             if tr_feat_p.is_file() and va_feat_p.is_file():
                 train_feats = Phase0FeatureCache(**torch.load(tr_feat_p, map_location="cpu", weights_only=True))
                 val_feats = Phase0FeatureCache(**torch.load(va_feat_p, map_location="cpu", weights_only=True))
@@ -245,9 +280,10 @@ def main() -> None:
             val_feats = extract_phase0_features(model, val_data.events, val_data.actions, device=device)
             chronicle.log_info(f"[Seed {seed}] Extracted frozen Phase 0 features in {time.perf_counter() - t0_feat:.1f}s.")
             if cache_root is not None:
+                feat_prefix = f"{model_type}_" if model_type != "spwm" else ""
                 cache_root.mkdir(parents=True, exist_ok=True)
-                torch.save(train_feats.__dict__, cache_root / f"train_features_seed_{seed}.pt")
-                torch.save(val_feats.__dict__, cache_root / f"val_features_seed_{seed}.pt")
+                torch.save(train_feats.__dict__, cache_root / f"{feat_prefix}train_features_seed_{seed}.pt")
+                torch.save(val_feats.__dict__, cache_root / f"{feat_prefix}val_features_seed_{seed}.pt")
 
         t0_seed = time.perf_counter()
         result = run_contact_stabilization(
@@ -266,8 +302,8 @@ def main() -> None:
         )
 
         # Strict reload verification on checkpoint_phase_4.pt / model.pt
-        verify_model = SPWM.from_config(cfg).to(device)
-        p4_ckpt = torch.load(seed_dir / "checkpoint_phase_4.pt", map_location=device, weights_only=False)
+        verify_model = _instantiate_model(model_type, cfg, device)
+        p4_ckpt = torch.load(seed_dir / "checkpoint_phase_4.pt", map_location=device, weights_only=True)
         verify_model.load_state_dict(p4_ckpt["model_state"], strict=True)
         freeze_phase0_and_verify(
             verify_model,
@@ -287,6 +323,7 @@ def main() -> None:
         elapsed_seed = time.perf_counter() - t0_seed
 
         seed_summary = {
+            "model_type": model_type,
             "seed": seed,
             "output_dir": str(seed_dir),
             "elapsed_sec": float(elapsed_seed),
@@ -302,9 +339,10 @@ def main() -> None:
         )
         all_seed_summaries[str(seed)] = seed_summary
 
+        rate_label = "Mean rate" if model_type == "ann_rate" else "ALIF rate"
         chronicle.log_success(
             f"[Seed {seed}] Completed in {elapsed_seed:.1f}s | Phase0 diff={parity['max_phase0_weight_diff']:.2e} | "
-            f"ALIF rate={parity['mean_alif_firing_rate'] * 100:.2f}% | "
+            f"{rate_label}={parity['mean_alif_firing_rate'] * 100:.2f}% | "
             f"t2_H{offline_val['t2_ol']['max_h']}=({t2_long['ee_pos_cm']:.2f}cm, r={t2_long['rot_rad']:.4f}) | "
             f"t15_H1_v={t15_1['vel_mse']:.5f} | "
             f"CW_OL=({cw['ee_pos_cm']:.2f}cm, r={cw['rot_rad']:.4f}, v={cw['vel_mse']:.4f}) | "

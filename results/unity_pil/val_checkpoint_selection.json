@@ -159,40 +159,40 @@
         "selected_tag": "checkpoint_phase_4",
         "checkpoint_path": "results/ann_ablation/seed_42_m1/checkpoint_phase_4.pt",
         "config_path": "results/ann_ablation/seed_42_m1/config.yaml",
-        "val_success_rate_pct": 56.00000000000001,
-        "val_terminal_error_cm": 1.6733853757381438,
-        "val_min_error_cm": 1.0052195966243744,
-        "val_phi1_w_gt_0_pct": 8.5,
+        "val_success_rate_pct": 44.0,
+        "val_terminal_error_cm": 1.7014290058612824,
+        "val_min_error_cm": 0.7296215236186981,
+        "val_phi1_w_gt_0_pct": 12.0,
         "candidates": [
           {
             "tag": "checkpoint_phase_1",
             "val_success_rate_pct": 20.0,
-            "val_terminal_error_cm": 2.5749366521835326,
-            "val_min_error_cm": 0.7482927137613297
+            "val_terminal_error_cm": 2.563048577308655,
+            "val_min_error_cm": 0.7751510775089264
           },
           {
             "tag": "checkpoint_phase_2",
-            "val_success_rate_pct": 28.000000000000004,
-            "val_terminal_error_cm": 2.400536037683487,
-            "val_min_error_cm": 0.8440176579356193
+            "val_success_rate_pct": 24.0,
+            "val_terminal_error_cm": 1.534477732181549,
+            "val_min_error_cm": 0.6349538844823838
           },
           {
             "tag": "checkpoint_phase_3",
-            "val_success_rate_pct": 8.0,
-            "val_terminal_error_cm": 3.117087721824646,
-            "val_min_error_cm": 0.8576953077316284
+            "val_success_rate_pct": 12.0,
+            "val_terminal_error_cm": 1.7802090311050416,
+            "val_min_error_cm": 0.6855241388082505
           },
           {
             "tag": "checkpoint_phase_4",
-            "val_success_rate_pct": 56.00000000000001,
-            "val_terminal_error_cm": 1.6733853757381438,
-            "val_min_error_cm": 1.0052195966243744
+            "val_success_rate_pct": 44.0,
+            "val_terminal_error_cm": 1.7014290058612824,
+            "val_min_error_cm": 0.7296215236186981
           },
           {
             "tag": "model",
-            "val_success_rate_pct": 28.000000000000004,
-            "val_terminal_error_cm": 2.0975290620326996,
-            "val_min_error_cm": 0.7382941609621048
+            "val_success_rate_pct": 40.0,
+            "val_terminal_error_cm": 1.4648279321193696,
+            "val_min_error_cm": 0.6956512141227722
           }
         ]
       },
@@ -200,81 +200,81 @@
         "selected_tag": "checkpoint_phase_4",
         "checkpoint_path": "results/ann_ablation/seed_101_m1/checkpoint_phase_4.pt",
         "config_path": "results/ann_ablation/seed_101_m1/config.yaml",
-        "val_success_rate_pct": 32.0,
-        "val_terminal_error_cm": 2.8214404654502867,
-        "val_min_error_cm": 1.1446704417467117,
-        "val_phi1_w_gt_0_pct": 5.5,
+        "val_success_rate_pct": 48.0,
+        "val_terminal_error_cm": 2.414656572341919,
+        "val_min_error_cm": 0.8217996895313263,
+        "val_phi1_w_gt_0_pct": 4.5,
         "candidates": [
           {
             "tag": "checkpoint_phase_1",
-            "val_success_rate_pct": 8.0,
-            "val_terminal_error_cm": 3.977825632095337,
-            "val_min_error_cm": 1.210013757944107
+            "val_success_rate_pct": 12.0,
+            "val_terminal_error_cm": 4.457773790359497,
+            "val_min_error_cm": 1.3586495351791381
           },
           {
             "tag": "checkpoint_phase_2",
-            "val_success_rate_pct": 12.0,
-            "val_terminal_error_cm": 2.143881685733795,
-            "val_min_error_cm": 0.9605528593063355
+            "val_success_rate_pct": 8.0,
+            "val_terminal_error_cm": 2.0753995048999787,
+            "val_min_error_cm": 0.6791782355308533
           },
           {
             "tag": "checkpoint_phase_3",
-            "val_success_rate_pct": 4.0,
-            "val_terminal_error_cm": 2.8957877922058106,
-            "val_min_error_cm": 1.0190720534324647
+            "val_success_rate_pct": 16.0,
+            "val_terminal_error_cm": 2.1568771743774415,
+            "val_min_error_cm": 0.6871563172340394
           },
           {
             "tag": "checkpoint_phase_4",
-            "val_success_rate_pct": 32.0,
-            "val_terminal_error_cm": 2.8214404654502867,
-            "val_min_error_cm": 1.1446704417467117
+            "val_success_rate_pct": 48.0,
+            "val_terminal_error_cm": 2.414656572341919,
+            "val_min_error_cm": 0.8217996895313263
           },
           {
             "tag": "model",
-            "val_success_rate_pct": 24.0,
-            "val_terminal_error_cm": 4.187383761405945,
-            "val_min_error_cm": 1.1451610898971558
+            "val_success_rate_pct": 40.0,
+            "val_terminal_error_cm": 2.4239149951934813,
+            "val_min_error_cm": 0.7803799661993981
           }
         ]
       },
       "2024": {
-        "selected_tag": "checkpoint_phase_4",
-        "checkpoint_path": "results/ann_ablation/seed_2024_m1/checkpoint_phase_4.pt",
+        "selected_tag": "checkpoint_phase_3",
+        "checkpoint_path": "results/ann_ablation/seed_2024_m1/checkpoint_phase_3.pt",
         "config_path": "results/ann_ablation/seed_2024_m1/config.yaml",
-        "val_success_rate_pct": 68.0,
-        "val_terminal_error_cm": 1.7995419025421142,
-        "val_min_error_cm": 0.8324113315343857,
-        "val_phi1_w_gt_0_pct": 11.0,
+        "val_success_rate_pct": 40.0,
+        "val_terminal_error_cm": 2.8137894248962403,
+        "val_min_error_cm": 0.6017598727345467,
+        "val_phi1_w_gt_0_pct": 14.0,
         "candidates": [
           {
             "tag": "checkpoint_phase_1",
-            "val_success_rate_pct": 36.0,
-            "val_terminal_error_cm": 2.7602469170093538,
-            "val_min_error_cm": 1.1911443400382995
+            "val_success_rate_pct": 24.0,
+            "val_terminal_error_cm": 2.43241719186306,
+            "val_min_error_cm": 1.1179970198869704
           },
           {
             "tag": "checkpoint_phase_2",
             "val_success_rate_pct": 32.0,
-            "val_terminal_error_cm": 2.5782135558128356,
-            "val_min_error_cm": 1.270571762174368
+            "val_terminal_error_cm": 2.4587940514087676,
+            "val_min_error_cm": 0.6266391599178314
           },
           {
             "tag": "checkpoint_phase_3",
-            "val_success_rate_pct": 20.0,
-            "val_terminal_error_cm": 3.938049123287201,
-            "val_min_error_cm": 1.1828415337204934
+            "val_success_rate_pct": 40.0,
+            "val_terminal_error_cm": 2.8137894248962403,
+            "val_min_error_cm": 0.6017598727345467
           },
           {
             "tag": "checkpoint_phase_4",
-            "val_success_rate_pct": 68.0,
-            "val_terminal_error_cm": 1.7995419025421142,
-            "val_min_error_cm": 0.8324113315343857
+            "val_success_rate_pct": 4.0,
+            "val_terminal_error_cm": 4.416907119750976,
+            "val_min_error_cm": 0.6724803596735001
           },
           {
             "tag": "model",
-            "val_success_rate_pct": 64.0,
-            "val_terminal_error_cm": 1.836889545917511,
-            "val_min_error_cm": 0.9165464025735856
+            "val_success_rate_pct": 8.0,
+            "val_terminal_error_cm": 3.9342827701568606,
+            "val_min_error_cm": 0.6480311015248299
           }
         ]
       }
@@ -851,23 +851,23 @@
       "config_path": "results/ann_ablation/seed_42_m1/config.yaml",
       "overall_metrics": {
         "grasp_success_rate_pct": 20.0,
-        "terminal_placement_accuracy_cm": 0.7482927137613297,
-        "placement_accuracy_std_cm": 0.3739050535449225,
-        "terminal_error_cm": 2.5749366521835326,
-        "terminal_error_std_cm": 1.281164032561223,
-        "mppi_inference_latency_ms": 23.187683791471066,
-        "mean_joint_accel_rad_s2": 0.013042113929986953,
-        "mean_joint_jerk_rad_s3": 0.014351177252829075,
-        "mean_direction_flips": 33.04
+        "terminal_placement_accuracy_cm": 0.7751510775089264,
+        "placement_accuracy_std_cm": 0.5190933154168738,
+        "terminal_error_cm": 2.563048577308655,
+        "terminal_error_std_cm": 1.2593551504743885,
+        "mppi_inference_latency_ms": 24.15396996701129,
+        "mean_joint_accel_rad_s2": 0.01291545931249857,
+        "mean_joint_jerk_rad_s3": 0.014060291759669781,
+        "mean_direction_flips": 34.0
       },
       "handover_telemetry": {
         "episodes_evaluated": 25,
-        "triggered_episodes": 7,
-        "episodes_with_w_gt_0_pct": 28.0,
+        "triggered_episodes": 8,
+        "episodes_with_w_gt_0_pct": 32.0,
         "total_phi1_steps": 200,
-        "triggered_phi1_steps": 17,
-        "phi1_steps_with_w_gt_0_pct": 8.5,
-        "mean_nonzero_w": 0.23530744594686173
+        "triggered_phi1_steps": 16,
+        "phi1_steps_with_w_gt_0_pct": 8.0,
+        "mean_nonzero_w": 0.28310628618512834
       },
       "metrics_path": "results/unity_pil/val_selection/ann_rate_seed42_checkpoint_phase_1/mppi_benchmark_metrics.json"
     },
@@ -878,24 +878,24 @@
       "checkpoint_path": "results/ann_ablation/seed_42_m1/checkpoint_phase_2.pt",
       "config_path": "results/ann_ablation/seed_42_m1/config.yaml",
       "overall_metrics": {
-        "grasp_success_rate_pct": 28.000000000000004,
-        "terminal_placement_accuracy_cm": 0.8440176579356193,
-        "placement_accuracy_std_cm": 0.5244093951637051,
-        "terminal_error_cm": 2.400536037683487,
-        "terminal_error_std_cm": 1.19126961389909,
-        "mppi_inference_latency_ms": 23.18329842863987,
-        "mean_joint_accel_rad_s2": 0.014237813726067543,
-        "mean_joint_jerk_rad_s3": 0.015263187307864428,
-        "mean_direction_flips": 35.24
+        "grasp_success_rate_pct": 24.0,
+        "terminal_placement_accuracy_cm": 0.6349538844823838,
+        "placement_accuracy_std_cm": 0.3995440658614662,
+        "terminal_error_cm": 1.534477732181549,
+        "terminal_error_std_cm": 0.6735594108365875,
+        "mppi_inference_latency_ms": 23.11764606953552,
+        "mean_joint_accel_rad_s2": 0.01454427158460021,
+        "mean_joint_jerk_rad_s3": 0.016069952994585038,
+        "mean_direction_flips": 35.92
       },
       "handover_telemetry": {
         "episodes_evaluated": 25,
-        "triggered_episodes": 5,
-        "episodes_with_w_gt_0_pct": 20.0,
+        "triggered_episodes": 10,
+        "episodes_with_w_gt_0_pct": 40.0,
         "total_phi1_steps": 200,
-        "triggered_phi1_steps": 19,
-        "phi1_steps_with_w_gt_0_pct": 9.5,
-        "mean_nonzero_w": 0.2678820567023485
+        "triggered_phi1_steps": 21,
+        "phi1_steps_with_w_gt_0_pct": 10.5,
+        "mean_nonzero_w": 0.26926246394916453
       },
       "metrics_path": "results/unity_pil/val_selection/ann_rate_seed42_checkpoint_phase_2/mppi_benchmark_metrics.json"
     },
@@ -906,24 +906,24 @@
       "checkpoint_path": "results/ann_ablation/seed_42_m1/checkpoint_phase_3.pt",
       "config_path": "results/ann_ablation/seed_42_m1/config.yaml",
       "overall_metrics": {
-        "grasp_success_rate_pct": 8.0,
-        "terminal_placement_accuracy_cm": 0.8576953077316284,
-        "placement_accuracy_std_cm": 0.49272259120086487,
-        "terminal_error_cm": 3.117087721824646,
-        "terminal_error_std_cm": 1.9247378652471163,
-        "mppi_inference_latency_ms": 23.26024627577468,
-        "mean_joint_accel_rad_s2": 0.009962409604340791,
-        "mean_joint_jerk_rad_s3": 0.010093644987791776,
-        "mean_direction_flips": 24.36
+        "grasp_success_rate_pct": 12.0,
+        "terminal_placement_accuracy_cm": 0.6855241388082505,
+        "placement_accuracy_std_cm": 0.41479125880012946,
+        "terminal_error_cm": 1.7802090311050416,
+        "terminal_error_std_cm": 0.6824846796681632,
+        "mppi_inference_latency_ms": 23.084796864694848,
+        "mean_joint_accel_rad_s2": 0.014520241785794497,
+        "mean_joint_jerk_rad_s3": 0.015890634208917617,
+        "mean_direction_flips": 36.2
       },
       "handover_telemetry": {
         "episodes_evaluated": 25,
-        "triggered_episodes": 2,
-        "episodes_with_w_gt_0_pct": 8.0,
+        "triggered_episodes": 8,
+        "episodes_with_w_gt_0_pct": 32.0,
         "total_phi1_steps": 200,
-        "triggered_phi1_steps": 5,
-        "phi1_steps_with_w_gt_0_pct": 2.5,
-        "mean_nonzero_w": 0.25
+        "triggered_phi1_steps": 21,
+        "phi1_steps_with_w_gt_0_pct": 10.5,
+        "mean_nonzero_w": 0.24189646560318614
       },
       "metrics_path": "results/unity_pil/val_selection/ann_rate_seed42_checkpoint_phase_3/mppi_benchmark_metrics.json"
     },
@@ -934,24 +934,24 @@
       "checkpoint_path": "results/ann_ablation/seed_42_m1/checkpoint_phase_4.pt",
       "config_path": "results/ann_ablation/seed_42_m1/config.yaml",
       "overall_metrics": {
-        "grasp_success_rate_pct": 56.00000000000001,
-        "terminal_placement_accuracy_cm": 1.0052195966243744,
-        "placement_accuracy_std_cm": 0.5971491066563565,
-        "terminal_error_cm": 1.6733853757381438,
-        "terminal_error_std_cm": 0.9620630459333258,
-        "mppi_inference_latency_ms": 23.085832463279818,
-        "mean_joint_accel_rad_s2": 0.008217221554368735,
-        "mean_joint_jerk_rad_s3": 0.007914823265746235,
-        "mean_direction_flips": 24.2
+        "grasp_success_rate_pct": 44.0,
+        "terminal_placement_accuracy_cm": 0.7296215236186981,
+        "placement_accuracy_std_cm": 0.3741008778749211,
+        "terminal_error_cm": 1.7014290058612824,
+        "terminal_error_std_cm": 1.0104132014974279,
+        "mppi_inference_latency_ms": 23.213033208722592,
+        "mean_joint_accel_rad_s2": 0.007838248936459423,
+        "mean_joint_jerk_rad_s3": 0.008192846123129129,
+        "mean_direction_flips": 22.64
       },
       "handover_telemetry": {
         "episodes_evaluated": 25,
-        "triggered_episodes": 6,
-        "episodes_with_w_gt_0_pct": 24.0,
+        "triggered_episodes": 10,
+        "episodes_with_w_gt_0_pct": 40.0,
         "total_phi1_steps": 200,
-        "triggered_phi1_steps": 17,
-        "phi1_steps_with_w_gt_0_pct": 8.5,
-        "mean_nonzero_w": 0.2556837967463902
+        "triggered_phi1_steps": 24,
+        "phi1_steps_with_w_gt_0_pct": 12.0,
+        "mean_nonzero_w": 0.30928448757955007
       },
       "metrics_path": "results/unity_pil/val_selection/ann_rate_seed42_checkpoint_phase_4/mppi_benchmark_metrics.json"
     },
@@ -962,24 +962,24 @@
       "checkpoint_path": "results/ann_ablation/seed_42_m1/model.pt",
       "config_path": "results/ann_ablation/seed_42_m1/config.yaml",
       "overall_metrics": {
-        "grasp_success_rate_pct": 28.000000000000004,
-        "terminal_placement_accuracy_cm": 0.7382941609621048,
-        "placement_accuracy_std_cm": 0.47006175983443316,
-        "terminal_error_cm": 2.0975290620326996,
-        "terminal_error_std_cm": 1.171077900539009,
-        "mppi_inference_latency_ms": 22.995881705798052,
-        "mean_joint_accel_rad_s2": 0.013238288797438144,
-        "mean_joint_jerk_rad_s3": 0.01461958333849907,
-        "mean_direction_flips": 33.56
+        "grasp_success_rate_pct": 40.0,
+        "terminal_placement_accuracy_cm": 0.6956512141227722,
+        "placement_accuracy_std_cm": 0.3458286199030704,
+        "terminal_error_cm": 1.4648279321193696,
+        "terminal_error_std_cm": 0.7169540719205209,
+        "mppi_inference_latency_ms": 23.21997293967322,
+        "mean_joint_accel_rad_s2": 0.007484477329999208,
+        "mean_joint_jerk_rad_s3": 0.007745692692697048,
+        "mean_direction_flips": 22.16
       },
       "handover_telemetry": {
         "episodes_evaluated": 25,
-        "triggered_episodes": 8,
-        "episodes_with_w_gt_0_pct": 32.0,
+        "triggered_episodes": 10,
+        "episodes_with_w_gt_0_pct": 40.0,
         "total_phi1_steps": 200,
-        "triggered_phi1_steps": 20,
-        "phi1_steps_with_w_gt_0_pct": 10.0,
-        "mean_nonzero_w": 0.2557501573647772
+        "triggered_phi1_steps": 21,
+        "phi1_steps_with_w_gt_0_pct": 10.5,
+        "mean_nonzero_w": 0.20068567987201977
       },
       "metrics_path": "results/unity_pil/val_selection/ann_rate_seed42_model/mppi_benchmark_metrics.json"
     },
@@ -990,24 +990,24 @@
       "checkpoint_path": "results/ann_ablation/seed_101_m1/checkpoint_phase_1.pt",
       "config_path": "results/ann_ablation/seed_101_m1/config.yaml",
       "overall_metrics": {
-        "grasp_success_rate_pct": 8.0,
-        "terminal_placement_accuracy_cm": 1.210013757944107,
-        "placement_accuracy_std_cm": 0.6812813077601947,
-        "terminal_error_cm": 3.977825632095337,
-        "terminal_error_std_cm": 2.500679320511873,
-        "mppi_inference_latency_ms": 23.236202096241136,
-        "mean_joint_accel_rad_s2": 0.012839487046003342,
-        "mean_joint_jerk_rad_s3": 0.013552758507430554,
-        "mean_direction_flips": 28.64
+        "grasp_success_rate_pct": 12.0,
+        "terminal_placement_accuracy_cm": 1.3586495351791381,
+        "placement_accuracy_std_cm": 0.7297073579107036,
+        "terminal_error_cm": 4.457773790359497,
+        "terminal_error_std_cm": 2.735724761806286,
+        "mppi_inference_latency_ms": 23.113559271965983,
+        "mean_joint_accel_rad_s2": 0.012930556125938892,
+        "mean_joint_jerk_rad_s3": 0.013403427377343178,
+        "mean_direction_flips": 27.48
       },
       "handover_telemetry": {
         "episodes_evaluated": 25,
-        "triggered_episodes": 0,
-        "episodes_with_w_gt_0_pct": 0.0,
+        "triggered_episodes": 2,
+        "episodes_with_w_gt_0_pct": 8.0,
         "total_phi1_steps": 200,
-        "triggered_phi1_steps": 0,
-        "phi1_steps_with_w_gt_0_pct": 0.0,
-        "mean_nonzero_w": 0.0
+        "triggered_phi1_steps": 2,
+        "phi1_steps_with_w_gt_0_pct": 1.0,
+        "mean_nonzero_w": 0.2045343552316938
       },
       "metrics_path": "results/unity_pil/val_selection/ann_rate_seed101_checkpoint_phase_1/mppi_benchmark_metrics.json"
     },
@@ -1018,24 +1018,24 @@
       "checkpoint_path": "results/ann_ablation/seed_101_m1/checkpoint_phase_2.pt",
       "config_path": "results/ann_ablation/seed_101_m1/config.yaml",
       "overall_metrics": {
-        "grasp_success_rate_pct": 12.0,
-        "terminal_placement_accuracy_cm": 0.9605528593063355,
-        "placement_accuracy_std_cm": 0.6107429916502098,
-        "terminal_error_cm": 2.143881685733795,
-        "terminal_error_std_cm": 1.4570468011171605,
-        "mppi_inference_latency_ms": 23.02380466550988,
-        "mean_joint_accel_rad_s2": 0.013258683942258358,
-        "mean_joint_jerk_rad_s3": 0.013734209313988686,
-        "mean_direction_flips": 32.0
+        "grasp_success_rate_pct": 8.0,
+        "terminal_placement_accuracy_cm": 0.6791782355308533,
+        "placement_accuracy_std_cm": 0.45447598627900354,
+        "terminal_error_cm": 2.0753995048999787,
+        "terminal_error_std_cm": 0.8113121157142466,
+        "mppi_inference_latency_ms": 23.14819244218755,
+        "mean_joint_accel_rad_s2": 0.015077882017940282,
+        "mean_joint_jerk_rad_s3": 0.01576032569631934,
+        "mean_direction_flips": 34.44
       },
       "handover_telemetry": {
         "episodes_evaluated": 25,
-        "triggered_episodes": 0,
-        "episodes_with_w_gt_0_pct": 0.0,
+        "triggered_episodes": 2,
+        "episodes_with_w_gt_0_pct": 8.0,
         "total_phi1_steps": 200,
-        "triggered_phi1_steps": 0,
-        "phi1_steps_with_w_gt_0_pct": 0.0,
-        "mean_nonzero_w": 0.0
+        "triggered_phi1_steps": 5,
+        "phi1_steps_with_w_gt_0_pct": 2.5,
+        "mean_nonzero_w": 0.19186808007104056
       },
       "metrics_path": "results/unity_pil/val_selection/ann_rate_seed101_checkpoint_phase_2/mppi_benchmark_metrics.json"
     },
@@ -1046,24 +1046,24 @@
       "checkpoint_path": "results/ann_ablation/seed_101_m1/checkpoint_phase_3.pt",
       "config_path": "results/ann_ablation/seed_101_m1/config.yaml",
       "overall_metrics": {
-        "grasp_success_rate_pct": 4.0,
-        "terminal_placement_accuracy_cm": 1.0190720534324647,
-        "placement_accuracy_std_cm": 0.4279881046326618,
-        "terminal_error_cm": 2.8957877922058106,
-        "terminal_error_std_cm": 1.313557361759636,
-        "mppi_inference_latency_ms": 23.043057631337184,
-        "mean_joint_accel_rad_s2": 0.009158194959163667,
-        "mean_joint_jerk_rad_s3": 0.008687048740684987,
-        "mean_direction_flips": 19.08
+        "grasp_success_rate_pct": 16.0,
+        "terminal_placement_accuracy_cm": 0.6871563172340394,
+        "placement_accuracy_std_cm": 0.44738760242697756,
+        "terminal_error_cm": 2.1568771743774415,
+        "terminal_error_std_cm": 0.9126676456111406,
+        "mppi_inference_latency_ms": 23.137334121949465,
+        "mean_joint_accel_rad_s2": 0.015529052522033453,
+        "mean_joint_jerk_rad_s3": 0.0165796023234725,
+        "mean_direction_flips": 37.24
       },
       "handover_telemetry": {
         "episodes_evaluated": 25,
-        "triggered_episodes": 3,
-        "episodes_with_w_gt_0_pct": 12.0,
+        "triggered_episodes": 4,
+        "episodes_with_w_gt_0_pct": 16.0,
         "total_phi1_steps": 200,
-        "triggered_phi1_steps": 7,
-        "phi1_steps_with_w_gt_0_pct": 3.5,
-        "mean_nonzero_w": 0.32142857142857145
+        "triggered_phi1_steps": 8,
+        "phi1_steps_with_w_gt_0_pct": 4.0,
+        "mean_nonzero_w": 0.24133848867246083
       },
       "metrics_path": "results/unity_pil/val_selection/ann_rate_seed101_checkpoint_phase_3/mppi_benchmark_metrics.json"
     },
@@ -1074,24 +1074,24 @@
       "checkpoint_path": "results/ann_ablation/seed_101_m1/checkpoint_phase_4.pt",
       "config_path": "results/ann_ablation/seed_101_m1/config.yaml",
       "overall_metrics": {
-        "grasp_success_rate_pct": 32.0,
-        "terminal_placement_accuracy_cm": 1.1446704417467117,
-        "placement_accuracy_std_cm": 0.4816016752271446,
-        "terminal_error_cm": 2.8214404654502867,
-        "terminal_error_std_cm": 1.279015906639195,
-        "mppi_inference_latency_ms": 23.24701967811731,
-        "mean_joint_accel_rad_s2": 0.008192254099994897,
-        "mean_joint_jerk_rad_s3": 0.007404730226844549,
-        "mean_direction_flips": 20.0
+        "grasp_success_rate_pct": 48.0,
+        "terminal_placement_accuracy_cm": 0.8217996895313263,
+        "placement_accuracy_std_cm": 0.4974978040707932,
+        "terminal_error_cm": 2.414656572341919,
+        "terminal_error_std_cm": 0.9407195410149831,
+        "mppi_inference_latency_ms": 23.192716968027757,
+        "mean_joint_accel_rad_s2": 0.008274564202874899,
+        "mean_joint_jerk_rad_s3": 0.008467140002176165,
+        "mean_direction_flips": 24.12
       },
       "handover_telemetry": {
         "episodes_evaluated": 25,
-        "triggered_episodes": 6,
-        "episodes_with_w_gt_0_pct": 24.0,
+        "triggered_episodes": 4,
+        "episodes_with_w_gt_0_pct": 16.0,
         "total_phi1_steps": 200,
-        "triggered_phi1_steps": 11,
-        "phi1_steps_with_w_gt_0_pct": 5.5,
-        "mean_nonzero_w": 0.17906868032046727
+        "triggered_phi1_steps": 9,
+        "phi1_steps_with_w_gt_0_pct": 4.5,
+        "mean_nonzero_w": 0.2251681223748222
       },
       "metrics_path": "results/unity_pil/val_selection/ann_rate_seed101_checkpoint_phase_4/mppi_benchmark_metrics.json"
     },
@@ -1102,23 +1102,23 @@
       "checkpoint_path": "results/ann_ablation/seed_101_m1/model.pt",
       "config_path": "results/ann_ablation/seed_101_m1/config.yaml",
       "overall_metrics": {
-        "grasp_success_rate_pct": 24.0,
-        "terminal_placement_accuracy_cm": 1.1451610898971558,
-        "placement_accuracy_std_cm": 1.0313427693758288,
-        "terminal_error_cm": 4.187383761405945,
-        "terminal_error_std_cm": 2.7990530752762646,
-        "mppi_inference_latency_ms": 23.016855277259005,
-        "mean_joint_accel_rad_s2": 0.0141095220297575,
-        "mean_joint_jerk_rad_s3": 0.014678214229643344,
-        "mean_direction_flips": 30.6
+        "grasp_success_rate_pct": 40.0,
+        "terminal_placement_accuracy_cm": 0.7803799661993981,
+        "placement_accuracy_std_cm": 0.4619944997979542,
+        "terminal_error_cm": 2.4239149951934813,
+        "terminal_error_std_cm": 1.1913157039120603,
+        "mppi_inference_latency_ms": 23.366015115258527,
+        "mean_joint_accel_rad_s2": 0.008155146297067404,
+        "mean_joint_jerk_rad_s3": 0.008263609744608403,
+        "mean_direction_flips": 24.24
       },
       "handover_telemetry": {
         "episodes_evaluated": 25,
-        "triggered_episodes": 1,
-        "episodes_with_w_gt_0_pct": 4.0,
+        "triggered_episodes": 5,
+        "episodes_with_w_gt_0_pct": 20.0,
         "total_phi1_steps": 200,
-        "triggered_phi1_steps": 1,
-        "phi1_steps_with_w_gt_0_pct": 0.5,
+        "triggered_phi1_steps": 8,
+        "phi1_steps_with_w_gt_0_pct": 4.0,
         "mean_nonzero_w": 0.25
       },
       "metrics_path": "results/unity_pil/val_selection/ann_rate_seed101_model/mppi_benchmark_metrics.json"
@@ -1130,24 +1130,24 @@
       "checkpoint_path": "results/ann_ablation/seed_2024_m1/checkpoint_phase_1.pt",
       "config_path": "results/ann_ablation/seed_2024_m1/config.yaml",
       "overall_metrics": {
-        "grasp_success_rate_pct": 36.0,
-        "terminal_placement_accuracy_cm": 1.1911443400382995,
-        "placement_accuracy_std_cm": 0.8466766582133027,
-        "terminal_error_cm": 2.7602469170093538,
-        "terminal_error_std_cm": 2.0609486401665262,
-        "mppi_inference_latency_ms": 23.19515352498791,
-        "mean_joint_accel_rad_s2": 0.012042117714881896,
-        "mean_joint_jerk_rad_s3": 0.012195466198027133,
-        "mean_direction_flips": 28.32
+        "grasp_success_rate_pct": 24.0,
+        "terminal_placement_accuracy_cm": 1.1179970198869704,
+        "placement_accuracy_std_cm": 0.8426624535340369,
+        "terminal_error_cm": 2.43241719186306,
+        "terminal_error_std_cm": 2.027137104965869,
+        "mppi_inference_latency_ms": 23.161392298963797,
+        "mean_joint_accel_rad_s2": 0.012191618103533983,
+        "mean_joint_jerk_rad_s3": 0.012157596163451672,
+        "mean_direction_flips": 28.76
       },
       "handover_telemetry": {
         "episodes_evaluated": 25,
-        "triggered_episodes": 4,
-        "episodes_with_w_gt_0_pct": 16.0,
+        "triggered_episodes": 6,
+        "episodes_with_w_gt_0_pct": 24.0,
         "total_phi1_steps": 200,
-        "triggered_phi1_steps": 10,
-        "phi1_steps_with_w_gt_0_pct": 5.0,
-        "mean_nonzero_w": 0.2175682908296585
+        "triggered_phi1_steps": 15,
+        "phi1_steps_with_w_gt_0_pct": 7.5,
+        "mean_nonzero_w": 0.20496815488452003
       },
       "metrics_path": "results/unity_pil/val_selection/ann_rate_seed2024_checkpoint_phase_1/mppi_benchmark_metrics.json"
     },
@@ -1159,23 +1159,23 @@
       "config_path": "results/ann_ablation/seed_2024_m1/config.yaml",
       "overall_metrics": {
         "grasp_success_rate_pct": 32.0,
-        "terminal_placement_accuracy_cm": 1.270571762174368,
-        "placement_accuracy_std_cm": 0.8432620534954401,
-        "terminal_error_cm": 2.5782135558128356,
-        "terminal_error_std_cm": 1.5732944579856467,
-        "mppi_inference_latency_ms": 23.19165760607691,
-        "mean_joint_accel_rad_s2": 0.01317018723115325,
-        "mean_joint_jerk_rad_s3": 0.0139829545840621,
-        "mean_direction_flips": 30.68
+        "terminal_placement_accuracy_cm": 0.6266391599178314,
+        "placement_accuracy_std_cm": 0.37727659649586914,
+        "terminal_error_cm": 2.4587940514087676,
+        "terminal_error_std_cm": 1.4714223185573716,
+        "mppi_inference_latency_ms": 23.22695475492419,
+        "mean_joint_accel_rad_s2": 0.015166003219783307,
+        "mean_joint_jerk_rad_s3": 0.015951087418943643,
+        "mean_direction_flips": 32.2
       },
       "handover_telemetry": {
         "episodes_evaluated": 25,
         "triggered_episodes": 5,
         "episodes_with_w_gt_0_pct": 20.0,
         "total_phi1_steps": 200,
-        "triggered_phi1_steps": 10,
-        "phi1_steps_with_w_gt_0_pct": 5.0,
-        "mean_nonzero_w": 0.22780857060636794
+        "triggered_phi1_steps": 22,
+        "phi1_steps_with_w_gt_0_pct": 11.0,
+        "mean_nonzero_w": 0.20316156454674605
       },
       "metrics_path": "results/unity_pil/val_selection/ann_rate_seed2024_checkpoint_phase_2/mppi_benchmark_metrics.json"
     },
@@ -1186,24 +1186,24 @@
       "checkpoint_path": "results/ann_ablation/seed_2024_m1/checkpoint_phase_3.pt",
       "config_path": "results/ann_ablation/seed_2024_m1/config.yaml",
       "overall_metrics": {
-        "grasp_success_rate_pct": 20.0,
-        "terminal_placement_accuracy_cm": 1.1828415337204934,
-        "placement_accuracy_std_cm": 1.2707507575991528,
-        "terminal_error_cm": 3.938049123287201,
-        "terminal_error_std_cm": 2.114376646986562,
-        "mppi_inference_latency_ms": 23.046139202340814,
-        "mean_joint_accel_rad_s2": 0.012787953801453113,
-        "mean_joint_jerk_rad_s3": 0.01349648529663682,
-        "mean_direction_flips": 30.64
+        "grasp_success_rate_pct": 40.0,
+        "terminal_placement_accuracy_cm": 0.6017598727345467,
+        "placement_accuracy_std_cm": 0.49686622453208734,
+        "terminal_error_cm": 2.8137894248962403,
+        "terminal_error_std_cm": 1.302723794085115,
+        "mppi_inference_latency_ms": 23.185352239056513,
+        "mean_joint_accel_rad_s2": 0.015486192032694817,
+        "mean_joint_jerk_rad_s3": 0.015741569437086583,
+        "mean_direction_flips": 33.6
       },
       "handover_telemetry": {
         "episodes_evaluated": 25,
-        "triggered_episodes": 6,
-        "episodes_with_w_gt_0_pct": 24.0,
+        "triggered_episodes": 7,
+        "episodes_with_w_gt_0_pct": 28.0,
         "total_phi1_steps": 200,
-        "triggered_phi1_steps": 18,
-        "phi1_steps_with_w_gt_0_pct": 9.0,
-        "mean_nonzero_w": 0.16631156811638484
+        "triggered_phi1_steps": 28,
+        "phi1_steps_with_w_gt_0_pct": 14.0,
+        "mean_nonzero_w": 0.21585277300708147
       },
       "metrics_path": "results/unity_pil/val_selection/ann_rate_seed2024_checkpoint_phase_3/mppi_benchmark_metrics.json"
     },
@@ -1214,24 +1214,24 @@
       "checkpoint_path": "results/ann_ablation/seed_2024_m1/checkpoint_phase_4.pt",
       "config_path": "results/ann_ablation/seed_2024_m1/config.yaml",
       "overall_metrics": {
-        "grasp_success_rate_pct": 68.0,
-        "terminal_placement_accuracy_cm": 0.8324113315343857,
-        "placement_accuracy_std_cm": 0.49054407921728127,
-        "terminal_error_cm": 1.7995419025421142,
-        "terminal_error_std_cm": 0.6870020555873722,
-        "mppi_inference_latency_ms": 23.041977715245626,
-        "mean_joint_accel_rad_s2": 0.008915509907528757,
-        "mean_joint_jerk_rad_s3": 0.008736193459481002,
-        "mean_direction_flips": 25.0
+        "grasp_success_rate_pct": 4.0,
+        "terminal_placement_accuracy_cm": 0.6724803596735001,
+        "placement_accuracy_std_cm": 0.37477847943965487,
+        "terminal_error_cm": 4.416907119750976,
+        "terminal_error_std_cm": 6.560235701254525,
+        "mppi_inference_latency_ms": 23.24471038301885,
+        "mean_joint_accel_rad_s2": 0.007510501444339752,
+        "mean_joint_jerk_rad_s3": 0.0072382269706577065,
+        "mean_direction_flips": 17.2
       },
       "handover_telemetry": {
         "episodes_evaluated": 25,
         "triggered_episodes": 7,
         "episodes_with_w_gt_0_pct": 28.0,
         "total_phi1_steps": 200,
-        "triggered_phi1_steps": 22,
-        "phi1_steps_with_w_gt_0_pct": 11.0,
-        "mean_nonzero_w": 0.23914454138124144
+        "triggered_phi1_steps": 13,
+        "phi1_steps_with_w_gt_0_pct": 6.5,
+        "mean_nonzero_w": 0.2283509991981171
       },
       "metrics_path": "results/unity_pil/val_selection/ann_rate_seed2024_checkpoint_phase_4/mppi_benchmark_metrics.json"
     },
@@ -1242,24 +1242,24 @@
       "checkpoint_path": "results/ann_ablation/seed_2024_m1/model.pt",
       "config_path": "results/ann_ablation/seed_2024_m1/config.yaml",
       "overall_metrics": {
-        "grasp_success_rate_pct": 64.0,
-        "terminal_placement_accuracy_cm": 0.9165464025735856,
-        "placement_accuracy_std_cm": 0.8785599361852009,
-        "terminal_error_cm": 1.836889545917511,
-        "terminal_error_std_cm": 0.952247094941592,
-        "mppi_inference_latency_ms": 23.167815886262154,
-        "mean_joint_accel_rad_s2": 0.011680548004806042,
-        "mean_joint_jerk_rad_s3": 0.01256855571642518,
-        "mean_direction_flips": 33.56
+        "grasp_success_rate_pct": 8.0,
+        "terminal_placement_accuracy_cm": 0.6480311015248299,
+        "placement_accuracy_std_cm": 0.39428221941483826,
+        "terminal_error_cm": 3.9342827701568606,
+        "terminal_error_std_cm": 4.043970232129391,
+        "mppi_inference_latency_ms": 23.13066090856463,
+        "mean_joint_accel_rad_s2": 0.007451567240059376,
+        "mean_joint_jerk_rad_s3": 0.007316754395142198,
+        "mean_direction_flips": 17.8
       },
       "handover_telemetry": {
         "episodes_evaluated": 25,
-        "triggered_episodes": 6,
-        "episodes_with_w_gt_0_pct": 24.0,
+        "triggered_episodes": 5,
+        "episodes_with_w_gt_0_pct": 20.0,
         "total_phi1_steps": 200,
-        "triggered_phi1_steps": 27,
-        "phi1_steps_with_w_gt_0_pct": 13.5,
-        "mean_nonzero_w": 0.14877770454795272
+        "triggered_phi1_steps": 11,
+        "phi1_steps_with_w_gt_0_pct": 5.5,
+        "mean_nonzero_w": 0.24252464647416944
       },
       "metrics_path": "results/unity_pil/val_selection/ann_rate_seed2024_model/mppi_benchmark_metrics.json"
     },

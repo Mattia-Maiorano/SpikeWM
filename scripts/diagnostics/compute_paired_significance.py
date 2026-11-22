@@ -153,37 +153,63 @@ def main() -> None:
     spwm_4b = _load_pooled_mppi_episodes(root, "ablations/stage4b_seed{seed}")
     spwm_4a = _load_pooled_mppi_episodes(root, "ablations/stage4a_seed{seed}")
     ann_rg = _load_pooled_mppi_episodes(root, "baselines/ann_rate_residual_gated_seed{seed}")
+    ann_ol = _load_pooled_mppi_episodes(root, "baselines/ann_rate_open_loop_seed{seed}")
     rssm_rg = _load_pooled_mppi_episodes(root, "baselines/rssm_residual_gated_seed{seed}")
     gru_rg = _load_pooled_mppi_episodes(root, "baselines/deep_gru_residual_gated_seed{seed}")
+    gru_ol = _load_pooled_mppi_episodes(root, "baselines/deep_gru_open_loop_seed{seed}")
 
     table2_tests = {
         "SPWM_vs_ANN_Rate": _compare_episode_lists(spwm_4b, ann_rg, rng),
+        "SPWM_vs_ANN_Rate_Open_Loop": _compare_episode_lists(spwm_4b, ann_ol, rng),
         "SPWM_vs_Continuous_RSSM": _compare_episode_lists(spwm_4b, rssm_rg, rng),
         "SPWM_vs_Deep_GRU": _compare_episode_lists(spwm_4b, gru_rg, rng),
+        "SPWM_vs_Deep_GRU_Open_Loop": _compare_episode_lists(spwm_4b, gru_ol, rng),
         "SPWM_Stage4b_vs_Stage4a": _compare_episode_lists(spwm_4b, spwm_4a, rng),
     }
 
-    # 2. Table 4 paired comparisons across all 5 conditions (N=150 each)
+    # 2. Table 4 paired comparisons across all 5 conditions (N=150 each) & N=750 pooled
     rob_spwm_4b = _load_pooled_robustness_episodes(root, "spwm_stage4b_seed{seed}")
     rob_spwm_4a = _load_pooled_robustness_episodes(root, "spwm_stage4a_seed{seed}")
     rob_ann = _load_pooled_robustness_episodes(root, "ann_rate_seed{seed}")
     rob_gru = _load_pooled_robustness_episodes(root, "deep_gru_seed{seed}")
+    rob_gru_ol = _load_pooled_robustness_episodes(root, "deep_gru_open_loop_seed{seed}")
 
     table4_tests: Dict[str, Any] = {}
+    all_4b: List[Dict[str, Any]] = []
+    all_4a: List[Dict[str, Any]] = []
+    all_ann: List[Dict[str, Any]] = []
+    all_gru: List[Dict[str, Any]] = []
+    all_gru_ol: List[Dict[str, Any]] = []
+
     for cond_name in rob_spwm_4b.keys():
         table4_tests[cond_name] = {
             "SPWM_vs_Deep_GRU": _compare_episode_lists(rob_spwm_4b[cond_name], rob_gru[cond_name], rng),
+            "SPWM_vs_Deep_GRU_Open_Loop": _compare_episode_lists(rob_spwm_4b[cond_name], rob_gru_ol[cond_name], rng),
             "SPWM_vs_ANN_Rate": _compare_episode_lists(rob_spwm_4b[cond_name], rob_ann[cond_name], rng),
             "SPWM_Stage4b_vs_Stage4a": _compare_episode_lists(rob_spwm_4b[cond_name], rob_spwm_4a[cond_name], rng),
         }
+        all_4b.extend(rob_spwm_4b[cond_name])
+        all_4a.extend(rob_spwm_4a[cond_name])
+        all_ann.extend(rob_ann[cond_name])
+        all_gru.extend(rob_gru[cond_name])
+        all_gru_ol.extend(rob_gru_ol[cond_name])
+
+    table4_pooled_750_tests = {
+        "SPWM_vs_Deep_GRU": _compare_episode_lists(all_4b, all_gru, rng),
+        "SPWM_vs_Deep_GRU_Open_Loop": _compare_episode_lists(all_4b, all_gru_ol, rng),
+        "SPWM_vs_ANN_Rate": _compare_episode_lists(all_4b, all_ann, rng),
+        "SPWM_Stage4b_vs_Stage4a": _compare_episode_lists(all_4b, all_4a, rng),
+    }
 
     payload = {
         "evaluation_protocol": "unity_physx4_pil",
         "pooled_episodes_per_comparison": len(spwm_4b),
+        "pooled_episodes_across_table4_conditions": len(all_4b),
         "seeds": list(SEEDS),
         "bootstrap_resamples": 10000,
         "table2_paired_tests": table2_tests,
         "table4_paired_tests": table4_tests,
+        "table4_pooled_750_tests": table4_pooled_750_tests,
     }
     out_path = Path(args.output_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)

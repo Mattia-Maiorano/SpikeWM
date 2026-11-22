@@ -85,10 +85,10 @@ Implemented in [spwm/training/contact_stabilization.py](file:///Users/Mattia/Des
 * **Equalized Unity PhysX 4 `N=25` Validation Selection (`[3200, 3224]`, [run_unity_pil_val_selection.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/run_unity_pil_val_selection.py)):**
   Before any test evaluation on `[3600, 3649]`, all `42` candidate checkpoints across `SPWM` (5 per seed), `ANN-Rate` (5 per seed), `Continuous RSSM` (2 per seed), and `Deep GRU` (2 per seed) are evaluated under identical `v0.14.0` Unity PhysX 4 PIL (`results/unity_pil/val_checkpoint_selection.json`). Winners by `max(grasp_success_rate_pct)` with tie-break `min(terminal_error_cm)` then `min(terminal_placement_accuracy_cm)`:
   * **`SPWM` (`77.3 ± 2.3%` 3-seed Val mean):** Seed 42 selects **`model`** (`76.0%`, `0.61 / 1.37 cm`, `phi1 w>0 = 44.0%`), Seed 101 selects **`checkpoint_phase_4`** (`80.0%`, `0.64 / 1.97 cm`, `phi1 w>0 = 27.5%`, identical to `model.pt`), Seed 2024 selects **`model`** (`76.0%`, `0.59 / 1.63 cm`, `phi1 w>0 = 38.5%`).
-  * **`ANN-Rate` (`52.0%` mean):** Selects `checkpoint_phase_4` on all 3 seeds (`56.0% / 32.0% / 68.0%`).
-  * **`Deep GRU` (`45.3%` mean):** Selects `model` on all 3 seeds (`56.0% / 44.0% / 36.0%`).
-  * **`Continuous RSSM` (`20.0%` mean):** Selects `model` (`16.0%`, `20.0%`) and `model_pre_dagger_60ep` (`24.0%`, Seed 101).
-* **Optimization & Training Budget Parity ([training_budget_parity.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/training_budget_parity.json), `contact_stabilization_metrics.json`):** `SPWM` (`392,141` params) trains Phase 0 (`160` epochs, disjoint), Phase 1 (`240/240/260` epochs to `checkpoint_phase_1.pt`), and lightweight Stage 1+2 contact stabilization `C6b -> F4b` (`50 + 30` epochs updating `predictor + critic` only; `475.9 s`, `463.0 s`, `463.6 s` wall-clock on MPS for Seeds `42, 101, 2024`). `ANN-Rate` trains `160+240` decoupled epochs (`5.61–5.74 h`), while `Continuous RSSM` (`76–77` epochs, `0.95–0.98 h`) and `Deep GRU` (`80–99` epochs, `1.11–1.33 h`) backpropagate end-to-end across full 105-step trajectories.
+  * **`ANN-Rate (C6b -> F4b)` (`44.0 ± 4.0%` 3-seed Val mean):** Seed 42 selects **`checkpoint_phase_4`** (`44.0%`, `0.73 / 1.70 cm`, `phi1 w>0 = 12.0%`), Seed 101 selects **`checkpoint_phase_4`** (`48.0%`, `0.82 / 2.41 cm`, `phi1 w>0 = 4.5%`), Seed 2024 selects **`checkpoint_phase_3`** (`40.0%`, `0.60 / 2.81 cm`, `phi1 w>0 = 14.0%`).
+  * **`Deep GRU` (`45.3 ± 10.1%` mean):** Selects `model` on all 3 seeds (`56.0% / 44.0% / 36.0%`).
+  * **`Continuous RSSM` (`20.0 ± 4.0%` mean):** Selects `model` (`16.0%`, `20.0%`) and `model_pre_dagger_60ep` (`24.0%`, Seed 101).
+* **Optimization & Training Budget Parity ([training_budget_parity.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/training_budget_parity.json), `contact_stabilization_metrics.json`):** Both `SPWM` and `ANN-Rate` (`392,141` total / `317,900` active params) train Phase 0 (`160` epochs, disjoint), Phase 1 (`240/240/260` epochs to `checkpoint_phase_1.pt`), and the identical two-stage contact stabilization `C6b -> F4b` (`50 + 30` epochs updating `predictor + critic` only with `0.00e+00` frozen Phase 0 diff; `475.9 s`, `463.0 s`, `463.6 s` wall-clock on MPS for `SPWM` vs `926.0 s`, `920.2 s`, `934.0 s` for `ANN-Rate`). `Continuous RSSM` (`76–77` epochs, `0.95–0.98 h`) and `Deep GRU` (`80–99` epochs, `1.11–1.33 h`) backpropagate end-to-end across full 105-step trajectories.
 
 ---
 
@@ -109,11 +109,13 @@ Implemented in [spwm/training/contact_stabilization.py](file:///Users/Mattia/Des
 .venv/bin/python experiments/train_multiseed.py \
   --seeds 101 2024 --rep-epochs 160 --m1-epochs 240 --output-dir results/multiseed
 
-# 3. Canonical v0.14.0 M1 Contact Stabilization & OOD Symplectic Alignment (C6b -> F4b)
+# 3. Canonical v0.14.1 M1 Contact Stabilization & OOD Symplectic Alignment (C6b -> F4b) for SPWM & ANN-Rate
 PYTHONPATH=. .venv/bin/python experiments/train_m1_contact_stabilization.py \
-  --seeds 42 101 2024 --device mps
+  --model-type spwm --seeds 42 101 2024 --device mps
+PYTHONPATH=. .venv/bin/python experiments/train_m1_contact_stabilization.py \
+  --model-type ann_rate --seeds 42 101 2024 --device mps
 
-# 4. Parameter-Matched ANN-Rate Ablation (per seed, 160 rep + 240 M1 epochs)
+# 4. Parameter-Matched ANN-Rate Base Phase 0 + Phase 1 Warmup (per seed, 160 rep + 240 M1 epochs)
 .venv/bin/python experiments/train_ann_ablation.py --seed 42 --output-dir results/ann_ablation
 
 # 5. Equalized Continuous Recurrent Baselines (Multi-Step SE(3) + AR(1) + ClosedLoopBuffer DAgger)

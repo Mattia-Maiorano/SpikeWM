@@ -113,28 +113,28 @@
     },
     "ann_rate_continuous": {
       "nominal": {
-        "grasp_success_rate_pct": 46.0,
-        "min_placement_error_mean_cm": 1.1612745195627212,
-        "terminal_error_mean_cm": 2.1771812576055525,
-        "mean_joint_accel_rad_s2": 0.007888334025628864,
-        "pre_attachment_ee_dispersion_cm": 5.653825135095876,
-        "post_attachment_ee_dispersion_cm": 2.0801340495688576
+        "grasp_success_rate_pct": 28.000000000000004,
+        "min_placement_error_mean_cm": 0.8300089377164841,
+        "terminal_error_mean_cm": 1.8875557380914687,
+        "mean_joint_accel_rad_s2": 0.007490870412439108,
+        "pre_attachment_ee_dispersion_cm": 4.119246047872175,
+        "post_attachment_ee_dispersion_cm": 1.8772519379854204
       },
       "sensory_noise_1pct": {
-        "grasp_success_rate_pct": 44.0,
-        "min_placement_error_mean_cm": 1.2835660222172738,
-        "terminal_error_mean_cm": 2.3673713409900667,
-        "mean_joint_accel_rad_s2": 0.008084961734712124,
-        "pre_attachment_ee_dispersion_cm": 5.561485955627624,
-        "post_attachment_ee_dispersion_cm": 2.215308684195791
+        "grasp_success_rate_pct": 20.0,
+        "min_placement_error_mean_cm": 0.8767481517791748,
+        "terminal_error_mean_cm": 2.251304017305374,
+        "mean_joint_accel_rad_s2": 0.007494262200780213,
+        "pre_attachment_ee_dispersion_cm": 4.020971619113256,
+        "post_attachment_ee_dispersion_cm": 2.025436858832836
       },
       "payload_4_80kg": {
-        "grasp_success_rate_pct": 20.0,
-        "min_placement_error_mean_cm": 1.1219625502824784,
-        "terminal_error_mean_cm": 2.1401788425445556,
-        "mean_joint_accel_rad_s2": 0.0082458461727947,
-        "pre_attachment_ee_dispersion_cm": 5.6856450243395225,
-        "post_attachment_ee_dispersion_cm": 2.150544236387525
+        "grasp_success_rate_pct": 12.0,
+        "min_placement_error_mean_cm": 0.8255831384658814,
+        "terminal_error_mean_cm": 1.8458338618278503,
+        "mean_joint_accel_rad_s2": 0.007703711073845625,
+        "pre_attachment_ee_dispersion_cm": 4.181033708974049,
+        "post_attachment_ee_dispersion_cm": 1.8495880401560236
       }
     }
   },
