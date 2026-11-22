@@ -132,6 +132,28 @@ From [paired_significance_tests.json](file:///Users/Mattia/Desktop/Studies/Temp/
 
 * **Transparent Parity Candor (`Deep GRU Open-Loop` vs `Residual-Gated`):** Under the identical shared `HO2` handover rule, `Deep GRU (Residual-Gated)` triggers visual handover on `72.0–84.7%` of episodes / `34.3–36.1%` of $\phi_t=1$ steps without `SPWM`'s `K_gate` / stasis / coincidence protection, regressing `-12.67 pp` across pooled `N=750` Table 4 relative to `Deep GRU (Open-Loop, w_t=0)` (`48.80% -> 36.13%`). Even against **`Deep GRU (Open-Loop, w_t=0)`** at its interference-free ceiling (`48.80%` pooled `N=750`), `SPWM Stage 4b` (`52.40%` pooled `N=750`) delivers **`+16.0 pp` higher grasp success under `1.0%` sensory noise (`59.3% vs 43.3%`, `44/20`, Exact McNemar `p = 0.00369`)**, **`+3.60 pp` higher overall `N=750` grasp rate (`132/105`, `p = 0.0910`)**, **nearly `2×` lower minimum placement error across all 750 episodes (`0.668 vs 1.307 cm`, `-0.639 cm [-0.709, -0.569]`, Wilcoxon `p = 1.75e-62`)**, **significantly lower terminal error (`1.790 vs 2.076 cm`, `-0.286 cm [-0.410, -0.166]`, Wilcoxon `p = 0.00112`)**, `1.73×` faster CPU MPPI latency (`23.5 vs 40.6 ms/step`), and `16.7×` lower `H=100` velocity MSE (`0.00523 vs 0.08716`). Conversely, `SPWM Stage 4b` actively **benefits** `+6.0 pp` in Table 2 and `+5.20 pp` (`p = 0.00557`) across pooled `N=750` Table 4 from live 3D visual loop closure (`83.3% / 40.0%`).
 
+### 4.3 Coincidence-Filter Parity Ablation Under `1.0%` Sensory Noise (`N=150` Pooled, `[3600, 3649]`)
+From [coincidence_filter_ablation_summary.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/coincidence_filter_ablation/coincidence_filter_ablation_summary.json) ([run_coincidence_filter_parity_ablation.py](file:///Users/Mattia/Desktop/Studies/Temp/scripts/diagnostics/run_coincidence_filter_parity_ablation.py)): evaluating frozen `N=25` validation-selected `Deep GRU` and `ANN-Rate` checkpoints **with `SPWM`'s density-gated spatial coincidence filter (`_suppress_sparse_speckle`, $\theta_{\text{dens}}=0.005$) enabled** prior to `EventEncoder` and activity $a_t$ under `1.0%` uniform background event noise (`0.0%` online false-activation rate verified on clean nominal `Deep GRU` Seed 42 frames; `99.3–99.7%` activation under `1.0%` noise):
+
+| Model + Front-End (`1.0%` Noise, $N=150$) | Per-Seed (`42 / 101 / 2024`) | Succ (`Mean ± Std %`) | Min Err (cm) | Term Err (cm) | Term Rot (rad) | $\|\Delta^2 \mathbf{q}\|$ | $\|\Delta^3 \mathbf{q}\|$ | Flips | Latency (ms) | Filter Trig (%) | $w>0$ Ep / $\phi_1$ Step (%) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`SPWM Stage 4b` (Reference)** | **`52.0 / 58.0 / 68.0`** | **`59.3 ± 8.1`** | **`0.65 ± 0.04`** | **`1.71 ± 0.41`** | — (`0.0623` @ $t_c$) | `0.00724` | `0.00706` | `21.76` | `23.6` | `~99.5` | `80.7 / 37.9` |
+| `Deep GRU (Res.-Gated)` + Filter | `40.0 / 44.0 / 36.0` | `40.0 ± 4.0` | `1.43 ± 0.09` | `2.28 ± 0.19` | `0.0568 ± 0.0016` | `0.00533` | `0.00488` | `14.82` | `39.5` | `99.7` | `75.3 / 35.7` |
+| `Deep GRU (Open-Loop, w_t=0)` + Filter | `38.0 / 58.0 / 60.0` | `52.0 ± 12.2` | `1.41 ± 0.12` | `2.14 ± 0.07` | `0.0521 ± 0.0028` | **`0.00526`** | **`0.00472`** | **`13.96`** | `39.9` | `99.7` | `0.0 / 0.0` |
+| `ANN-Rate (Stab., Res.-Gated)` + Filter | `30.0 / 46.0 / 22.0` | `32.7 ± 12.2` | `0.80 ± 0.11` | `2.42 ± 0.68` | `0.0504 ± 0.0068` | `0.01021` | `0.01013` | `24.39` | **`22.8`** | `99.3` | `31.3 / 13.4` |
+| `ANN-Rate (Pre-Stab., Res.-Gated)` + Filter | `46.0 / 46.0 / 48.0` | `46.7 ± 1.2` | `1.07 ± 0.02` | `2.15 ± 0.35` | **`0.0462 ± 0.0028`** | `0.00802` | `0.00708` | `20.71` | `23.5` | `99.4` | `26.7 / 8.5` |
+
+* **1. Gain from Coincidence Filter Alone (`Filtered vs. Unfiltered` under `1.0%` Noise, $N=150$):**
+  * `Deep GRU (Res.-Gated)`: `+4.7 pp` (`40.0% vs 35.3%`, `n10/n01 = 25/18`, Exact McNemar `p = 0.360`); Min error **`-0.457 cm [-0.659, -0.255]`** (`p = 4.08e-06`); Term error `-0.065 cm [-0.265, +0.135]` (`p = 0.379`).
+  * `Deep GRU (Open-Loop, w_t=0)`: `+8.7 pp` (`52.0% vs 43.3%`, `n10/n01 = 27/14`, Exact McNemar `p = 0.0596`); Min error **`-0.535 cm [-0.745, -0.324]`** (`p = 2.41e-07`); Term error **`-0.226 cm [-0.442, -0.005]`** (`p = 0.00757`).
+  * `ANN-Rate (Stab., Res.-Gated)`: `+3.3 pp` (`32.7% vs 29.3%`, `n10/n01 = 25/20`, Exact McNemar `p = 0.551`); Min error `-0.003 cm [-0.079, +0.073]` (`p = 0.929`); Term error `-0.087 cm [-0.288, +0.110]` (`p = 0.288`).
+  * `ANN-Rate (Pre-Stab., Res.-Gated)`: `+8.7 pp` (`46.7% vs 38.0%`, `n10/n01 = 26/13`, Exact McNemar `p = 0.0533`); Min error **`-0.149 cm [-0.252, -0.048]`** (`p = 0.0236`); Term error **`-0.362 cm [-0.485, -0.241]`** (`p = 1.49e-07`).
+* **2. Remaining Spiking Advantage (`SPWM Stage 4b` vs. Coincidence-Filtered Baselines under `1.0%` Noise, $N=150$):**
+  * vs. `Deep GRU (Res.-Gated) + Filter`: **`+19.3 pp`** (`59.3% vs 40.0%`, `n10/n01 = 47/18`, Exact McNemar **`p = 0.000422`**); Min error **`-0.779 cm [-0.939, -0.625]`** (Wilcoxon **`p = 9.07e-17`**); Term error **`-0.575 cm [-0.850, -0.319]`** (**`p = 0.000226`**).
+  * vs. `Deep GRU (Open-Loop) + Filter`: `+7.3 pp` (`59.3% vs 52.0%`, `n10/n01 = 30/19`, Exact McNemar `p = 0.152`); Min error **`-0.762 cm [-0.930, -0.606]`** (Wilcoxon **`p = 1.45e-16`**); Term error **`-0.430 cm [-0.722, -0.151]`** (**`p = 0.0456`**).
+  * vs. `ANN-Rate (Stab., Res.-Gated) + Filter`: **`+26.7 pp`** (`59.3% vs 32.7%`, `n10/n01 = 54/14`, Exact McNemar **`p = 1.11e-06`**); Min error **`-0.151 cm [-0.223, -0.080]`** (**`p = 6.11e-05`**); Term error **`-0.707 cm [-0.917, -0.499]`** (**`p = 2.55e-09`**).
+  * vs. `ANN-Rate (Pre-Stab., Res.-Gated) + Filter`: **`+12.7 pp`** (`59.3% vs 46.7%`, `n10/n01 = 45/26`, Exact McNemar **`p = 0.0319`**); Min error **`-0.422 cm [-0.566, -0.284]`** (**`p = 3.19e-07`**); Term error **`-0.440 cm [-0.631, -0.248]`** (**`p = 2.65e-05`**).
+
 ---
 
 ## 5. Mechanistic ALIF vs. `ANN-Rate`, Forensic Resolution, Energy (`Table 5`) & Audits
@@ -195,6 +217,7 @@ OMP_NUM_THREADS=2 PYTHONPATH=. .venv/bin/python scripts/run_unity_pil_val_select
 OMP_NUM_THREADS=2 PYTHONPATH=. .venv/bin/python scripts/run_unity_pil_benchmarks.py --device cpu
 PYTHONPATH=. .venv/bin/python scripts/diagnostics/export_training_budget_parity.py
 PYTHONPATH=. .venv/bin/python scripts/diagnostics/compute_paired_significance.py
+OMP_NUM_THREADS=2 PYTHONPATH=. .venv/bin/python scripts/diagnostics/run_coincidence_filter_parity_ablation.py --device cpu
 PYTHONPATH=. .venv/bin/python scripts/diagnostics/forensic_unity_pil_decomposition.py
 PYTHONPATH=. .venv/bin/python scripts/aggregate_corl_final_verification.py
 PYTHONPATH=. .venv/bin/python scripts/build_paper_context.py
