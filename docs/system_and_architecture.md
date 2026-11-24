@@ -1,4 +1,4 @@
-# 01 — System, Contracts, World Physics & Neural Architecture (v0.14.2)
+# 01 — System, Contracts, World Physics & Neural Architecture (v0.15.0)
 
 ---
 
