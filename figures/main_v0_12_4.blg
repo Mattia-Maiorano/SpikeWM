@@ -1,46 +1,47 @@
 This is BibTeX, Version 0.99e (TeX Live 2026)
 Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
 The top-level auxiliary file: main_v0_12_4.aux
-The style file: plain.bst
-Database file #1: main.bib
-You've used 16 entries,
-            2118 wiz_defined-function locations,
-            586 strings with 7890 characters,
-and the built_in function-call counts, 7700 in all, are:
-= -- 700
-> -- 513
-< -- 8
-+ -- 204
-- -- 186
-* -- 601
-:= -- 1246
-add.period$ -- 48
-call.type$ -- 16
-change.case$ -- 140
+I found no \bibdata command---while reading file main_v0_12_4.aux
+I found no \bibstyle command---while reading file main_v0_12_4.aux
+You've used 14 entries,
+            0 wiz_defined-function locations,
+            97 strings with 727 characters,
+and the built_in function-call counts, 0 in all, are:
+= -- 0
+> -- 0
+< -- 0
++ -- 0
+- -- 0
+* -- 0
+:= -- 0
+add.period$ -- 0
+call.type$ -- 0
+change.case$ -- 0
 chr.to.int$ -- 0
-cite$ -- 16
-duplicate$ -- 269
-empty$ -- 523
-format.name$ -- 186
-if$ -- 1594
+cite$ -- 0
+duplicate$ -- 0
+empty$ -- 0
+format.name$ -- 0
+if$ -- 0
 int.to.chr$ -- 0
-int.to.str$ -- 16
-missing$ -- 16
-newline$ -- 83
-num.names$ -- 32
-pop$ -- 166
-preamble$ -- 1
-purify$ -- 124
+int.to.str$ -- 0
+missing$ -- 0
+newline$ -- 0
+num.names$ -- 0
+pop$ -- 0
+preamble$ -- 0
+purify$ -- 0
 quote$ -- 0
-skip$ -- 201
+skip$ -- 0
 stack$ -- 0
-substring$ -- 398
-swap$ -- 89
-text.length$ -- 8
+substring$ -- 0
+swap$ -- 0
+text.length$ -- 0
 text.prefix$ -- 0
 top$ -- 0
-type$ -- 64
+type$ -- 0
 warning$ -- 0
-while$ -- 59
-width$ -- 18
-write$ -- 175
+while$ -- 0
+width$ -- 0
+write$ -- 0
+(There were 2 error messages)

@@ -67,6 +67,7 @@ class EpisodeResult:
     mean_joint_jerk_rad_s3: float = 0.0
     direction_flips: int = 0
     handover_weights_phi1: List[float] = field(default_factory=list)
+    payload_attached: bool = False
 
 
 class _RSSMPredictorAdapter(torch.nn.Module):
@@ -258,9 +259,6 @@ def _compute_residual_handover_weight(
         return 0.50
     if dist_obs < dist_pred and rot_obs < 0.08:
         return 0.40 * max(0.0, min(1.0, (dist_pred - 0.020) / 0.035))
-    if t >= t_c and dist_pred < 0.022 and rot_pred < 0.035:
-        if (dist_obs > dist_pred + 0.006 or rot_obs > rot_pred + 0.018) and dist_obs < 0.045 and rot_obs < 0.085:
-            return 0.25
     return 0.0
 
 
@@ -321,16 +319,15 @@ def run_episode(
         noise_rng = torch.Generator(device=device).manual_seed(seed_val)
 
     p1_indices = (phase_flags == 1).nonzero()
-    t_c = int(p1_indices[0].item()) if len(p1_indices) > 0 else 50
-    t_grasp = min(t_c + 7, q_gt.shape[0] - 1)
-    target_grasp_mat = fk.forward_homogeneous(q_gt[t_c : t_c + 1])[0].detach()
-    target_final_mat = fk.forward_homogeneous(q_gt[t_grasp : t_grasp + 1])[0].detach()
-    target_pos_t = target_grasp_mat[:3, 3]
-    target_pos = (float(target_pos_t[0].item()), float(target_pos_t[1].item()), float(target_pos_t[2].item()))
-    elevation = classify_elevation(target_pos[1])
-
-    t_start = max(5, t_c - approach_window)
-    max_t = min(t_grasp + 1, events.shape[1] - 1)
+    if unity_env is not None:
+        if len(p1_indices) == 0:
+            raise RuntimeError(f"Missing phase_flags == 1 for traj_id={traj_id}")
+        t_contact = int(p1_indices[0].item()) + 7
+    else:
+        t_contact = min(int(p1_indices[0].item()) + 7, q_gt.shape[0] - 1) if len(p1_indices) > 0 else 50
+    t_start = max(5, t_contact - approach_window)
+    t_end = min(t_contact + 10, q_gt.shape[0] - 1)
+    max_t = min(t_end + 1, events.shape[1] - 1)
     phys_stepper: Optional[ArticulatedArmPhysicsStepper] = None
     event_stream: Optional[OnlineEventCameraStream] = None
     burnin_events = events
@@ -345,10 +342,26 @@ def run_episode(
         )
         if obs0.warmup_events is None:
             raise RuntimeError(f"Unity bridge returned warmup_events=None for traj_id={traj_id}")
+        if obs0.grasp_lock_step is None:
+            raise RuntimeError(f"Unity bridge returned grasp_lock_step=None for traj_id={traj_id}")
+        assert obs0.grasp_lock_step == int(p1_indices[0].item()) + 7, (
+            f"grasp_lock_step mismatch for traj_id={traj_id}: "
+            f"obs0.grasp_lock_step={obs0.grasp_lock_step} != p1[0]+7={int(p1_indices[0].item()) + 7}"
+        )
+        t_contact = int(obs0.grasp_lock_step)
+        t_end = min(t_contact + 10, q_gt.shape[0] - 1)
+        max_t = min(t_end + 1, events.shape[1] - 1)
         curr_q_phys = obs0.q_phys
         burnin_events = obs0.warmup_events.to(device)
         if event_noise_prob > 0.0:
             burnin_events = apply_background_activity_noise(burnin_events, p_noise=event_noise_prob, generator=noise_rng)
+
+    target_grasp_mat = fk.forward_homogeneous(q_gt[t_contact : t_contact + 1])[0].detach()
+    all_target_mats = fk.forward_homogeneous(q_gt).detach()
+    target_final_mat = all_target_mats[t_end]
+    target_pos_t = target_grasp_mat[:3, 3]
+    target_pos = (float(target_pos_t[0].item()), float(target_pos_t[1].item()), float(target_pos_t[2].item()))
+    elevation = classify_elevation(target_pos[1])
 
     dyn_state = None
     if isinstance(model, _BaselineModelWrapper):
@@ -401,13 +414,17 @@ def run_episode(
     grasp_rot_err = 0.0
     target_pose_eval = target_grasp_mat
     q_eval_t = dec_start[0, :6]
+    payload_attached = False
 
-    for t in range(t_start, t_grasp + 1):
-        target_pose_eval = target_grasp_mat if t <= t_c else target_final_mat
+    for t in range(t_start, t_end + 1):
+        target_pose_eval = target_grasp_mat if t <= t_contact else all_target_mats[t]
         target_pos_t = target_pose_eval[:3, 3]
         if use_lookahead:
             target_pose_plan = torch.stack(
-                [target_grasp_mat if (t + tau) <= t_c else target_final_mat for tau in range(controller.horizon)],
+                [
+                    target_grasp_mat if (t + tau) <= t_contact else all_target_mats[min(t + tau, t_end)]
+                    for tau in range(controller.horizon)
+                ],
                 dim=0,
             )
         else:
@@ -426,13 +443,19 @@ def run_episode(
             dec_pred = model.physical_decoder(z_pred)
             q_des = dec_pred[0, :6].detach().cpu().numpy()
             dq_des = dec_pred[0, 6:12].detach().cpu().numpy()
+            if t == t_contact:
+                q_latch = curr_q_phys if unity_env is not None else phys_stepper.q
+                assert q_latch is not None
+                ee_curr = fk(torch.from_numpy(q_latch).to(device).unsqueeze(0))[0]
+                if float(torch.norm(ee_curr - target_grasp_mat[:3, 3]).item()) < 0.030:
+                    payload_attached = True
             if unity_env is not None:
                 assert curr_q_phys is not None
                 q_cmd = q_des + 4.0 * (q_des - curr_q_phys)
                 u_pd = np.clip(q_cmd / 3.14, -1.0, 1.0).astype(np.float32)
                 obs_next = unity_env.step(
                     action_u_t=u_pd,
-                    attach_payload=(t >= t_c),
+                    attach_payload=payload_attached,
                     dq_target=dq_des,
                 )
                 q_phys_next = obs_next.q_phys
@@ -447,24 +470,24 @@ def run_episode(
                 q_phys_next, p_phys_next, u_pd = phys_stepper.step_pd_target(
                     q_des=q_des,
                     dq_des=dq_des,
-                    payload_attached=(t >= t_c),
+                    payload_attached=payload_attached,
                 )
                 ev_online = event_stream.step(q_phys_next).to(device) if event_stream is not None else None
 
             if ev_online is not None:
-                u_pd_t = torch.from_numpy(u_pd).to(device).unsqueeze(0)
+                u_step_t = u_exec.unsqueeze(0)
                 if isinstance(model, _BaselineModelWrapper):
                     if model.model_type == "ann_rate":
-                        z_obs, dyn_state = model.step_online(ev_online, u_pd_t, curr_z, dyn_state)
+                        z_obs, dyn_state = model.step_online(ev_online, u_step_t, curr_z, dyn_state)
                         if use_handover and int(phase_flags[t].item()) == 1:
                             w_t = _compute_residual_handover_weight(
                                 fk,
                                 model.physical_decoder,
                                 z_pred,
                                 z_obs,
-                                target_final_mat,
+                                target_pose_eval,
                                 t,
-                                t_c,
+                                t_contact,
                                 dist_threshold=handover_dist_threshold,
                             )
                             handover_weights_phi1.append(float(w_t))
@@ -474,7 +497,7 @@ def run_episode(
                                 handover_weights_phi1.append(0.0)
                             curr_z = z_pred
                     elif use_handover and baseline_handover_mode != "open_loop" and int(phase_flags[t].item()) == 1:
-                        z_obs, dyn_state = model.step_online(ev_online, u_pd_t, curr_z, dyn_state)
+                        z_obs, dyn_state = model.step_online(ev_online, u_step_t, curr_z, dyn_state)
                         if baseline_handover_mode == "ungated":
                             handover_weights_phi1.append(1.0)
                             curr_z = z_obs
@@ -484,9 +507,9 @@ def run_episode(
                                 model.physical_decoder,
                                 z_pred,
                                 z_obs,
-                                target_final_mat,
+                                target_pose_eval,
                                 t,
-                                t_c,
+                                t_contact,
                                 dist_threshold=handover_dist_threshold,
                             )
                             handover_weights_phi1.append(float(w_t))
@@ -496,7 +519,6 @@ def run_episode(
                             handover_weights_phi1.append(0.0)
                         curr_z = z_pred
                 elif dyn_state is not None:
-                    u_step_t = u_exec.unsqueeze(0)
                     if int(phase_flags[t].item()) == 1:
                         sync_state = DynamicsState(
                             memory_state=dyn_state.memory_state,
@@ -518,9 +540,9 @@ def run_episode(
                                 model.physical_decoder,
                                 z_pred,
                                 z_obs,
-                                target_final_mat,
+                                target_pose_eval,
                                 t,
-                                t_c,
+                                t_contact,
                                 dist_threshold=handover_dist_threshold,
                             )
                             handover_weights_phi1.append(float(w_t))
@@ -568,14 +590,14 @@ def run_episode(
             z_gt_next = z_gt_seq[:, min(t + 1, max_t)]
             if use_handover and int(phase_flags[t].item()) == 1:
                 ee_pred_now = fk(model.physical_decoder(z_pred)[:, :6])[0].detach()
-                dist_final = float(torch.norm(ee_pred_now - target_final_mat[:3, 3]).item())
-                if t <= t_c + 2:
+                dist_final = float(torch.norm(ee_pred_now - target_pose_eval[:3, 3]).item())
+                if t <= t_contact + 2:
                     w_t = 0.40 * max(0.0, min(1.0, (dist_final - 0.032) / 0.04))
                 else:
                     dec_gt_now = model.physical_decoder(z_gt_next)
                     ee_gt_now = fk(dec_gt_now[:, :6])[0].detach()
-                    dist_gt = float(torch.norm(ee_gt_now - target_final_mat[:3, 3]).item())
-                    rot_gt = compute_rot_error(fk, dec_gt_now[0, :6], target_final_mat)
+                    dist_gt = float(torch.norm(ee_gt_now - target_pose_eval[:3, 3]).item())
+                    rot_gt = compute_rot_error(fk, dec_gt_now[0, :6], target_pose_eval)
                     if dist_final > 0.026 and dist_gt < 0.025 and rot_gt < 0.049:
                         w_t = 0.85
                     else:
@@ -594,11 +616,11 @@ def run_episode(
         err_cm = float((torch.norm(ee_t - target_pos_t) * 100.0).item())
         step_errors.append(err_cm)
 
-        if t == t_c:
+        if t == t_contact:
             grasp_err_cm = err_cm
             grasp_rot_err = compute_rot_error(fk, q_eval_t, target_grasp_mat)
 
-        if t == t_grasp:
+        if t == t_end:
             final_vel = float(torch.norm(p_eval_t).item())
             final_ee = (float(ee_t[0].item()), float(ee_t[1].item()), float(ee_t[2].item()))
 
@@ -611,7 +633,7 @@ def run_episode(
     is_spatially_stable = all(err < 3.0 for err in window_errors)
 
     # 2. Terminal Kinematic Stability: Low joint velocity at the moment of grasp (normalized for fast GT grasps)
-    gt_final_vel = float(torch.norm(p_gt[t_grasp]).item()) if p_gt is not None else None
+    gt_final_vel = float(torch.norm(p_gt[t_end]).item()) if p_gt is not None else None
     effective_vel_threshold = resolve_effective_vel_threshold(1.5, gt_final_vel)
     is_kinematically_stable = (final_vel < effective_vel_threshold)
     
@@ -621,7 +643,8 @@ def run_episode(
     # Require rotation error to be low (e.g., < 0.05, representing minor angular deviation)
     is_orientation_aligned = final_rot_err < 0.05 
 
-    is_success = bool(is_spatially_stable and is_kinematically_stable and is_orientation_aligned)
+    attached_ok = payload_attached if use_live_pil else True
+    is_success = bool(is_spatially_stable and is_kinematically_stable and is_orientation_aligned and attached_ok)
 
     q_arr = np.stack(q_history, axis=0)
     dq = np.diff(q_arr, axis=0)
@@ -650,6 +673,7 @@ def run_episode(
         mean_joint_jerk_rad_s3=mean_dddq,
         direction_flips=direction_flips,
         handover_weights_phi1=handover_weights_phi1,
+        payload_attached=payload_attached,
     )
 
 
@@ -1062,6 +1086,7 @@ def main() -> None:
         "total_benchmark_time_sec": float(elapsed_bench),
         "overall_metrics": {
             "grasp_success_rate_pct": overall_success_rate,
+            "prox_attach_rate_pct": float(np.mean([r.payload_attached for r in results]) * 100.0),
             "terminal_placement_accuracy_cm": overall_mean_error,
             "placement_accuracy_std_cm": overall_std_error,
             "terminal_error_cm": overall_terminal_error,

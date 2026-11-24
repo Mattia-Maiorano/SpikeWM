@@ -236,12 +236,13 @@ class MPPIStructuralScorer:
         actions = batch["actions"]
 
         p1_indices = (phase_flags == 1).nonzero()
-        t_c = int(p1_indices[0].item()) if len(p1_indices) > 0 else 50
-        t_grasp = min(t_c + 7, q_gt.shape[0] - 1)
+        t_c = min(int(p1_indices[0].item()) + 7, q_gt.shape[0] - 1) if len(p1_indices) > 0 else 50
+        t_grasp = min(t_c + 10, q_gt.shape[0] - 1)
         t_start = max(5, t_c - self.approach_window)
         max_t = min(t_grasp + 1, events.shape[1] - 1)
 
         # Project targets onto the reachable manifold of PhysicalDecoder via grounded latent states
+        all_target_mats: Optional[torch.Tensor] = None
         with torch.no_grad():
             z_start, dyn_state, z_gt_seq = ground_initial_state(
                 model,
@@ -250,8 +251,9 @@ class MPPIStructuralScorer:
                 actions=actions,
             )
             if physics_in_loop:
-                target_grasp_mat = self.fk.forward_homogeneous(q_gt[t_c : t_c + 1])[0].detach()
-                target_final_mat = self.fk.forward_homogeneous(q_gt[t_grasp : t_grasp + 1])[0].detach()
+                all_target_mats = self.fk.forward_homogeneous(q_gt).detach()
+                target_grasp_mat = all_target_mats[t_c]
+                target_final_mat = all_target_mats[t_grasp]
             else:
                 z_start = z_gt_seq[:, t_start]
                 z_gt_c = z_gt_seq[:, t_c]
@@ -311,10 +313,13 @@ class MPPIStructuralScorer:
         chunk_idx = 0
 
         curr_z = z_start.clone()
+        payload_attached = False
 
         for t in range(t_start, t_grasp + 1):
             # Target is first the object to grasp (t <= t_c), then the final position and rotation (t > t_c)
-            target_pose_mat = target_grasp_mat if t <= t_c else target_final_mat
+            target_pose_mat = (
+                target_grasp_mat if t <= t_c else (all_target_mats[t] if all_target_mats is not None else target_final_mat)
+            )
             target_pos_t = target_pose_mat[:3, 3]
 
             # Invalidate chunk at transition to immediately replan towards final position/rotation
@@ -331,7 +336,13 @@ class MPPIStructuralScorer:
                 if current_chunk is None or chunk_idx >= controller.chunk_size:
                     target_pose_plan = torch.stack(
                         [
-                            target_grasp_mat if (t + tau) <= t_c else target_final_mat
+                            target_grasp_mat
+                            if (t + tau) <= t_c
+                            else (
+                                all_target_mats[min(t + tau, t_grasp)]
+                                if all_target_mats is not None
+                                else target_final_mat
+                            )
                             for tau in range(controller.horizon)
                         ],
                         dim=0,
@@ -363,28 +374,31 @@ class MPPIStructuralScorer:
                     dec_pred = model.physical_decoder(z_pred)
                     q_des = dec_pred[0, :6].detach().cpu().numpy()
                     dq_des = dec_pred[0, 6:12].detach().cpu().numpy()
+                    if t == t_c:
+                        ee_curr = self.fk(torch.from_numpy(phys_stepper.q).to(z_pred.device).unsqueeze(0))[0]
+                        if float(torch.norm(ee_curr - target_grasp_mat[:3, 3]).item()) < 0.030:
+                            payload_attached = True
                     q_phys_next, p_phys_next, u_pd = phys_stepper.step_pd_target(
                         q_des=q_des,
                         dq_des=dq_des,
-                        payload_attached=(t >= t_c),
+                        payload_attached=payload_attached,
                     )
                     ev_online = event_stream.step(q_phys_next).to(z_pred.device)
-                    u_pd_t = torch.from_numpy(u_pd).to(z_pred.device).unsqueeze(0)
                     z_obs, dyn_state = step_grounded(
                         model,
                         ev_online,
                         dyn_state,
                         in_sensory_phase=True,
                         unconstrained=False,
-                        action=u_pd_t,
+                        action=u_in,
                     )
                     if int(phase_flags[t].item()) == 1:
                         ee_pred_now = self.fk(dec_pred[:, :6])[0].detach()
-                        dist_pred = float(torch.norm(ee_pred_now - target_final_mat[:3, 3]).item())
+                        dist_pred = float(torch.norm(ee_pred_now - target_pose_mat[:3, 3]).item())
                         dec_obs = model.physical_decoder(z_obs)
                         ee_obs_now = self.fk(dec_obs[:, :6])[0].detach()
-                        dist_obs = float(torch.norm(ee_obs_now - target_final_mat[:3, 3]).item())
-                        rot_obs = compute_rot_error(self.fk, dec_obs[0, :6], target_final_mat)
+                        dist_obs = float(torch.norm(ee_obs_now - target_pose_mat[:3, 3]).item())
+                        rot_obs = compute_rot_error(self.fk, dec_obs[0, :6], target_pose_mat)
                         if dist_pred > 0.026 and dist_obs < 0.025 and rot_obs < 0.049:
                             w_t = 0.85
                         elif dist_obs < dist_pred and t <= t_c + 2:
@@ -487,6 +501,8 @@ class MPPIStructuralScorer:
             final_rot,
             gt_final_vel=gt_final_vel,
         )
+        if physics_in_loop and not use_expert_actions:
+            is_success = bool(is_success and payload_attached)
         window_errors = step_errors[-3:] if len(step_errors) >= 3 else step_errors
         steady_state_error = float(np.mean(window_errors))
         mean_cartesian_err_cm = float(np.mean(step_errors))

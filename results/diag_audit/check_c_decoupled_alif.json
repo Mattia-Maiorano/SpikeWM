@@ -1,0 +1,59 @@
+{
+  "nominal": {
+    "label": "DecoupledALIF_nominal",
+    "elapsed_s": 52.01,
+    "proximity_attach_pct": 100.0,
+    "success_pct": 60.0,
+    "min_err_cm": 0.4316386752575636,
+    "term_err_cm": 1.583890479207039,
+    "final_rot_rad": 0.04672371920198202,
+    "recoil_window_mean_cm": 1.5374221432656048,
+    "rgh_ep_pct": 10.0,
+    "rgh_step_pct": 2.571428571428571,
+    "state_err_vs_q_phys_post_phi1": {
+      "steps": 300,
+      "pred_pos_cm": 0.9503586721668641,
+      "obs_pos_cm": 3.24611042752862,
+      "pred_rot_rad": 0.056086663901805875,
+      "obs_rot_rad": 0.09415397027507424
+    }
+  },
+  "noise_1pct": {
+    "label": "DecoupledALIF_noise_1pct",
+    "elapsed_s": 51.81,
+    "proximity_attach_pct": 100.0,
+    "success_pct": 62.0,
+    "min_err_cm": 0.40546160012483595,
+    "term_err_cm": 1.5738570177555085,
+    "final_rot_rad": 0.045806408207863566,
+    "recoil_window_mean_cm": 1.5498701396882535,
+    "rgh_ep_pct": 18.0,
+    "rgh_step_pct": 2.857142857142857,
+    "state_err_vs_q_phys_post_phi1": {
+      "steps": 300,
+      "pred_pos_cm": 0.9561144130428633,
+      "obs_pos_cm": 2.8535861283540727,
+      "pred_rot_rad": 0.05498346766922623,
+      "obs_rot_rad": 0.0770068959146738
+    }
+  },
+  "mass_480kg": {
+    "label": "DecoupledALIF_mass_480kg",
+    "elapsed_s": 51.56,
+    "proximity_attach_pct": 100.0,
+    "success_pct": 30.0,
+    "min_err_cm": 0.48313376650214196,
+    "term_err_cm": 1.9327819168567657,
+    "final_rot_rad": 0.057543507516384124,
+    "recoil_window_mean_cm": 1.795672214537859,
+    "rgh_ep_pct": 16.0,
+    "rgh_step_pct": 1.8571428571428572,
+    "state_err_vs_q_phys_post_phi1": {
+      "steps": 300,
+      "pred_pos_cm": 1.4980259306232135,
+      "obs_pos_cm": 3.2981080790857473,
+      "pred_rot_rad": 0.07865653429180383,
+      "obs_rot_rad": 0.09470426331584653
+    }
+  }
+}

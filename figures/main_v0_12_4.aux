@@ -2,94 +2,141 @@
 \providecommand\hyper@newdestlabel[2]{}
 \providecommand\HyField@AuxAddToFields[1]{}
 \providecommand\HyField@AuxAddToCoFields[2]{}
-\citation{gallego2020event}
-\citation{hafner2019learning}
-\citation{cho2014learning}
-\citation{bellec2020solution}
-\citation{williams2017information}
-\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{2}{section.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Architectural Insight.}{2}{section*.1}\protected@file@percent }
-\citation{ross2011reduction}
-\citation{orchard2021efficient}
-\citation{hafner2019learning}
-\citation{hafner2020dream}
-\citation{cho2014learning}
-\citation{shi2015convolutional}
-\citation{greydanus2019hamiltonian}
-\citation{jin2020sympnets}
-\citation{zhong2020symplectic}
-\citation{gallego2020event}
-\citation{neftci2019surrogate}
-\citation{bellec2020solution}
-\citation{davies2018loihi}
-\citation{orchard2021efficient}
-\@writefile{toc}{\contentsline {section}{\numberline {2}Related Work}{3}{section.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Latent World Models for Control.}{3}{section*.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Neuromorphic Perception and Spiking Control.}{3}{section*.3}\protected@file@percent }
-\citation{williams2017information}
-\citation{hafner2019learning}
+\citation{williams2017mppi}
+\citation{hafner2019planet}
+\citation{ross2011dagger}
+\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{section.1}\protected@file@percent }
+\citation{hafner2019planet}
+\citation{hafner2020dreamer}
 \citation{hansen2024tdmpc2}
-\citation{finn2016deep}
-\@writefile{toc}{\contentsline {paragraph}{Latent Sampling-Based Planning.}{4}{section*.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {3}Methodology: Spiking Predictive World Model (SPWM)}{4}{section.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Hybrid Decoupled Phase-Space Architecture \& Dual-Camera Fusion}{4}{subsection.3.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Dual-Timescale ALIF Estimator \& Anti-Evanescence Stasis Gate}{4}{subsection.3.2}\protected@file@percent }
+\citation{williams2017mppi}
+\citation{ross2011dagger}
+\citation{greydanus2019hnn}
+\citation{cranmer2020lnn}
+\citation{zhong2020dissipative}
+\citation{gallego2022event}
+\citation{falanga2020dynamic}
+\citation{paredes2024fully}
 \citation{neftci2019surrogate}
-\@writefile{toc}{\contentsline {paragraph}{Solving the Event-Stasis Paradox.}{5}{section*.5}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Dissipative Attractor Surrogate ($M_1$) vs.\ Conservative Priors}{5}{subsection.3.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Parameter-Matched Continuous Rate Equations (\texttt  {ANN-Rate} Ablation)}{6}{subsection.3.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.5}Decoupled 2-Phase / 4-Latch Training Curriculum}{6}{subsection.3.5}\protected@file@percent }
-\citation{ross2011reduction}
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.6}Smooth Latent MPPI, 2-Stage $\text  {SE}(3)$ Lookahead \& Quality-Gated Rejection}{7}{subsection.3.6}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Residual-Gated Sensory Handover as a Quality-Verified Rejection Gate.}{7}{section*.6}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {4}Experimental Setup}{7}{section.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Dataset \& Synchronous Unity PhysX~4 Closed-Loop Bridge.}{7}{section*.7}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{PIL Success Criteria \& Equalized Validation Selection.}{8}{section*.8}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Optimization Parity \& Statistical Testing.}{8}{section*.9}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {5}Results and Analysis}{8}{section.5}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Multi-Horizon Open-Loop Velocity Stability}{8}{subsection.5.1}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Multi-Horizon Open-Loop Rollout MSE ($N=400$ Test Split $[3600, 3999]$, $t_{\text  {start}}=4$). Position ($\text  {rad}^2$) and Velocity ($\text  {rad}^2/\text  {s}^2$) MSE (mean $\pm $ seed std across 3 equalized seeds where applicable).}}{9}{table.1}\protected@file@percent }
-\newlabel{tab:open_loop}{{1}{9}{Multi-Horizon Open-Loop Rollout MSE ($N=400$ Test Split $[3600, 3999]$, $t_{\text {start}}=4$). Position ($\text {rad}^2$) and Velocity ($\text {rad}^2/\text {s}^2$) MSE (mean $\pm $ seed std across 3 equalized seeds where applicable)}{table.1}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Synchronous Unity PhysX~4 PIL Manipulation Benchmark}{9}{subsection.5.2}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Synchronous Unity PhysX~4 Physics-in-the-Loop (PIL) Benchmark (50 Unseen Test Episodes $[3600, 3649]$, 3D \texttt  {EventCameraLogDiff.compute}, Payload \texttt  {FixedJoint} at $t \ge t_c$, Causal Proportional Servo Lead $k_p=4.0$). All learned multi-seed models use identical $N=25$ validation-selected checkpoints ($[3200, 3224]$). Mean $\pm $ seed std across Seeds $42, 101, 2024$.}}{10}{table.2}\protected@file@percent }
-\newlabel{tab:pil_benchmark}{{2}{10}{Synchronous Unity PhysX~4 Physics-in-the-Loop (PIL) Benchmark (50 Unseen Test Episodes $[3600, 3649]$, 3D \texttt {EventCameraLogDiff.compute}, Payload \texttt {FixedJoint} at $t \ge t_c$, Causal Proportional Servo Lead $k_p=4.0$). All learned multi-seed models use identical $N=25$ validation-selected checkpoints ($[3200, 3224]$). Mean $\pm $ seed std across Seeds $42, 101, 2024$}{table.2}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Mechanistic ALIF vs.\ ANN-Rate Analysis \& Hyperparameter Sensitivity Audit}{10}{subsection.5.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{ANN-Rate $3\times 3$ Hyperparameter Audit.}{10}{section*.10}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Discrete Masking, Dispersion Suppression \& Threshold Adaptation Ablation ($\gamma =0.0$ vs.\ $\gamma =0.18$).}{10}{section*.11}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Zero-Shot Unity PhysX~4 Physical \& Sensory Robustness (50 Test Episodes $[3600, 3649]$, 3 Seeds $42, 101, 2024$, $N=25$ Val-Selected). Succ (\%) $\pm $ seed std / Min Err (cm) / Term Err (cm). Results are collected from a separate Unity PhysX~4 batchmode execution pass; minor nominal differences relative to Table~\ref {tab:pil_benchmark} reflect PhysX solver non-determinism across runs. Paired $N=150$ Wilcoxon tests show SPWM Stage~4b achieves significantly lower Min Err than both Deep GRU ($p \le 0.00148$) and ANN-Rate ($p \le 0.0464$) across all 5 conditions.}}{11}{table.3}\protected@file@percent }
-\newlabel{tab:robustness}{{3}{11}{Zero-Shot Unity PhysX~4 Physical \& Sensory Robustness (50 Test Episodes $[3600, 3649]$, 3 Seeds $42, 101, 2024$, $N=25$ Val-Selected). Succ (\%) $\pm $ seed std / Min Err (cm) / Term Err (cm). Results are collected from a separate Unity PhysX~4 batchmode execution pass; minor nominal differences relative to Table~\ref {tab:pil_benchmark} reflect PhysX solver non-determinism across runs. Paired $N=150$ Wilcoxon tests show SPWM Stage~4b achieves significantly lower Min Err than both Deep GRU ($p \le 0.00148$) and ANN-Rate ($p \le 0.0464$) across all 5 conditions}{table.3}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}Unity PhysX~4 OOD Robustness \& Live Visual Loop Closure}{11}{subsection.5.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.5}3-Seed 6-Row Disentangled Ablation \& Validation Selection Finding}{11}{subsection.5.5}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Full 3-Seed 6-Row Unity PhysX~4 SPWM PIL Ablation (50 Test Episodes $[3600, 3649]$, $t \ge t_c$, Seeds $42, 101, 2024$). Stages 3b--4b use identical $N=25$ validation-selected checkpoints on $[3200, 3224]$ (Latch Phases 4/1/1).}}{12}{table.4}\protected@file@percent }
-\newlabel{tab:ablation}{{4}{12}{Full 3-Seed 6-Row Unity PhysX~4 SPWM PIL Ablation (50 Test Episodes $[3600, 3649]$, $t \ge t_c$, Seeds $42, 101, 2024$). Stages 3b--4b use identical $N=25$ validation-selected checkpoints on $[3200, 3224]$ (Latch Phases 4/1/1)}{table.4}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Standby Recurrent Core vs.\ Full End-to-End Closed-Loop Energy Profile (Intel Loihi-2 $1.5\,\text  {pJ/SOP}$ excluding passive membrane leak vs.\ Jetson Orin $0.9\,\text  {pJ/MAC}$, $7{,}680$ MPPI Rollouts/Step).}}{12}{table.5}\protected@file@percent }
-\newlabel{tab:energy}{{5}{12}{Standby Recurrent Core vs.\ Full End-to-End Closed-Loop Energy Profile (Intel Loihi-2 $1.5\,\text {pJ/SOP}$ excluding passive membrane leak vs.\ Jetson Orin $0.9\,\text {pJ/MAC}$, $7{,}680$ MPPI Rollouts/Step)}{table.5}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.6}Standby Core vs.\ Full-System Energy Profiling}{12}{subsection.5.6}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {6}Discussion, Limitations, and Outlook}{12}{section.6}\protected@file@percent }
-\bibstyle{plain}
-\bibdata{main}
-\bibcite{bellec2020solution}{1}
-\bibcite{cho2014learning}{2}
-\bibcite{davies2018loihi}{3}
-\bibcite{finn2016deep}{4}
-\bibcite{gallego2020event}{5}
-\bibcite{greydanus2019hamiltonian}{6}
-\bibcite{hafner2020dream}{7}
-\bibcite{hafner2019learning}{8}
-\bibcite{hansen2024tdmpc2}{9}
-\bibcite{jin2020sympnets}{10}
-\bibcite{neftci2019surrogate}{11}
-\bibcite{orchard2021efficient}{12}
-\bibcite{ross2011reduction}{13}
-\bibcite{shi2015convolutional}{14}
-\bibcite{williams2017information}{15}
-\bibcite{zhong2020symplectic}{16}
-\@writefile{toc}{\contentsline {section}{\numberline {A}Paired Significance Tests ($N=150$), Validation Selection \& Compute Parity}{15}{appendix.A}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces Paired Statistical Significance Across $N=150$ Pooled Unity PhysX~4 Test Episodes ($3\text  { seeds} \times 50\text  { episodes}$ $[3600, 3649]$). Exact two-sided McNemar $p$-values on binary grasp success ($n_{10}$ / $n_{01}$ discordant pairs) and two-sided Wilcoxon signed-rank $p$-values with $10{,}000$-resample 95\% bootstrap CIs on continuous errors (SPWM minus Comparator; negative indicates lower SPWM error).}}{15}{table.A6}\protected@file@percent }
-\newlabel{tab:significance}{{6}{15}{Paired Statistical Significance Across $N=150$ Pooled Unity PhysX~4 Test Episodes ($3\text { seeds} \times 50\text { episodes}$ $[3600, 3649]$). Exact two-sided McNemar $p$-values on binary grasp success ($n_{10}$ / $n_{01}$ discordant pairs) and two-sided Wilcoxon signed-rank $p$-values with $10{,}000$-resample 95\% bootstrap CIs on continuous errors (SPWM minus Comparator; negative indicates lower SPWM error)}{table.A6}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {7}{\ignorespaces Equalized Unity PhysX~4 $N=25$ Validation Selection ($[3200, 3224]$, All 42 Candidates) \& Training Compute Parity. Candidate abbreviations: \texttt  {P1}--\texttt  {P4} denote Latch Phases~1--4, \texttt  {M} denotes the final saved model, \texttt  {pre60} denotes the pre-DAgger 60-epoch checkpoint for Continuous RSSM, and \texttt  {pre} denotes the pre-DAgger checkpoint for Deep GRU.}}{15}{table.A7}\protected@file@percent }
-\newlabel{tab:val_sweep}{{7}{15}{Equalized Unity PhysX~4 $N=25$ Validation Selection ($[3200, 3224]$, All 42 Candidates) \& Training Compute Parity. Candidate abbreviations: \texttt {P1}--\texttt {P4} denote Latch Phases~1--4, \texttt {M} denotes the final saved model, \texttt {pre60} denotes the pre-DAgger 60-epoch checkpoint for Continuous RSSM, and \texttt {pre} denotes the pre-DAgger checkpoint for Deep GRU}{table.A7}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {B}Verified Parameter Census, Hyperparameters \& Compute Stack}{15}{appendix.B}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {8}{\ignorespaces Verified Parameter Census, Hyperparameters, and Compute Stack.}}{15}{table.A8}\protected@file@percent }
-\newlabel{tab:appendix_b}{{8}{15}{Verified Parameter Census, Hyperparameters, and Compute Stack}{table.A8}{}}
-\gdef \@abspage@last{15}
+\citation{bellec2018lsnn}
+\citation{orchard2021loihi2}
+\@writefile{toc}{\contentsline {section}{\numberline {II}Related Work}{2}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {II-A}Latent World Models for Planning}{2}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {II-B}Physics-Informed and Dissipative Phase-Space Dynamics}{2}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {II-C}Event-Based Neuromorphic Perception and Control}{2}{subsection.2.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces SPWM and ANN-Rate Parameter Census}}{3}{table.1}\protected@file@percent }
+\newlabel{tab:param_census}{{I}{3}{SPWM and ANN-Rate Parameter Census}{table.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {III}Methodology}{3}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {III-A}Dual-Camera Event Encoder and $(\bm  {q}, \bm  {p})$ Phase-Space Split}{3}{subsection.3.1}\protected@file@percent }
+\newlabel{eq:encoder_feat}{{1}{3}{Dual-Camera Event Encoder and \texorpdfstring {$(\q , \p )$}{(q, p)} Phase-Space Split}{equation.1}{}}
+\newlabel{eq:qp_split}{{2}{3}{Dual-Camera Event Encoder and \texorpdfstring {$(\q , \p )$}{(q, p)} Phase-Space Split}{equation.2}{}}
+\newlabel{eq:sensory_error}{{3}{3}{Dual-Camera Event Encoder and \texorpdfstring {$(\q , \p )$}{(q, p)} Phase-Space Split}{equation.3}{}}
+\newlabel{eq:phys_decoder}{{4}{3}{Dual-Camera Event Encoder and \texorpdfstring {$(\q , \p )$}{(q, p)} Phase-Space Split}{equation.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {III-B}Coincidence Filter, Dual-Timescale ALIF Estimator, and Stasis Gate}{3}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {III-B.1}Density-Gated Spatial Coincidence Filter}{3}{subsubsection.3.2.1}\protected@file@percent }
+\newlabel{eq:coincidence_mask}{{5}{4}{Density-Gated Spatial Coincidence Filter}{equation.5}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {III-B.2}Dual-Timescale ALIF Dynamics and Homeostasis}{4}{subsubsection.3.2.2}\protected@file@percent }
+\newlabel{eq:alif_current}{{6}{4}{Dual-Timescale ALIF Dynamics and Homeostasis}{equation.6}{}}
+\newlabel{eq:alif_v}{{7}{4}{Dual-Timescale ALIF Dynamics and Homeostasis}{equation.7}{}}
+\newlabel{eq:alif_a}{{8}{4}{Dual-Timescale ALIF Dynamics and Homeostasis}{equation.8}{}}
+\newlabel{eq:alif_s}{{9}{4}{Dual-Timescale ALIF Dynamics and Homeostasis}{equation.9}{}}
+\newlabel{eq:homeostasis}{{10}{4}{Dual-Timescale ALIF Dynamics and Homeostasis}{equation.10}{}}
+\newlabel{eq:alif_p}{{11}{4}{Dual-Timescale ALIF Dynamics and Homeostasis}{equation.11}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {III-B.3}Anti-Evanescence Stasis Gate}{4}{subsubsection.3.2.3}\protected@file@percent }
+\newlabel{eq:event_activity}{{12}{4}{Anti-Evanescence Stasis Gate}{equation.12}{}}
+\newlabel{eq:vp_eff}{{13}{4}{Anti-Evanescence Stasis Gate}{equation.13}{}}
+\newlabel{eq:k_gate}{{14}{4}{Anti-Evanescence Stasis Gate}{equation.14}{}}
+\newlabel{eq:alif_q}{{15}{4}{Anti-Evanescence Stasis Gate}{equation.15}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {III-C}Dissipative Phase-Space Surrogate $M_1$ vs.\ Conservative Priors}{4}{subsection.3.3}\protected@file@percent }
+\newlabel{eq:m1_diss}{{16}{4}{Dissipative Phase-Space Surrogate $\Mone $ vs.\ Conservative Priors}{equation.16}{}}
+\newlabel{eq:m1_p}{{17}{4}{Dissipative Phase-Space Surrogate $\Mone $ vs.\ Conservative Priors}{equation.17}{}}
+\newlabel{eq:m1_q}{{18}{4}{Dissipative Phase-Space Surrogate $\Mone $ vs.\ Conservative Priors}{equation.18}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {III-D}Matched Continuous-Rate Control (\texttt  {ANN-Rate})}{5}{subsection.3.4}\protected@file@percent }
+\newlabel{subsec:ann_rate}{{III-D}{5}{Matched Continuous-Rate Control (\texttt {ANN-Rate})}{subsection.3.4}{}}
+\newlabel{eq:ann_current}{{19}{5}{Matched Continuous-Rate Control (\texttt {ANN-Rate})}{equation.19}{}}
+\newlabel{eq:ann_beta}{{20}{5}{Matched Continuous-Rate Control (\texttt {ANN-Rate})}{equation.20}{}}
+\newlabel{eq:ann_m}{{21}{5}{Matched Continuous-Rate Control (\texttt {ANN-Rate})}{equation.21}{}}
+\newlabel{eq:ann_r}{{22}{5}{Matched Continuous-Rate Control (\texttt {ANN-Rate})}{equation.22}{}}
+\newlabel{eq:ann_p}{{23}{5}{Matched Continuous-Rate Control (\texttt {ANN-Rate})}{equation.23}{}}
+\newlabel{eq:ann_v}{{24}{5}{Matched Continuous-Rate Control (\texttt {ANN-Rate})}{equation.24}{}}
+\newlabel{eq:ann_q}{{25}{5}{Matched Continuous-Rate Control (\texttt {ANN-Rate})}{equation.25}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {III-E}Multi-Stage Training and Contact Stabilization}{5}{subsection.3.5}\protected@file@percent }
+\newlabel{subsec:training_recipe}{{III-E}{5}{Multi-Stage Training and Contact Stabilization}{subsection.3.5}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {III-E.1}Phase~0: Grounded State Estimator}{5}{subsubsection.3.5.1}\protected@file@percent }
+\newlabel{eq:phase0_loss}{{26}{5}{Phase~0: Grounded State Estimator}{equation.26}{}}
+\citation{williams2017mppi}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {III-E.2}Phase~1 Warmup and Failure Modes of Naive Curricula}{6}{subsubsection.3.5.2}\protected@file@percent }
+\newlabel{eq:phase1_loss}{{27}{6}{Phase~1 Warmup and Failure Modes of Naive Curricula}{equation.27}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {III-E.3}Two-Stage Contact Stabilization and OOD Symplectic Alignment}{6}{subsubsection.3.5.3}\protected@file@percent }
+\newlabel{eq:so3_geodesic}{{28}{6}{Two-Stage Contact Stabilization and OOD Symplectic Alignment}{equation.28}{}}
+\newlabel{eq:jac_hinge}{{29}{6}{Two-Stage Contact Stabilization and OOD Symplectic Alignment}{equation.29}{}}
+\newlabel{eq:val_score}{{30}{6}{Two-Stage Contact Stabilization and OOD Symplectic Alignment}{equation.30}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {III-F}Latent MPPI with Two-Stage $\mathrm  {SE}(3)$ Lookahead and Visual Handover}{6}{subsection.3.6}\protected@file@percent }
+\newlabel{subsec:mppi_handover}{{III-F}{6}{Latent MPPI with Two-Stage $\SE $ Lookahead and Visual Handover}{subsection.3.6}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {III-F.1}Two-Stage $\mathrm  {SE}(3)$ Lookahead Cost}{7}{subsubsection.3.6.1}\protected@file@percent }
+\newlabel{eq:mppi_cost}{{31}{7}{Two-Stage $\SE $ Lookahead Cost}{equation.31}{}}
+\newlabel{eq:causal_lead}{{32}{7}{Two-Stage $\SE $ Lookahead Cost}{equation.32}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {III-F.2}Synchronized Residual-Gated Visual Handover}{7}{subsubsection.3.6.2}\protected@file@percent }
+\newlabel{eq:ho_scale}{{33}{7}{Synchronized Residual-Gated Visual Handover}{equation.33}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {IV}Experimental Setup}{7}{section.4}\protected@file@percent }
+\newlabel{sec:exp_setup}{{IV}{7}{Experimental Setup}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {IV-A}Synchronous Unity PhysX~4 Bridge, Task Phases, and Dataset}{7}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {IV-B}Grasp Success Criteria and Zero-Shot OOD Suite}{8}{subsection.4.2}\protected@file@percent }
+\newlabel{eq:vel_thresh}{{34}{8}{Grasp Success Criteria and Zero-Shot OOD Suite}{equation.34}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {IV-C}Baselines, Handover Regimes, and Equalized Validation Selection}{8}{subsection.4.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces Evaluated Models, Capacities, and Training Protocols}}{8}{table.2}\protected@file@percent }
+\newlabel{tab:baselines_setup}{{II}{8}{Evaluated Models, Capacities, and Training Protocols}{table.2}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {IV-C.1}Fairness Across Operating and Training Regimes}{8}{subsubsection.4.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {IV-C.2}Equalized $N=25$ Validation Checkpoint Selection}{9}{subsubsection.4.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {IV-D}Statistical Testing, Energy Profiling, and Scope Boundaries}{9}{subsection.4.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {V}Results and Analysis}{9}{section.5}\protected@file@percent }
+\newlabel{sec:results}{{V}{9}{Results and Analysis}{section.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {V-A}Open-Loop Rollout Accuracy vs.\ Closed-Loop Contact Control}{9}{subsection.5.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Multi-Horizon Open-Loop Rollout Accuracy on Unseen Test Trajectories ($N=400$, $[3600, 3999]$, $t_{\text  {start}}=4$). Bold denotes the lowest mean error per column.}}{10}{table.3}\protected@file@percent }
+\newlabel{tab:open_loop}{{III}{10}{Multi-Horizon Open-Loop Rollout Accuracy on Unseen Test Trajectories ($N=400$, $[3600, 3999]$, $t_{\text {start}}=4$). Bold denotes the lowest mean error per column}{table.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {IV}{\ignorespaces Three-Seed Closed-Loop Synchronous Unity PhysX~4 Control Across Architectures and Visual Handover Regimes ($N=50$ Unseen Test Episodes $[3600, 3649]$ per Seed; $N=150$ Pooled for 3-Seed Models). Bold marks best world-model MPPI performance.}}{10}{table.4}\protected@file@percent }
+\newlabel{tab:closed_loop_pil}{{IV}{10}{Three-Seed Closed-Loop Synchronous Unity PhysX~4 Control Across Architectures and Visual Handover Regimes ($N=50$ Unseen Test Episodes $[3600, 3649]$ per Seed; $N=150$ Pooled for 3-Seed Models). Bold marks best world-model MPPI performance}{table.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {V-B}Architectural and Control Ablation Progression}{10}{subsection.5.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {V}{\ignorespaces Three-Seed Disentangled SPWM Ablation Progression in Synchronous Unity PhysX~4 ($N=50$ Unseen Test Episodes $[3600, 3649]$ per Seed; $N=150$ Pooled).}}{11}{table.5}\protected@file@percent }
+\newlabel{tab:ablation_progression}{{V}{11}{Three-Seed Disentangled SPWM Ablation Progression in Synchronous Unity PhysX~4 ($N=50$ Unseen Test Episodes $[3600, 3649]$ per Seed; $N=150$ Pooled)}{table.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {V-C}Zero-Shot Out-of-Distribution Generalization and Paired Significance}{11}{subsection.5.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {VI}{\ignorespaces Five-Condition Zero-Shot Out-of-Distribution Generalization in Synchronous Unity PhysX~4 ($N=50$ Unseen Test Episodes $[3600, 3649]$ per Seed; $N=150$ per Condition, $N=750$ Pooled). Each cell reports mean grasp success $\pm $ std with relative change $\Delta _{\text  {rel}}$ from nominal, minimum / terminal placement error (cm), and per-seed success ($42/101/2024$). Bold marks best performance across the five-condition suite.}}{12}{table.6}\protected@file@percent }
+\newlabel{tab:ood_robustness}{{VI}{12}{Five-Condition Zero-Shot Out-of-Distribution Generalization in Synchronous Unity PhysX~4 ($N=50$ Unseen Test Episodes $[3600, 3649]$ per Seed; $N=150$ per Condition, $N=750$ Pooled). Each cell reports mean grasp success $\pm $ std with relative change $\Delta _{\text {rel}}$ from nominal, minimum / terminal placement error (cm), and per-seed success ($42/101/2024$). Bold marks best performance across the five-condition suite}{table.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {V-D}Mechanistic Isolation of Adaptive Spiking vs.\ Non-Adaptive LIF and ANN-Rate}{13}{subsection.5.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {V-E}Standby Neuromorphic Core vs.\ Active Closed-Loop Energy Profiling}{13}{subsection.5.5}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {VII}{\ignorespaces Three-Seed Standby Neuromorphic Core vs.\ End-to-End Active Step Energy Profiling at $20\,\text  {Hz}$ (Loihi-2 at $1.5\,\text  {pJ/SOP}$ Excluding Passive Leakage; NVIDIA Jetson Orin GPU at $0.9\,\text  {pJ/MAC}$; Shared Visual Encoder $882{,}688\,\text  {MACs} = 794.4\,\text  {nJ}$; $7{,}680$ MPPI Rollouts/Step).}}{14}{table.7}\protected@file@percent }
+\newlabel{tab:energy_profiling}{{VII}{14}{Three-Seed Standby Neuromorphic Core vs.\ End-to-End Active Step Energy Profiling at $20\,\text {Hz}$ (Loihi-2 at $1.5\,\text {pJ/SOP}$ Excluding Passive Leakage; NVIDIA Jetson Orin GPU at $0.9\,\text {pJ/MAC}$; Shared Visual Encoder $882{,}688\,\text {MACs} = 794.4\,\text {nJ}$; $7{,}680$ MPPI Rollouts/Step)}{table.7}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {VI}Discussion and Limitations}{14}{section.6}\protected@file@percent }
+\newlabel{sec:discussion}{{VI}{14}{Discussion and Limitations}{section.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {VI-A}Open-Loop Accuracy vs.\ Closed-Loop Contact Stability}{14}{subsection.6.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {VI-B}The Compute--Precision--Noise Pareto Frontier}{14}{subsection.6.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {VI-C}Standby vs.\ Active Energy Accounting}{15}{subsection.6.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {VI-D}Physical and System Limitations}{15}{subsection.6.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {VII}Conclusion}{15}{section.7}\protected@file@percent }
+\newlabel{sec:conclusion}{{VII}{15}{Conclusion}{section.7}{}}
+\@writefile{toc}{\contentsline {section}{Appendix}{15}{section*.1}\protected@file@percent }
+\newlabel{app:stats}{{}{15}{Appendix}{section*.1}{}}
+\newlabel{app:val_selection}{{}{16}{Appendix}{table.9}{}}
+\newlabel{app:censuses}{{}{16}{Appendix}{table.11}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {A}Complete Architectural Parameter Census}{16}{subsection.Appendix.A.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {B}Training and Control Hyperparameter Censuses}{16}{subsection.Appendix.A.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {C}Unity PhysX~4 Simulation and Hardware Profiling Census}{16}{subsection.Appendix.A.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {VIII}{\ignorespaces Complete Paired Statistical Significance Tests (Exact McNemar and Two-Sided Wilcoxon Signed-Rank with $10{,}000$-Resample Bootstrap $95\%$ CIs) Across Nominal ($N=150$), Per-Condition OOD ($N=150$), and Pooled OOD ($N=750$) Evaluations.}}{17}{table.8}\protected@file@percent }
+\newlabel{tab:app_paired_stats}{{VIII}{17}{Complete Paired Statistical Significance Tests (Exact McNemar and Two-Sided Wilcoxon Signed-Rank with $10{,}000$-Resample Bootstrap $95\%$ CIs) Across Nominal ($N=150$), Per-Condition OOD ($N=150$), and Pooled OOD ($N=750$) Evaluations}{table.8}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {IX}{\ignorespaces Seed-42 Mechanistic Isolation of Adaptive Spiking (ALIF), Non-Adaptive Spiking (LIF), and Parameter-Matched ANN-Rate on Unseen Test Episodes $[3600, 3649]$.}}{17}{table.9}\protected@file@percent }
+\newlabel{tab:app_mechanistic}{{IX}{17}{Seed-42 Mechanistic Isolation of Adaptive Spiking (ALIF), Non-Adaptive Spiking (LIF), and Parameter-Matched ANN-Rate on Unseen Test Episodes $[3600, 3649]$}{table.9}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {X}{\ignorespaces Equalized $N=25$ Synchronous Unity PhysX~4 Validation Checkpoint Selection ($[3200, 3224]$) Across All $42$ Candidate Checkpoints and Training Wall-Clock Budgets (Seeds $42 / 101 / 2024$).}}{18}{table.10}\protected@file@percent }
+\newlabel{tab:app_val_selection}{{X}{18}{Equalized $N=25$ Synchronous Unity PhysX~4 Validation Checkpoint Selection ($[3200, 3224]$) Across All $42$ Candidate Checkpoints and Training Wall-Clock Budgets (Seeds $42 / 101 / 2024$)}{table.10}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {XI}{\ignorespaces Offline Validation Parity ($[3200, 3599]$) of Frozen-Representation Two-Stage Contact Stabilization Across SPWM and ANN-Rate Seeds ($392{,}141$ Total: $167{,}148$ Frozen Phase~0 / $224{,}993$ Trainable Surrogate and Critic).}}{18}{table.11}\protected@file@percent }
+\newlabel{tab:app_stab_parity}{{XI}{18}{Offline Validation Parity ($[3200, 3599]$) of Frozen-Representation Two-Stage Contact Stabilization Across SPWM and ANN-Rate Seeds ($392{,}141$ Total: $167{,}148$ Frozen Phase~0 / $224{,}993$ Trainable Surrogate and Critic)}{table.11}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {XII}{\ignorespaces Complete Submodule Parameter Census Across All Evaluated Architectures.}}{18}{table.12}\protected@file@percent }
+\newlabel{tab:app_full_params}{{XII}{18}{Complete Submodule Parameter Census Across All Evaluated Architectures}{table.12}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {XIII}{\ignorespaces Complete Training Hyperparameter Census Across SPWM Stages and Baselines.}}{19}{table.13}\protected@file@percent }
+\newlabel{tab:app_train_hparams}{{XIII}{19}{Complete Training Hyperparameter Census Across SPWM Stages and Baselines}{table.13}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {XIV}{\ignorespaces Test-Time Event Front-End, Latent MPPI, Two-Stage $\mathrm  {SE}(3)$ Lookahead, and Residual-Gated Handover Parameters.}}{19}{table.14}\protected@file@percent }
+\newlabel{tab:app_mppi_hparams}{{XIV}{19}{Test-Time Event Front-End, Latent MPPI, Two-Stage $\SE $ Lookahead, and Residual-Gated Handover Parameters}{table.14}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {XV}{\ignorespaces Unity~6000.5.7f1 PhysX~4 Articulated Arm Kinematic Chain and Joint Drive Parameters (Total Zero-Configuration Reach $2.02\,\text  {m}$).}}{19}{table.15}\protected@file@percent }
+\newlabel{tab:app_unity_arm}{{XV}{19}{Unity~6000.5.7f1 PhysX~4 Articulated Arm Kinematic Chain and Joint Drive Parameters (Total Zero-Configuration Reach $2.02\,\text {m}$)}{table.15}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {XVI}{\ignorespaces Unity PhysX~4 Simulation Settings, Compute Stack, and Separated Standby vs.\ Active Energy Profiling Constants.}}{20}{table.16}\protected@file@percent }
+\newlabel{tab:app_sim_hw}{{XVI}{20}{Unity PhysX~4 Simulation Settings, Compute Stack, and Separated Standby vs.\ Active Energy Profiling Constants}{table.16}{}}
+\gdef \@abspage@last{20}

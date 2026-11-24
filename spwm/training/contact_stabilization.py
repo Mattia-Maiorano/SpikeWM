@@ -246,7 +246,7 @@ def pack_trajectory_dataset(
         traj_ids_buf[i] = int(item["trajectory_id"]) if "trajectory_id" in item else i
 
         p1 = (flags == 1).nonzero(as_tuple=False)
-        t_c = int(p1[0, 0].item()) if len(p1) > 0 else min(50, t_len - 1)
+        t_c = min(int(p1[0, 0].item()) + 7, t_len - 1) if len(p1) > 0 else min(50, t_len - 1)
         t_c_buf[i] = t_c
 
         q_contact = item["joint_positions"][t_c : t_c + 1, :jc].float().cpu()
@@ -839,7 +839,7 @@ def evaluate_offline_stabilization(
     t15_start = min(15, max(0, t_len - 3))
     t15_max_h = min(20, t_len - 1 - t15_start)
 
-    cw_h = min(10, max(2, t_len // 2))
+    cw_h = min(13, max(2, t_len - 1))
     t_burn = torch.clamp(t_c_arr - 3, min=0, max=max(0, t_len - 1 - cw_h))
     idx_b = torch.arange(n, device=device)[:, None]
     idx_h = t_burn[:, None] + torch.arange(cw_h, device=device)[None, :]

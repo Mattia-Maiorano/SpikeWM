@@ -325,7 +325,7 @@ def compute_contact_step_weights(
     contact_steps: torch.Tensor,
     contact_weight: float = 2.0,
     pre_steps: int = 2,
-    post_steps: int = 7,
+    post_steps: int = 10,
 ) -> torch.Tensor:
     """Return per-timestep weights emphasizing the contact window ``[t_c - pre_steps, t_c + post_steps]``."""
     tc_col = contact_steps.unsqueeze(1)

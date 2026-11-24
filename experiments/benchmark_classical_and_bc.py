@@ -151,6 +151,7 @@ def _summarize_episodes(records: List[Dict[str, Any]], label: str) -> Dict[str, 
         "model_label": label,
         "episodes_evaluated": len(records),
         "grasp_success_rate_pct": float(np.mean(succ) * 100.0),
+        "prox_attach_rate_pct": float(np.mean([r["payload_attached"] for r in records]) * 100.0),
         "terminal_placement_accuracy_cm": float(np.mean(min_e)),
         "placement_accuracy_std_cm": float(np.std(min_e)),
         "terminal_error_cm": float(np.mean(term_e)),
@@ -189,11 +190,14 @@ def eval_pil_baseline(
         phase_flags = b["phase_flags"].to(device)
 
         p1 = (phase_flags == 1).nonzero()
-        t_c = int(p1[0].item()) if len(p1) > 0 else 50
-        t_grasp = min(t_c + 7, q_gt.shape[0] - 1)
+        if unity_env is not None:
+            if len(p1) == 0:
+                raise RuntimeError(f"Missing phase_flags == 1 for traj_id={tid}")
+            t_c = int(p1[0].item()) + 7
+        else:
+            t_c = min(int(p1[0].item()) + 7, q_gt.shape[0] - 1) if len(p1) > 0 else 50
+        t_grasp = min(t_c + 10, q_gt.shape[0] - 1)
         t_start = max(5, t_c - 20)
-        target_grasp_mat = fk.forward_homogeneous(q_gt[t_c : t_c + 1])[0].detach()
-        target_final_mat = fk.forward_homogeneous(q_gt[t_grasp : t_grasp + 1])[0].detach()
 
         stepper: ArticulatedArmPhysicsStepper | None = None
         ev_stream: OnlineEventCameraStream | None = None
@@ -208,6 +212,14 @@ def eval_pil_baseline(
             )
             if obs0.warmup_events is None:
                 raise RuntimeError(f"Unity bridge returned warmup_events=None for traj_id={tid}")
+            if obs0.grasp_lock_step is None:
+                raise RuntimeError(f"Unity bridge returned grasp_lock_step=None for traj_id={tid}")
+            assert obs0.grasp_lock_step == int(p1[0].item()) + 7, (
+                f"grasp_lock_step mismatch for traj_id={tid}: "
+                f"obs0.grasp_lock_step={obs0.grasp_lock_step} != p1[0]+7={int(p1[0].item()) + 7}"
+            )
+            t_c = int(obs0.grasp_lock_step)
+            t_grasp = min(t_c + 10, q_gt.shape[0] - 1)
             burnin_events = obs0.warmup_events.to(device)
             curr_q_np = obs0.q_phys
             curr_ev_t = burnin_events[:, t_start]
@@ -227,6 +239,9 @@ def eval_pil_baseline(
             ev_stream = OnlineEventCameraStream(sim_cam, stepper.q)
             curr_ev_t = events[:, t_start]
 
+        all_target_mats = fk.forward_homogeneous(q_gt).detach()
+        target_grasp_mat = all_target_mats[t_c]
+
         h_bc = None
         prev_u = actions[t_start - 1].detach().clone()
         if mode == "bc" and bc_policy is not None:
@@ -243,10 +258,15 @@ def eval_pil_baseline(
         q_eval_t = q_gt[t_start]
         p_eval_t = p_gt[t_start]
         target_pose_eval = target_grasp_mat
+        payload_attached = False
 
         for t in range(t_start, t_grasp + 1):
-            target_pose_eval = target_grasp_mat if t <= t_c else target_final_mat
+            target_pose_eval = target_grasp_mat if t <= t_c else all_target_mats[t]
             target_pos_t = target_pose_eval[:3, 3]
+            if t == t_c:
+                ee_curr = fk(torch.from_numpy(curr_q_np).to(device).unsqueeze(0))[0]
+                if float(torch.norm(ee_curr - target_grasp_mat[:3, 3]).item()) < 0.030:
+                    payload_attached = True
             t0 = time.perf_counter()
             if mode == "fixed_pd":
                 q_curr_t = torch.from_numpy(curr_q_np).to(device)
@@ -257,7 +277,7 @@ def eval_pil_baseline(
                     u_cmd = np.clip(q_cmd / 3.14, -1.0, 1.0).astype(np.float32)
                     obs_next = unity_env.step(
                         action_u_t=u_cmd,
-                        attach_payload=(t >= t_c),
+                        attach_payload=payload_attached,
                         dq_target=dq_des,
                         stiffness_mult=(mean_calib_mass / 2.85),
                         damping_mult=1.0,
@@ -270,7 +290,7 @@ def eval_pil_baseline(
                     q_phys_next, p_phys_next, _ = stepper.step_pd_target(
                         q_des=q_des,
                         dq_des=dq_des,
-                        payload_attached=(t >= t_c),
+                        payload_attached=payload_attached,
                         kp=18.0 * (mean_calib_mass / 2.85),
                         kd=0.80,
                     )
@@ -291,7 +311,7 @@ def eval_pil_baseline(
                     u_cmd = np.clip(q_cmd / 3.14, -1.0, 1.0).astype(np.float32)
                     obs_next = unity_env.step(
                         action_u_t=u_cmd,
-                        attach_payload=(t >= t_c),
+                        attach_payload=payload_attached,
                         dq_target=dq_des,
                     )
                     q_phys_next = obs_next.q_phys
@@ -303,7 +323,7 @@ def eval_pil_baseline(
                     q_phys_next, p_phys_next, _ = stepper.step_pd_target(
                         q_des=q_des,
                         dq_des=dq_des,
-                        payload_attached=(t >= t_c),
+                        payload_attached=payload_attached,
                     )
                     curr_q_np = stepper.q
             else:
@@ -323,7 +343,7 @@ def eval_pil_baseline(
         final_vel = float(torch.norm(p_eval_t).item())
         is_kin_stable = final_vel < eff_vel_thr
         final_rot_err = compute_rot_error(fk, q_eval_t, target_pose_eval)
-        is_success = bool(is_spatially_stable and is_kin_stable and (final_rot_err < 0.05))
+        is_success = bool(is_spatially_stable and is_kin_stable and (final_rot_err < 0.05) and payload_attached)
 
         q_arr = np.stack(q_history, axis=0)
         dq = np.diff(q_arr, axis=0)
@@ -336,6 +356,7 @@ def eval_pil_baseline(
             "min_placement_error_cm": min(step_errors),
             "terminal_placement_error_cm": step_errors[-1],
             "final_rot_err": final_rot_err,
+            "payload_attached": payload_attached,
             "grasp_success": is_success,
             "mean_joint_accel_rad_s2": float(np.mean(np.abs(ddq))) if ddq.shape[0] > 0 else 0.0,
             "mean_joint_jerk_rad_s3": float(np.mean(np.abs(dddq))) if dddq.shape[0] > 0 else 0.0,
