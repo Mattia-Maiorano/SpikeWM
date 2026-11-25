@@ -5,8 +5,8 @@
     3649
   ],
   "checkpoints": {
-    "spwm_alif": "results/spwm_v0_12_4_train_m1/model.pt",
-    "ann_rate": "results/ann_ablation/seed_42_m1/checkpoint_phase_4.pt"
+    "spwm_alif": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/spwm_seed42/best_model.pt",
+    "ann_rate": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/ann_rate_seed42/model.pt"
   },
   "representation_noise_and_momentum_analysis": {
     "spwm_alif_gamma_0.18": {
@@ -61,80 +61,80 @@
   "unity_pil_closed_loop_ablation": {
     "spwm_alif_gamma_0.18": {
       "nominal": {
-        "grasp_success_rate_pct": 50.0,
-        "min_placement_error_mean_cm": 0.6349354799091816,
-        "terminal_error_mean_cm": 1.5141623443365098,
-        "mean_joint_accel_rad_s2": 0.008535653054714203,
-        "pre_attachment_ee_dispersion_cm": 3.657466256008255,
-        "post_attachment_ee_dispersion_cm": 1.69076870066779
+        "grasp_success_rate_pct": 62.0,
+        "min_placement_error_mean_cm": 0.38355814091861246,
+        "terminal_error_mean_cm": 1.4414260375499726,
+        "mean_joint_accel_rad_s2": 0.008426531376317143,
+        "pre_attachment_ee_dispersion_cm": 3.6999481072549987,
+        "post_attachment_ee_dispersion_cm": 1.4338262108479756
       },
       "sensory_noise_1pct": {
         "grasp_success_rate_pct": 64.0,
-        "min_placement_error_mean_cm": 0.621254431605339,
-        "terminal_error_mean_cm": 1.448294507265091,
-        "mean_joint_accel_rad_s2": 0.008149571157991886,
-        "pre_attachment_ee_dispersion_cm": 4.401168018301869,
-        "post_attachment_ee_dispersion_cm": 1.6489762335164204
+        "min_placement_error_mean_cm": 0.4388842540979385,
+        "terminal_error_mean_cm": 1.627584388256073,
+        "mean_joint_accel_rad_s2": 0.008162674903869628,
+        "pre_attachment_ee_dispersion_cm": 4.370535221081597,
+        "post_attachment_ee_dispersion_cm": 1.5378822964053729
       },
       "payload_4_80kg": {
-        "grasp_success_rate_pct": 42.0,
-        "min_placement_error_mean_cm": 0.738440859913826,
-        "terminal_error_mean_cm": 1.4640369817614556,
-        "mean_joint_accel_rad_s2": 0.008704751478508115,
-        "pre_attachment_ee_dispersion_cm": 3.7729857403820715,
-        "post_attachment_ee_dispersion_cm": 1.9510388606786728
+        "grasp_success_rate_pct": 50.0,
+        "min_placement_error_mean_cm": 0.4430342189967632,
+        "terminal_error_mean_cm": 1.5226163130998611,
+        "mean_joint_accel_rad_s2": 0.008577294163405896,
+        "pre_attachment_ee_dispersion_cm": 3.7142297519651386,
+        "post_attachment_ee_dispersion_cm": 1.592671584692386
       }
     },
     "spwm_lif_gamma_0.00": {
       "nominal": {
-        "grasp_success_rate_pct": 57.99999999999999,
-        "min_placement_error_mean_cm": 0.6809484285116195,
-        "terminal_error_mean_cm": 1.5595082640647888,
-        "mean_joint_accel_rad_s2": 0.008672758489847183,
-        "pre_attachment_ee_dispersion_cm": 4.030711856862679,
-        "post_attachment_ee_dispersion_cm": 1.72481902718544
+        "grasp_success_rate_pct": 54.0,
+        "min_placement_error_mean_cm": 0.43983859166502953,
+        "terminal_error_mean_cm": 1.6950356990098954,
+        "mean_joint_accel_rad_s2": 0.009027053387835621,
+        "pre_attachment_ee_dispersion_cm": 4.133838323134545,
+        "post_attachment_ee_dispersion_cm": 1.5328491656263763
       },
       "sensory_noise_1pct": {
-        "grasp_success_rate_pct": 57.99999999999999,
-        "min_placement_error_mean_cm": 0.6495226736366749,
-        "terminal_error_mean_cm": 1.597402508854866,
-        "mean_joint_accel_rad_s2": 0.008559276573359966,
-        "pre_attachment_ee_dispersion_cm": 4.773347606005898,
-        "post_attachment_ee_dispersion_cm": 1.8157511234709196
+        "grasp_success_rate_pct": 54.0,
+        "min_placement_error_mean_cm": 0.43919726088643074,
+        "terminal_error_mean_cm": 1.5467100247740746,
+        "mean_joint_accel_rad_s2": 0.008746985597535967,
+        "pre_attachment_ee_dispersion_cm": 4.619360057481401,
+        "post_attachment_ee_dispersion_cm": 1.4202420152437676
       },
       "payload_4_80kg": {
-        "grasp_success_rate_pct": 36.0,
-        "min_placement_error_mean_cm": 0.6907323766499758,
-        "terminal_error_mean_cm": 1.6813256865739823,
-        "mean_joint_accel_rad_s2": 0.008831041669473051,
-        "pre_attachment_ee_dispersion_cm": 4.05184507698605,
-        "post_attachment_ee_dispersion_cm": 1.9492661280291423
+        "grasp_success_rate_pct": 40.0,
+        "min_placement_error_mean_cm": 0.5097428163141012,
+        "terminal_error_mean_cm": 1.479266695678234,
+        "mean_joint_accel_rad_s2": 0.00909187958575785,
+        "pre_attachment_ee_dispersion_cm": 4.100171902614281,
+        "post_attachment_ee_dispersion_cm": 1.5766612388224737
       }
     },
     "ann_rate_continuous": {
       "nominal": {
-        "grasp_success_rate_pct": 28.000000000000004,
-        "min_placement_error_mean_cm": 0.8300089377164841,
-        "terminal_error_mean_cm": 1.8875557380914687,
-        "mean_joint_accel_rad_s2": 0.007490870412439108,
-        "pre_attachment_ee_dispersion_cm": 4.119246047872175,
-        "post_attachment_ee_dispersion_cm": 1.8772519379854204
+        "grasp_success_rate_pct": 57.99999999999999,
+        "min_placement_error_mean_cm": 0.5565310324728489,
+        "terminal_error_mean_cm": 2.1576978480815887,
+        "mean_joint_accel_rad_s2": 0.006032643229700625,
+        "pre_attachment_ee_dispersion_cm": 4.015494674981837,
+        "post_attachment_ee_dispersion_cm": 1.766972536905566
       },
       "sensory_noise_1pct": {
-        "grasp_success_rate_pct": 20.0,
-        "min_placement_error_mean_cm": 0.8767481517791748,
-        "terminal_error_mean_cm": 2.251304017305374,
-        "mean_joint_accel_rad_s2": 0.007494262200780213,
-        "pre_attachment_ee_dispersion_cm": 4.020971619113256,
-        "post_attachment_ee_dispersion_cm": 2.025436858832836
+        "grasp_success_rate_pct": 56.00000000000001,
+        "min_placement_error_mean_cm": 0.6364038482308387,
+        "terminal_error_mean_cm": 2.2897400867938997,
+        "mean_joint_accel_rad_s2": 0.005979837472550571,
+        "pre_attachment_ee_dispersion_cm": 4.020769186219756,
+        "post_attachment_ee_dispersion_cm": 1.9650238238401139
       },
       "payload_4_80kg": {
-        "grasp_success_rate_pct": 12.0,
-        "min_placement_error_mean_cm": 0.8255831384658814,
-        "terminal_error_mean_cm": 1.8458338618278503,
-        "mean_joint_accel_rad_s2": 0.007703711073845625,
-        "pre_attachment_ee_dispersion_cm": 4.181033708974049,
-        "post_attachment_ee_dispersion_cm": 1.8495880401560236
+        "grasp_success_rate_pct": 36.0,
+        "min_placement_error_mean_cm": 0.6159612160921096,
+        "terminal_error_mean_cm": 2.2592835795879362,
+        "mean_joint_accel_rad_s2": 0.006145705576054752,
+        "pre_attachment_ee_dispersion_cm": 4.119200538888342,
+        "post_attachment_ee_dispersion_cm": 1.855810142990814
       }
     }
   },
