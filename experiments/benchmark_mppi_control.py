@@ -534,19 +534,23 @@ def run_episode(
                             unconstrained=False,
                             action=u_step_t,
                         )
-                        if use_handover:
-                            w_t = _compute_residual_handover_weight(
-                                fk,
-                                model.physical_decoder,
-                                z_pred,
-                                z_obs,
-                                target_pose_eval,
-                                t,
-                                t_contact,
-                                dist_threshold=handover_dist_threshold,
-                            )
-                            handover_weights_phi1.append(float(w_t))
-                            curr_z = (1.0 - w_t) * z_pred + w_t * z_obs
+                        if use_handover and baseline_handover_mode != "open_loop":
+                            if baseline_handover_mode == "ungated":
+                                handover_weights_phi1.append(1.0)
+                                curr_z = z_obs
+                            else:
+                                w_t = _compute_residual_handover_weight(
+                                    fk,
+                                    model.physical_decoder,
+                                    z_pred,
+                                    z_obs,
+                                    target_pose_eval,
+                                    t,
+                                    t_contact,
+                                    dist_threshold=handover_dist_threshold,
+                                )
+                                handover_weights_phi1.append(float(w_t))
+                                curr_z = (1.0 - w_t) * z_pred + w_t * z_obs
                         else:
                             handover_weights_phi1.append(0.0)
                             curr_z = z_pred

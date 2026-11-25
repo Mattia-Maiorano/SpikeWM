@@ -151,8 +151,10 @@ def main() -> None:
 
     # 1. Table 2 paired comparisons (Nominal [3600, 3649], N=150)
     spwm_4b = _load_pooled_mppi_episodes(root, "ablations/stage4b_seed{seed}")
+    spwm_ungated = _load_pooled_mppi_episodes(root, "ablations/spwm_ungated_seed{seed}")
     spwm_4a = _load_pooled_mppi_episodes(root, "ablations/stage4a_seed{seed}")
     ann_rg = _load_pooled_mppi_episodes(root, "baselines/ann_rate_residual_gated_seed{seed}")
+    ann_pre_rg = _load_pooled_mppi_episodes(root, "baselines/ann_rate_pre_residual_gated_seed{seed}")
     ann_ol = _load_pooled_mppi_episodes(root, "baselines/ann_rate_open_loop_seed{seed}")
     rssm_rg = _load_pooled_mppi_episodes(root, "baselines/rssm_residual_gated_seed{seed}")
     gru_rg = _load_pooled_mppi_episodes(root, "baselines/deep_gru_residual_gated_seed{seed}")
@@ -160,17 +162,20 @@ def main() -> None:
 
     table2_tests = {
         "SPWM_vs_ANN_Rate": _compare_episode_lists(spwm_4b, ann_rg, rng),
+        "SPWM_vs_ANN_Rate_Pre": _compare_episode_lists(spwm_4b, ann_pre_rg, rng),
         "SPWM_vs_ANN_Rate_Open_Loop": _compare_episode_lists(spwm_4b, ann_ol, rng),
         "SPWM_vs_Continuous_RSSM": _compare_episode_lists(spwm_4b, rssm_rg, rng),
         "SPWM_vs_Deep_GRU": _compare_episode_lists(spwm_4b, gru_rg, rng),
         "SPWM_vs_Deep_GRU_Open_Loop": _compare_episode_lists(spwm_4b, gru_ol, rng),
         "SPWM_Stage4b_vs_Stage4a": _compare_episode_lists(spwm_4b, spwm_4a, rng),
+        "SPWM_vs_SPWM_UnGated": _compare_episode_lists(spwm_4b, spwm_ungated, rng),
     }
 
     # 2. Table 4 paired comparisons across all 5 conditions (N=150 each) & N=750 pooled
     rob_spwm_4b = _load_pooled_robustness_episodes(root, "spwm_stage4b_seed{seed}")
     rob_spwm_4a = _load_pooled_robustness_episodes(root, "spwm_stage4a_seed{seed}")
     rob_ann = _load_pooled_robustness_episodes(root, "ann_rate_seed{seed}")
+    rob_ann_pre = _load_pooled_robustness_episodes(root, "ann_rate_pre_seed{seed}")
     rob_gru = _load_pooled_robustness_episodes(root, "deep_gru_seed{seed}")
     rob_gru_ol = _load_pooled_robustness_episodes(root, "deep_gru_open_loop_seed{seed}")
 
@@ -178,6 +183,7 @@ def main() -> None:
     all_4b: List[Dict[str, Any]] = []
     all_4a: List[Dict[str, Any]] = []
     all_ann: List[Dict[str, Any]] = []
+    all_ann_pre: List[Dict[str, Any]] = []
     all_gru: List[Dict[str, Any]] = []
     all_gru_ol: List[Dict[str, Any]] = []
 
@@ -186,11 +192,13 @@ def main() -> None:
             "SPWM_vs_Deep_GRU": _compare_episode_lists(rob_spwm_4b[cond_name], rob_gru[cond_name], rng),
             "SPWM_vs_Deep_GRU_Open_Loop": _compare_episode_lists(rob_spwm_4b[cond_name], rob_gru_ol[cond_name], rng),
             "SPWM_vs_ANN_Rate": _compare_episode_lists(rob_spwm_4b[cond_name], rob_ann[cond_name], rng),
+            "SPWM_vs_ANN_Rate_Pre": _compare_episode_lists(rob_spwm_4b[cond_name], rob_ann_pre[cond_name], rng),
             "SPWM_Stage4b_vs_Stage4a": _compare_episode_lists(rob_spwm_4b[cond_name], rob_spwm_4a[cond_name], rng),
         }
         all_4b.extend(rob_spwm_4b[cond_name])
         all_4a.extend(rob_spwm_4a[cond_name])
         all_ann.extend(rob_ann[cond_name])
+        all_ann_pre.extend(rob_ann_pre[cond_name])
         all_gru.extend(rob_gru[cond_name])
         all_gru_ol.extend(rob_gru_ol[cond_name])
 
@@ -198,6 +206,7 @@ def main() -> None:
         "SPWM_vs_Deep_GRU": _compare_episode_lists(all_4b, all_gru, rng),
         "SPWM_vs_Deep_GRU_Open_Loop": _compare_episode_lists(all_4b, all_gru_ol, rng),
         "SPWM_vs_ANN_Rate": _compare_episode_lists(all_4b, all_ann, rng),
+        "SPWM_vs_ANN_Rate_Pre": _compare_episode_lists(all_4b, all_ann_pre, rng),
         "SPWM_Stage4b_vs_Stage4a": _compare_episode_lists(all_4b, all_4a, rng),
     }
 
