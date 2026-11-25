@@ -1,26 +1,28 @@
 #!/usr/bin/env python3
-"""Generate Figure 1: fig1_overview.pdf (Decoupled SPWM System Overview).
+"""Generate Figure 1: fig1_overview.pdf (SPWM Architecture & Closed-Loop Overview).
 
-Specifications:
-- Target dimensions: 3.50 in x 1.55 in.
-- Horizontal left-to-right block diagram divided visually into two distinct
-  shaded swimlanes (dashed rounded containers) emphasizing architectural decoupling:
-  * Left Input Block: Unity PhysX 4 (20 Hz) + Dual 3D Event Cams (4x32x32)
-    feeding Density-Gated Coincidence Filter (p_g > 0.005).
-  * Top Swimlane - Frozen Perception (1x/step, 167k params, Blue tint):
-    Global+Wrist CNN + Spatial Softmax -> Dual-Timescale ALIF (256 units,
-    12.15% rate) + Anti-Evanescence Stasis Gate -> outputs z_obs = [q_t, p_t].
-    Includes lock/snowflake badge indicating Frozen Phase 0.
-  * Bottom Swimlane - Batched Imagination (7,680 rollouts/step, 159k params,
-    Amber tint): Compact Dissipative Surrogate M_1(z_t, u_t) (CW->SA Stabilized)
-    <-> 2-Stage SE(3) MPPI (H=10, K=256, N_iter=3, 23.5 ms CPU).
-  * Right Convergence Block: Residual-Gated Handover (RGH) blending
-    z_{t+1} = (1-w_t)z_pred + w_t z_obs -> Zero-Lag Kinematic Decoder ->
-    Outer Servo Lead (q_cmd) looping back to Unity.
+Specifications (IEEE RA-L Full-Width figure*):
+- Target dimensions: <= 7.16 in wide x ~2.25 in tall.
+- Typography: >= 7.0 pt body/annotations, 8.0 pt section titles (Type 42 vector).
+- Three-column horizontal architecture matching v0.15.0 ground truth:
+  * Left block: Synchronous Unity PhysX 4 Featherstone (20 Hz / 100 Hz sub-steps)
+    with dual live 3D log-event cameras (4x32x32) and < 3.0 cm proximity-gated
+    palm latch at t_contact -> 10-step loaded heft.
+  * Center block (Blue, Frozen Phase 0, runs ONCE/step): Density-gated coincidence
+    filter (theta_dens = 0.005) -> Dual-stream CNN + Spatial Softmax -> 256-neuron
+    Dual-Timescale ALIF (beta_adapt in {0.90, 0.985}, gamma=0.18, 12.15% rate)
+    + anti-evanescence stasis gate (synchronized with u_exec) -> z_obs = [q_t, p_t].
+  * Right block (Amber, Batched Continuous Control, 22.4 ms/step CPU):
+    3-branch improvement-gated RGH (w_t in {0.85, 0.50, w_res, 0.0}) blending
+    z_obs with z_pred after synchronizing prior z_prev <- z_t with u_exec;
+    Compact dissipative surrogate M1 (158,944 params, CW->SA) inside 2-Stage SE(3)
+    MPPI (K=256, H=10, N_iter=3; 7,680 rollouts/step) -> u_exec -> q_cmd outer
+    proportional servo lead using proprioception q_phys,t back to Unity PhysX 4.
 """
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Tuple
 
@@ -30,12 +32,23 @@ import matplotlib.pyplot as plt
 from plot_style import (
     FIGURES_DIR,
     PALETTE,
+    REPO_ROOT,
     apply_ieee_ral_style,
     save_publication_figure,
 )
 
 
-def _draw_rounded_box(
+def _load_fig1_metrics(repo_root: Path = REPO_ROOT) -> Tuple[float]:
+    """Read v0.15.0 SPWM (RGH) CPU latency dynamically from table2_table3_summary.json."""
+    t2_path = repo_root / "results/unity_pil/table2_table3_summary.json"
+    if not t2_path.exists():
+        raise FileNotFoundError(f"Missing Table II/III summary JSON: {t2_path}")
+    t2_doc = json.loads(t2_path.read_text(encoding="utf-8"))
+    latency_ms = float(t2_doc["table2"]["spwm_stage4b"]["latency_mean_ms"])
+    return (latency_ms,)
+
+
+def _box(
     ax: plt.Axes,
     x: float,
     y: float,
@@ -44,44 +57,44 @@ def _draw_rounded_box(
     *,
     facecolor: str,
     edgecolor: str,
-    linewidth: float = 0.75,
-    linestyle: str = "-",
-    pad: float = 0.004,
-    rounding_size: float = 0.012,
+    lw: float = 0.85,
+    ls: str = "-",
+    pad: float = 0.003,
+    rounding: float = 0.012,
     zorder: int = 2,
 ) -> FancyBboxPatch:
-    """Draw a rounded rectangle strictly bounded within (x, y, w, h)."""
     patch = FancyBboxPatch(
         (x + pad, y + pad),
         w - 2 * pad,
         h - 2 * pad,
-        boxstyle=f"round,pad={pad},rounding_size={rounding_size}",
+        boxstyle=f"round,pad={pad},rounding_size={rounding}",
         facecolor=facecolor,
         edgecolor=edgecolor,
-        linewidth=linewidth,
-        linestyle=linestyle,
+        linewidth=lw,
+        linestyle=ls,
         zorder=zorder,
     )
     ax.add_patch(patch)
     return patch
 
 
-def _draw_arrow(
+def _arrow(
     ax: plt.Axes,
     p0: Tuple[float, float],
     p1: Tuple[float, float],
     *,
-    color: str = "#1F2937",
-    lw: float = 0.75,
-    style: str = "-|>,head_length=2.4,head_width=1.4",
+    color: str = "#111827",
+    lw: float = 1.0,
+    ls: str = "-",
+    style: str = "-|>,head_length=3.5,head_width=2.0",
     zorder: int = 5,
 ) -> FancyArrowPatch:
-    """Draw a straight crisp arrow between p0 and p1."""
     arr = FancyArrowPatch(
         p0,
         p1,
         arrowstyle=style,
         linewidth=lw,
+        linestyle=ls,
         color=color,
         mutation_scale=1.0,
         shrinkA=0.0,
@@ -93,466 +106,259 @@ def _draw_arrow(
 
 
 def build_fig1(out_dir: Path = FIGURES_DIR) -> Tuple[Path, Path, Tuple[float, float]]:
-    """Build and export Figure 1 (Decoupled SPWM System Overview)."""
+    """Build and export Figure 1 (SPWM Architecture & Closed-Loop Overview)."""
     apply_ieee_ral_style()
+    (latency_ms,) = _load_fig1_metrics()
 
-    # Canvas sized so tight export with 0.02 in pad yields strictly ~3.50 in x 1.54 in
-    fig = plt.figure(figsize=(3.44, 1.50))
-    ax = fig.add_axes([0.005, 0.005, 0.99, 0.99])
+    # Sized so tight export with pad_inches=0.02 yields <= 7.16 in x ~2.26 in
+    fig = plt.figure(figsize=(7.10, 2.24))
+    ax = fig.add_axes([0.002, 0.002, 0.996, 0.996])
     ax.set_xlim(0.0, 1.0)
     ax.set_ylim(0.0, 1.0)
     ax.axis("off")
 
     c_blue = PALETTE["spwm_rgh"]       # #0072B2
-    c_amber = PALETTE["gru_ol"]        # #E69F00
-    c_rust = PALETTE["gru_rgh"]        # #D55E00
-    c_slate = PALETTE["baseline_ref"]  # #666666
-    c_dark = PALETTE["ink_dark"]       # #1F2937
+    c_teal = PALETTE["spwm_teal"]      # #008B8B
+    c_amber = PALETTE["spwm_lif"]      # #E69F00
+    c_red = PALETTE["callout_red"]     # #D55E00
+    c_slate = PALETTE["baseline_ref"]  # #5C6B7E
+    c_dark = PALETTE["ink_dark"]       # #111827
 
-    # -------------------------------------------------------------------------
-    # 1. Left Input Column: Unity PhysX 4 + Coincidence Filter
-    # -------------------------------------------------------------------------
-    _draw_rounded_box(
-        ax,
-        0.012,
-        0.560,
-        0.200,
-        0.415,
-        facecolor="#F3F4F6",
-        edgecolor="#4B5563",
-        linewidth=0.80,
+    # =========================================================================
+    # 1. LEFT BLOCK: Synchronous Unity PhysX 4 Featherstone (x: 0.005 .. 0.240)
+    # =========================================================================
+    _box(
+        ax, 0.005, 0.165, 0.235, 0.815,
+        facecolor="#F8FAFC", edgecolor=c_slate, lw=1.0, ls="-", rounding=0.015, zorder=1
     )
     ax.text(
-        0.112,
-        0.882,
-        "Unity PhysX 4 (20 Hz)",
-        ha="center",
-        va="center",
-        fontsize=4.9,
-        fontweight="bold",
-        color=c_dark,
-        zorder=4,
+        0.1225, 0.935,
+        "Unity PhysX 4 Featherstone",
+        ha="center", va="center", fontsize=8.0, fontweight="bold", color=c_dark, zorder=4
     )
     ax.text(
-        0.112,
-        0.710,
-        "Dual 3D Event Cams\n($4\\!\\times\\!32\\!\\times\\!32$ log-diff)\n+ Arm State $\\mathbf{q}_{\\mathrm{phys}}$",
-        ha="center",
-        va="center",
-        fontsize=4.65,
-        color="#374151",
-        linespacing=1.18,
-        zorder=4,
+        0.1225, 0.868,
+        "20 Hz Control / 100 Hz Sub-Steps",
+        ha="center", va="center", fontsize=7.0, color=PALETTE["ink_muted"], zorder=4
     )
 
-    # Bottom-left: Density-Gated Coincidence Filter
-    _draw_rounded_box(
-        ax,
-        0.012,
-        0.135,
-        0.200,
-        0.340,
-        facecolor="#EBF5FB",
-        edgecolor=c_blue,
-        linewidth=0.80,
+    # Sub-box 1a: Dual 3D Log-Event Cameras (no proprioception inside camera stream)
+    _box(
+        ax, 0.017, 0.560, 0.211, 0.270,
+        facecolor="#FFFFFF", edgecolor="#94A3B8", lw=0.8, rounding=0.010, zorder=3
     )
     ax.text(
-        0.112,
-        0.382,
-        "Coincidence Filter",
-        ha="center",
-        va="center",
-        fontsize=4.9,
-        fontweight="bold",
-        color=c_blue,
-        zorder=4,
+        0.1225, 0.775,
+        "Dual 3D Event Cams (4$\\times$32$\\times$32)",
+        ha="center", va="center", fontsize=7.0, fontweight="bold", color=c_dark, zorder=4
     )
     ax.text(
-        0.112,
-        0.242,
-        "Density-Gated Mask\n($p_g > 0.005$, $3\\!\\times\\!3$/$5\\!\\times\\!5$)",
-        ha="center",
-        va="center",
-        fontsize=4.6,
-        color=c_dark,
-        linespacing=1.18,
-        zorder=4,
+        0.1225, 0.650,
+        "Eye-to-hand static global\n+ egocentric wrist camera",
+        ha="center", va="center", fontsize=7.0, color="#334155", linespacing=1.25, zorder=4
     )
 
-    # Arrow from Unity to Coincidence Filter
-    _draw_arrow(ax, (0.112, 0.560), (0.112, 0.475), color=c_dark, lw=0.75)
+    # Sub-box 1b: Physical Contact Protocol
+    _box(
+        ax, 0.017, 0.190, 0.211, 0.315,
+        facecolor="#FFFFFF", edgecolor="#94A3B8", lw=0.8, rounding=0.010, zorder=3
+    )
     ax.text(
-        0.122,
-        0.518,
+        0.1225, 0.445,
+        "Physical Contact Protocol",
+        ha="center", va="center", fontsize=7.0, fontweight="bold", color=c_dark, zorder=4
+    )
+    ax.text(
+        0.1225, 0.300,
+        "$<3.0$ cm proximity-gated\npalm latch at $t_{\\mathrm{contact}}$\n$\\to$ 10-step loaded heft",
+        ha="center", va="center", fontsize=7.0, color="#334155", linespacing=1.22, zorder=4
+    )
+
+    # =========================================================================
+    # 2. CENTER BLOCK: Sparse Event Perception (x: 0.264 .. 0.600)
+    # =========================================================================
+    _box(
+        ax, 0.264, 0.165, 0.336, 0.815,
+        facecolor="#EFF6FF", edgecolor=c_blue, lw=1.1, ls="--", rounding=0.015, zorder=1
+    )
+    ax.text(
+        0.274, 0.935,
+        "Sparse Event Perception",
+        ha="left", va="center", fontsize=7.8, fontweight="bold", color=c_blue, zorder=4
+    )
+    _box(
+        ax, 0.480, 0.898, 0.112, 0.068,
+        facecolor="#DBEAFE", edgecolor=c_blue, lw=0.7, pad=0.002, rounding=0.008, zorder=3
+    )
+    ax.text(
+        0.536, 0.932,
+        "Frozen (1$\\times$/step)",
+        ha="center", va="center", fontsize=7.0, fontweight="bold", color="#004C78", zorder=4
+    )
+
+    # Sub-box 2a: Coincidence Filter + Dual CNN + Spatial Softmax (increased gap below)
+    _box(
+        ax, 0.276, 0.585, 0.312, 0.275,
+        facecolor="#FFFFFF", edgecolor=c_blue, lw=0.85, rounding=0.010, zorder=3
+    )
+    ax.text(
+        0.432, 0.808,
+        "Coincidence Filter & Dual-Stream CNN",
+        ha="center", va="center", fontsize=7.0, fontweight="bold", color=c_dark, zorder=4
+    )
+    ax.text(
+        0.432, 0.680,
+        "Density-gated ($\\theta_{\\mathrm{dens}} = 0.005$)\n$\\to$ Dual-stream CNN + Spatial Softmax",
+        ha="center", va="center", fontsize=7.0, color="#334155", linespacing=1.25, zorder=4
+    )
+
+    # Sub-box 2b: Dual-Timescale ALIF + Stasis Gate
+    _box(
+        ax, 0.276, 0.190, 0.312, 0.320,
+        facecolor="#FFFFFF", edgecolor=c_blue, lw=0.85, rounding=0.010, zorder=3
+    )
+    ax.text(
+        0.432, 0.455,
+        "Dual-Timescale ALIF + Stasis Gate",
+        ha="center", va="center", fontsize=7.0, fontweight="bold", color=c_blue, zorder=4
+    )
+    ax.text(
+        0.432, 0.310,
+        "256 neurons (2$\\times$128 pools, $\\gamma = 0.18$)\n$\\beta_{\\mathrm{adapt}} \\in \\{0.90, 0.985\\}$, $12.15\\%$ rate\n$\\to$ $\\mathbf{z}_{\\mathrm{obs}} = [\\mathbf{q}_t \\in \\mathbb{R}^{32},\\, \\mathbf{p}_t \\in \\mathbb{R}^{96}]$",
+        ha="center", va="center", fontsize=7.0, color=c_dark, linespacing=1.24, zorder=4
+    )
+
+    # Arrow CNN -> ALIF
+    _arrow(ax, (0.432, 0.585), (0.432, 0.510), color=c_blue, lw=1.0)
+
+    # Arrow Unity Cams -> Coincidence Filter / CNN
+    _arrow(ax, (0.240, 0.720), (0.276, 0.720), color=c_blue, lw=1.1)
+    ax.text(
+        0.258, 0.755,
         "$\\mathbf{E}_t$",
-        ha="left",
-        va="center",
-        fontsize=5.0,
-        fontweight="bold",
-        color=c_dark,
-        zorder=5,
+        ha="center", va="bottom", fontsize=7.0, fontweight="bold", color=c_blue, zorder=6,
+        bbox=dict(fc="white", ec="none", pad=1.0)
     )
 
-    # -------------------------------------------------------------------------
-    # 2. Top Swimlane: Frozen Perception (1x/step, 167k params, Blue tint)
-    # -------------------------------------------------------------------------
-    _draw_rounded_box(
-        ax,
-        0.234,
-        0.560,
-        0.514,
-        0.415,
-        facecolor="#EBF5FB",
-        edgecolor=c_blue,
-        linewidth=0.85,
-        linestyle="--",
-        rounding_size=0.016,
-        zorder=1,
-    )
-    # Swimlane header (left-aligned, compact so it never touches the badge)
-    ax.text(
-        0.246,
-        0.928,
-        "Frozen Perception (1$\\times$/step, 167k)",
-        ha="left",
-        va="center",
-        fontsize=4.65,
-        fontweight="bold",
-        color=c_blue,
-        zorder=4,
-    )
-    # Lock / Snowflake badge for Frozen Phase 0 (right-aligned)
-    _draw_rounded_box(
-        ax,
-        0.638,
-        0.893,
-        0.102,
-        0.066,
-        facecolor="#D4E6F1",
-        edgecolor=c_blue,
-        linewidth=0.60,
-        pad=0.002,
-        rounding_size=0.007,
-        zorder=3,
+    # =========================================================================
+    # 3. RIGHT BLOCK: Continuous Imagination & Control (x: 0.634 .. 0.995)
+    # =========================================================================
+    _box(
+        ax, 0.634, 0.165, 0.361, 0.815,
+        facecolor="#FFFBEB", edgecolor=c_amber, lw=1.1, ls="--", rounding=0.015, zorder=1
     )
     ax.text(
-        0.689,
-        0.926,
-        "Frozen Ph.0",
-        ha="center",
-        va="center",
-        fontsize=4.4,
-        fontweight="bold",
-        color="#004C78",
-        zorder=4,
+        0.644, 0.935,
+        "Imagination & Control",
+        ha="left", va="center", fontsize=7.8, fontweight="bold", color="#B45309", zorder=4
+    )
+    _box(
+        ax, 0.865, 0.898, 0.120, 0.068,
+        facecolor="#FEF3C7", edgecolor=c_amber, lw=0.7, pad=0.002, rounding=0.008, zorder=3
+    )
+    ax.text(
+        0.925, 0.932,
+        f"{latency_ms:.1f} ms/step CPU",
+        ha="center", va="center", fontsize=7.0, fontweight="bold", color="#92400E", zorder=4
     )
 
-    # Inner Box 1 (Top Swimlane): Global+Wrist CNN + Spatial Softmax
-    _draw_rounded_box(
-        ax,
-        0.246,
-        0.582,
-        0.230,
-        0.288,
-        facecolor="#FFFFFF",
-        edgecolor=c_blue,
-        linewidth=0.70,
-        zorder=3,
+    # Sub-box 3a: 3-Branch Improvement-Gated RGH (spacious vertical gap below)
+    _box(
+        ax, 0.646, 0.585, 0.337, 0.275,
+        facecolor="#FFFFFF", edgecolor=c_teal, lw=0.85, rounding=0.010, zorder=3
     )
     ax.text(
-        0.361,
-        0.726,
-        "Global+Wrist CNN\n+ Spatial Softmax\n($\\mathbf{k}_t\\!\\in\\!\\mathbb{R}^{32}, \\mathbf{x}_t\\!\\in\\!\\mathbb{R}^{128}$)",
-        ha="center",
-        va="center",
-        fontsize=4.65,
-        color=c_dark,
-        linespacing=1.18,
-        zorder=4,
-    )
-
-    # Inner Box 2 (Top Swimlane): Dual-Timescale ALIF + Stasis Gate
-    _draw_rounded_box(
-        ax,
-        0.496,
-        0.582,
-        0.240,
-        0.288,
-        facecolor="#FFFFFF",
-        edgecolor=c_blue,
-        linewidth=0.70,
-        zorder=3,
+        0.8145, 0.808,
+        "3-Branch Improvement-Gated RGH",
+        ha="center", va="center", fontsize=7.0, fontweight="bold", color=c_teal, zorder=4
     )
     ax.text(
-        0.616,
-        0.726,
-        "Dual-Timescale ALIF\n(256 units, 12.15% rate)\n+ Stasis Gate ($K_{\\mathrm{gate}}$)",
-        ha="center",
-        va="center",
-        fontsize=4.65,
-        color=c_dark,
-        linespacing=1.18,
-        zorder=4,
+        0.8145, 0.680,
+        "$w_t \\in \\{0.85,\\, 0.50,\\, w_{\\mathrm{res}},\\, 0.0\\}$ blends\n$\\mathbf{z}_{\\mathrm{obs}}, \\mathbf{z}_{\\mathrm{pred}}$ after $\\mathbf{z}_{\\mathrm{prev}} \\leftarrow \\mathbf{z}_t$ with $\\mathbf{u}_{\\mathrm{exec}}$",
+        ha="center", va="center", fontsize=7.0, color=c_dark, linespacing=1.25, zorder=4
     )
 
-    # Arrow from Coincidence Filter into Top Swimlane CNN
+    # Sub-box 3b: Dissipative Surrogate M1 + 2-Stage SE(3) MPPI
+    _box(
+        ax, 0.646, 0.190, 0.337, 0.320,
+        facecolor="#FFFFFF", edgecolor=c_red, lw=0.85, rounding=0.010, zorder=3
+    )
+    ax.text(
+        0.8145, 0.455,
+        "Surrogate $\\mathcal{M}_1$ & 2-Stage $\\mathrm{SE}(3)$ MPPI",
+        ha="center", va="center", fontsize=7.0, fontweight="bold", color=c_red, zorder=4
+    )
+    ax.text(
+        0.8145, 0.310,
+        "$\\mathcal{M}_1$ (158,944 params, $\\mathrm{CW}\\!\\to\\!\\mathrm{SA}$)\n$K\\!=\\!256, H\\!=\\!10, N_{\\mathrm{iter}}\\!=\\!3$ (7,680 rollouts)\n$\\to \\mathbf{u}_{\\mathrm{exec}}$ + outer proportional servo lead",
+        ha="center", va="center", fontsize=7.0, color=c_dark, linespacing=1.24, zorder=4
+    )
+
+    # Arrow ALIF (z_obs) -> RGH with clean white-pill label clear of frames
     ax.plot(
-        [0.212, 0.223, 0.223],
-        [0.305, 0.305, 0.726],
-        color=c_blue,
-        linewidth=0.75,
-        zorder=4,
+        [0.588, 0.617, 0.617],
+        [0.350, 0.350, 0.720],
+        color=c_blue, linewidth=1.1, zorder=4
     )
-    _draw_arrow(ax, (0.223, 0.726), (0.246, 0.726), color=c_blue, lw=0.75)
-
-    # Arrow between CNN and ALIF
-    _draw_arrow(ax, (0.476, 0.726), (0.496, 0.726), color=c_blue, lw=0.75)
-
-    # -------------------------------------------------------------------------
-    # 3. Bottom Swimlane: Batched Imagination (7,680 rollouts/step, 159k params)
-    # -------------------------------------------------------------------------
-    _draw_rounded_box(
-        ax,
-        0.234,
-        0.120,
-        0.514,
-        0.390,
-        facecolor="#FEF6E7",
-        edgecolor=c_amber,
-        linewidth=0.85,
-        linestyle="--",
-        rounding_size=0.016,
-        zorder=1,
-    )
+    _arrow(ax, (0.617, 0.720), (0.646, 0.720), color=c_blue, lw=1.1)
     ax.text(
-        0.246,
-        0.468,
-        "Batched Imagination (7,680 rollouts/step, 159k)",
-        ha="left",
-        va="center",
-        fontsize=4.85,
-        fontweight="bold",
-        color="#B45309",
-        zorder=4,
-    )
-
-    # Inner Box 1 (Bottom Swimlane): Compact Dissipative Surrogate M1
-    _draw_rounded_box(
-        ax,
-        0.246,
-        0.142,
-        0.230,
-        0.285,
-        facecolor="#FFFFFF",
-        edgecolor=c_amber,
-        linewidth=0.70,
-        zorder=3,
-    )
-    ax.text(
-        0.361,
-        0.284,
-        "Dissipative Surrogate\n$\\mathcal{M}_1(\\mathbf{z}_t, \\mathbf{u}_t)$\n(CW$\\to$SA Stabilized)",
-        ha="center",
-        va="center",
-        fontsize=4.65,
-        color=c_dark,
-        linespacing=1.18,
-        zorder=4,
-    )
-
-    # Inner Box 2 (Bottom Swimlane): 2-Stage SE(3) MPPI
-    _draw_rounded_box(
-        ax,
-        0.496,
-        0.142,
-        0.240,
-        0.285,
-        facecolor="#FFFFFF",
-        edgecolor=c_rust,
-        linewidth=0.70,
-        zorder=3,
-    )
-    ax.text(
-        0.616,
-        0.284,
-        "2-Stage $\\mathrm{SE}(3)$ MPPI\n($H\\!=\\!10, K\\!=\\!256, N_{\\mathrm{iter}}\\!=\\!3$)\n23.5 ms CPU | $\\mathbf{u}_{\\mathrm{exec}}$",
-        ha="center",
-        va="center",
-        fontsize=4.65,
-        color=c_dark,
-        linespacing=1.18,
-        zorder=4,
-    )
-
-    # Bidirectional arrows between M1 and MPPI
-    _draw_arrow(ax, (0.476, 0.318), (0.496, 0.318), color="#B45309", lw=0.75)
-    _draw_arrow(ax, (0.496, 0.250), (0.476, 0.250), color=c_rust, lw=0.75)
-
-    # -------------------------------------------------------------------------
-    # 4. Right Convergence Column: RGH Handover -> Decoder & Outer Servo Lead
-    # -------------------------------------------------------------------------
-    # Top-right: Residual-Gated Handover (RGH / HO2)
-    _draw_rounded_box(
-        ax,
-        0.784,
-        0.560,
-        0.206,
-        0.415,
-        facecolor="#F0F9FF",
-        edgecolor=c_blue,
-        linewidth=0.85,
-        zorder=3,
-    )
-    ax.text(
-        0.887,
-        0.882,
-        "Residual-Gated\nHandover (RGH)",
-        ha="center",
-        va="center",
-        fontsize=4.9,
-        fontweight="bold",
-        color=c_blue,
-        linespacing=1.12,
-        zorder=4,
-    )
-    ax.text(
-        0.887,
-        0.700,
-        "$\\mathbf{z}_{t+1} = (1\\!-\\!w_t)\\mathbf{z}_{\\mathrm{pred}}$\n$+\\; w_t\\mathbf{z}_{\\mathrm{obs}}$\n($\\mathbf{z} = [\\mathbf{q}_t, \\mathbf{p}_t]$)",
-        ha="center",
-        va="center",
-        fontsize=4.65,
-        color=c_dark,
-        linespacing=1.18,
-        zorder=4,
-    )
-
-    # Bottom-right: Zero-Lag Kinematic Decoder + Outer Servo Lead
-    _draw_rounded_box(
-        ax,
-        0.784,
-        0.135,
-        0.206,
-        0.340,
-        facecolor="#F3F4F6",
-        edgecolor="#374151",
-        linewidth=0.80,
-        zorder=3,
-    )
-    ax.text(
-        0.887,
-        0.390,
-        "Zero-Lag Decoder\n& Outer Servo Lead",
-        ha="center",
-        va="center",
-        fontsize=4.85,
-        fontweight="bold",
-        color=c_dark,
-        linespacing=1.12,
-        zorder=4,
-    )
-    ax.text(
-        0.887,
-        0.235,
-        "$\\hat{\\mathbf{q}}^*_t, \\hat{\\mathbf{p}}^*_t \\to \\mathbf{q}_{\\mathrm{cmd}}$\n($k_{p,\\mathrm{outer}} = 4.0$)",
-        ha="center",
-        va="center",
-        fontsize=4.65,
-        color="#374151",
-        linespacing=1.18,
-        zorder=4,
-    )
-
-    # -------------------------------------------------------------------------
-    # 5. Convergence & Loop-Closure Arrows
-    # -------------------------------------------------------------------------
-    # ALIF -> RGH (z_obs)
-    _draw_arrow(ax, (0.736, 0.726), (0.784, 0.726), color=c_blue, lw=0.75)
-    ax.text(
-        0.761,
-        0.755,
+        0.617, 0.775,
         "$\\mathbf{z}_{\\mathrm{obs}}$",
-        ha="center",
-        va="bottom",
-        fontsize=4.7,
-        fontweight="bold",
-        color=c_blue,
-        zorder=5,
+        ha="center", va="center", fontsize=7.0, fontweight="bold", color=c_blue, zorder=6,
+        bbox=dict(fc="white", ec="none", pad=1.0)
     )
 
-    # M1 / MPPI -> RGH (z_pred)
-    ax.plot(
-        [0.736, 0.764, 0.764],
-        [0.284, 0.284, 0.635],
-        color="#B45309",
-        linewidth=0.75,
-        zorder=4,
-    )
-    _draw_arrow(ax, (0.764, 0.635), (0.784, 0.635), color="#B45309", lw=0.75)
+    # Bidirectional sync between RGH and M1/MPPI in the wide gap (y: 0.510 .. 0.585)
+    _arrow(ax, (0.760, 0.585), (0.760, 0.510), color=c_teal, lw=1.0)
     ax.text(
-        0.758,
-        0.535,
+        0.744, 0.548,
+        "$\\mathbf{z}_t$",
+        ha="right", va="center", fontsize=7.0, fontweight="bold", color=c_teal, zorder=6
+    )
+    _arrow(ax, (0.869, 0.510), (0.869, 0.585), color="#B45309", lw=1.0)
+    ax.text(
+        0.885, 0.548,
         "$\\mathbf{z}_{\\mathrm{pred}}$",
-        ha="right",
-        va="center",
-        fontsize=4.7,
-        fontweight="bold",
-        color="#B45309",
-        zorder=5,
+        ha="left", va="center", fontsize=7.0, fontweight="bold", color="#B45309", zorder=6
     )
 
-    # RGH -> Zero-Lag Decoder (z_{t+1})
-    _draw_arrow(ax, (0.887, 0.560), (0.887, 0.475), color=c_blue, lw=0.75)
-    ax.text(
-        0.896,
-        0.518,
-        "$\\mathbf{z}_{t+1}$",
-        ha="left",
-        va="center",
-        fontsize=4.8,
-        fontweight="bold",
-        color=c_blue,
-        zorder=5,
-    )
-
-    # Synchronized step_grounded / curr_z label between swimlanes
-    ax.text(
-        0.475,
-        0.535,
-        "Synchronized $\\mathbf{z}_t = [\\mathbf{q}_t, \\mathbf{p}_t]$ ($\\mathtt{step\\_grounded}$)",
-        ha="center",
-        va="center",
-        fontsize=4.6,
-        fontstyle="italic",
-        color=c_slate,
-        zorder=5,
-    )
-
-    # Bottom Return Loop: Outer Servo Lead (q_cmd) -> Unity PhysX 4 (20 Hz)
+    # =========================================================================
+    # 4. CLOSED-LOOP RETURN PATH + u_exec SYNC INTO ALIF
+    # =========================================================================
+    # Main u_exec -> q_cmd return line to Unity PhysX 4
     ax.plot(
-        [0.887, 0.887, 0.004, 0.004],
-        [0.135, 0.042, 0.042, 0.765],
-        color=c_dark,
-        linewidth=0.75,
-        zorder=4,
+        [0.8145, 0.8145, 0.1225, 0.1225],
+        [0.190, 0.052, 0.052, 0.165],
+        color=c_dark, linewidth=1.1, zorder=4
     )
-    _draw_arrow(ax, (0.004, 0.765), (0.012, 0.765), color=c_dark, lw=0.75)
+    _arrow(ax, (0.1225, 0.115), (0.1225, 0.165), color=c_dark, lw=1.1)
+
+    # Thin dashed u_exec sync arrow branching upward into bottom of ALIF
+    _arrow(
+        ax, (0.432, 0.052), (0.432, 0.190),
+        color=c_blue, lw=0.9, ls="--",
+        style="-|>,head_length=3.0,head_width=1.8", zorder=5
+    )
     ax.text(
-        0.455,
-        0.070,
-        "Closed-Loop Action $\\mathbf{q}_{\\mathrm{cmd}} = \\mathbf{q}_{\\mathrm{des}} + 4.0(\\mathbf{q}_{\\mathrm{des}} - \\mathbf{q}_{\\mathrm{phys},t})$",
-        ha="center",
-        va="center",
-        fontsize=4.8,
-        fontweight="bold",
-        color=c_dark,
-        zorder=5,
+        0.442, 0.125,
+        "$\\mathbf{u}_{\\mathrm{exec}}$",
+        ha="left", va="center", fontsize=7.0, fontweight="bold", color=c_blue, zorder=6,
+        bbox=dict(fc="white", ec="none", pad=0.8)
+    )
+
+    # Bottom return loop label with q_phys,t explicitly shown next to servo lead
+    ax.text(
+        0.590, 0.052,
+        "$\\mathbf{u}_{\\mathrm{exec}} \\to \\mathbf{q}_{\\mathrm{cmd}} = \\mathbf{q}_{\\mathrm{des}} + 4(\\mathbf{q}_{\\mathrm{des}} - \\mathbf{q}_{\\mathrm{phys},t})$ (Outer Servo Lead to Unity PhysX 4)",
+        ha="center", va="center", fontsize=7.0, fontweight="bold", color=c_dark, zorder=6,
+        bbox=dict(boxstyle="round,pad=0.16", facecolor="#FFFFFF", edgecolor="#CBD5E1", lw=0.6)
     )
 
     return save_publication_figure(
         fig,
         "fig1_overview",
         out_dir=out_dir,
+        column_mode="double",
         pad_inches=0.02,
         use_tight_bbox=True,
     )

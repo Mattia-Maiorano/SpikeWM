@@ -1092,8 +1092,14 @@ def run_forensics_and_stats(device: torch.device, unity_port: int) -> None:
     fk = DifferentiableForwardKinematics().to(device)
 
     # 1. Fig. 2 Forensics for SPWM (RGH) Nominal N=150
-    def _compute_fig2_forensics(root: Path, label: str, include_failures: bool = True) -> Dict[str, Any]:
-        rel_offsets = list(range(-3, 8))  # [t_contact - 3, t_contact + 7]
+    def _compute_fig2_forensics(
+        root: Path,
+        label: str,
+        *,
+        subdir_tmpl: str = "ablations/stage4b_seed{seed}",
+        include_failures: bool = True,
+    ) -> Dict[str, Any]:
+        rel_offsets = list(range(-3, 11))  # [t_contact - 3, t_contact + 10]
         traj_curves: Dict[int, List[float]] = {off: [] for off in rel_offsets}
         fail_counts = {
             "total": 0,
@@ -1109,18 +1115,18 @@ def run_forensics_and_stats(device: torch.device, unity_port: int) -> None:
         by_mass: Dict[str, List[bool]] = {"Light": [], "Med": [], "Heavy": []}
 
         for seed in SEEDS:
-            p = root / "ablations" / f"stage4b_seed{seed}" / "mppi_benchmark_metrics.json"
+            p = root / subdir_tmpl.format(seed=seed) / "mppi_benchmark_metrics.json"
             if not p.is_file():
                 continue
             doc = json.load(open(p, "r", encoding="utf-8"))
             for ep in doc["episodes"]:
                 tid = int(ep["trajectory_id"])
-                tc = int(gt_meta[tid]["t_c"]) + 7
-                # step_errors_cm starts at t_start=4
+                t_contact = int(gt_meta[tid]["t_c"]) + 7
+                t_start = max(5, t_contact - 20)
                 errs = ep["step_errors_cm"]
                 for off in rel_offsets:
-                    t = tc + off
-                    idx = t - 4
+                    t = t_contact + off
+                    idx = t - t_start
                     if 0 <= idx < len(errs):
                         traj_curves[off].append(float(errs[idx]))
 
@@ -1165,8 +1171,15 @@ def run_forensics_and_stats(device: torch.device, unity_port: int) -> None:
             "by_mass_success_pct": {k: float(np.mean(v) * 100.0) if v else 0.0 for k, v in by_mass.items()} if include_failures else {},
         }
 
-    fig2_aligned = _compute_fig2_forensics(OUT_ROOT, "aligned_cw_sa", include_failures=True)
-    fig2_pre = _compute_fig2_forensics(REPO_ROOT / "results/unity_pil", "pre_cw_sa_reference", include_failures=False)
+    fig2_aligned = _compute_fig2_forensics(
+        OUT_ROOT, "aligned_cw_sa", subdir_tmpl="ablations/stage4b_seed{seed}", include_failures=True
+    )
+    fig2_pre = _compute_fig2_forensics(
+        OUT_ROOT,
+        "ann_rate_pre_cw_sa_2stage_aligned",
+        subdir_tmpl="baselines/ann_rate_pre_residual_gated_seed{seed}",
+        include_failures=False,
+    )
 
     # 2. Fig. 4 Seed 42 ALIF vs LIF vs ANN-Rate
     spwm_info = val_sel["spwm"]["42"]
