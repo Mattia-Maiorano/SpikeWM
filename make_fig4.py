@@ -34,27 +34,44 @@ from plot_style import (
 
 
 def extract_fig4_data(repo_root: Path = REPO_ROOT) -> Dict[str, object]:
-    """Read v0.15.0 Seed 42 mechanistic probes dynamically from forensics_and_fig2_fig4.json."""
-    ssot_path = repo_root / "results/unity_pil/forensics_and_fig2_fig4.json"
-    if not ssot_path.exists():
-        raise FileNotFoundError(f"Missing SSOT forensics JSON: {ssot_path}")
+    """Read 3-seed (42, 101, 2024) mechanistic probes from alif_vs_ann_mechanism*.json."""
+    seed_paths = [
+        repo_root / "results/diagnostics/alif_vs_ann_mechanism.json",
+        repo_root / "results/diagnostics/alif_vs_ann_mechanism_seed101.json",
+        repo_root / "results/diagnostics/alif_vs_ann_mechanism_seed2024.json",
+    ]
+    docs = []
+    for p in seed_paths:
+        if not p.exists():
+            raise FileNotFoundError(f"Missing mechanism JSON: {p}")
+        docs.append(json.loads(p.read_text(encoding="utf-8")))
 
-    doc = json.loads(ssot_path.read_text(encoding="utf-8"))
-    f4 = doc["fig4_alif_lif_ann"]
-    rep = f4["representation"]
-    pil = f4["unity_pil_ood"]
-
-    models = ("spwm_alif", "spwm_lif", "ann_rate")
-    disp_pre = {m: float(rep[m]["pre_attachment_z_dispersion_mean"]) for m in models}
-    disp_post = {m: float(rep[m]["post_attachment_z_dispersion_mean"]) for m in models}
-    mask_pct = {m: 100.0 * float(rep[m]["memory_zero_delta_fraction_under_1pct_noise"]) for m in models}
-    act_rate = {m: float(rep[m]["mean_memory_activation"]) for m in models}
-
-    regimes = ("nominal", "sensory_noise_1pct", "payload_4_80kg")
-    pil_succ: Dict[str, List[float]] = {
-        m: [float(pil[m][r]["grasp_success_rate_pct"]) for r in regimes]
-        for m in models
+    model_map = {
+        "spwm_alif": "spwm_alif_gamma_0.18",
+        "spwm_lif": "spwm_lif_gamma_0.00",
+        "ann_rate": "ann_rate_continuous",
     }
+    disp_pre: Dict[str, float] = {}
+    disp_post: Dict[str, float] = {}
+    mask_pct: Dict[str, float] = {}
+    act_rate: Dict[str, float] = {}
+    regimes = ("nominal", "sensory_noise_1pct", "payload_4_80kg")
+    pil_succ: Dict[str, List[float]] = {}
+    pil_succ_std: Dict[str, List[float]] = {}
+
+    for m_short, m_key in model_map.items():
+        disp_pre[m_short] = float(np.mean([d["representation_noise_and_momentum_analysis"][m_key]["pre_attachment_z_dispersion_mean"] for d in docs]))
+        disp_post[m_short] = float(np.mean([d["representation_noise_and_momentum_analysis"][m_key]["post_attachment_z_dispersion_mean"] for d in docs]))
+        mask_pct[m_short] = float(np.mean([100.0 * d["representation_noise_and_momentum_analysis"][m_key]["memory_zero_delta_fraction_under_1pct_noise"] for d in docs]))
+        act_rate[m_short] = float(np.mean([d["representation_noise_and_momentum_analysis"][m_key]["mean_memory_activation"] for d in docs]))
+        pil_succ[m_short] = [
+            float(np.mean([d["unity_pil_closed_loop_ablation"][m_key][r]["grasp_success_rate_pct"] for d in docs]))
+            for r in regimes
+        ]
+        pil_succ_std[m_short] = [
+            float(np.std([d["unity_pil_closed_loop_ablation"][m_key][r]["grasp_success_rate_pct"] for d in docs], ddof=1))
+            for r in regimes
+        ]
 
     return {
         "disp_pre": disp_pre,
@@ -62,6 +79,7 @@ def extract_fig4_data(repo_root: Path = REPO_ROOT) -> Dict[str, object]:
         "mask_pct": mask_pct,
         "act_rate": act_rate,
         "pil_succ": pil_succ,
+        "pil_succ_std": pil_succ_std,
     }
 
 
@@ -157,10 +175,11 @@ def build_fig4(out_dir: Path = FIGURES_DIR) -> Tuple[Path, Path, Tuple[float, fl
     ax_a.set_title("(a) Impact Dispersion", pad=8.0)
 
     # -------------------------------------------------------------------------
-    # Panel (b): Seed 42 PIL Success (%)
+    # Panel (b): 3-Seed PIL Success (%)
     # -------------------------------------------------------------------------
     style_axis(ax_b, grid_axis="y")
     pil_succ: Dict[str, List[float]] = data["pil_succ"]  # type: ignore[assignment]
+    pil_succ_std: Dict[str, List[float]] = data["pil_succ_std"]  # type: ignore[assignment]
 
     x_b = np.array([0.0, 1.0, 2.0])
     bar_w = 0.25
@@ -168,8 +187,11 @@ def build_fig4(out_dir: Path = FIGURES_DIR) -> Tuple[Path, Path, Tuple[float, fl
 
     for idx, (m_key, m_lbl, m_col, _, _) in enumerate(model_specs):
         vals = pil_succ[m_key]
+        errs = pil_succ_std[m_key]
         ax_b.bar(
             x_b + bar_offsets[idx], vals,
+            yerr=errs,
+            error_kw=dict(elinewidth=0.7, capsize=1.5, ecolor=c_dark, zorder=4),
             width=bar_w * 0.92,
             color=m_col,
             edgecolor=c_dark,
@@ -178,31 +200,31 @@ def build_fig4(out_dir: Path = FIGURES_DIR) -> Tuple[Path, Path, Tuple[float, fl
             zorder=3,
         )
 
-    # Highlight +16 pp ALIF vs LIF margin at 4.80 kg
-    alif_48 = pil_succ["spwm_alif"][2]
-    lif_48 = pil_succ["spwm_lif"][2]
-    margin_pp = alif_48 - lif_48
-    x_alif_48 = x_b[2] + bar_offsets[0]
-    x_lif_48 = x_b[2] + bar_offsets[1]
-    y_top = alif_48 + 3.0
+    # Highlight +9.3 pp ALIF vs LIF margin at 1% Noise
+    alif_n1 = pil_succ["spwm_alif"][1]
+    lif_n1 = pil_succ["spwm_lif"][1]
+    margin_pp = alif_n1 - lif_n1
+    x_alif_n1 = x_b[1] + bar_offsets[0]
+    x_lif_n1 = x_b[1] + bar_offsets[1]
+    y_top = max(alif_n1 + pil_succ_std["spwm_alif"][1], lif_n1 + pil_succ_std["spwm_lif"][1]) + 2.0
     ax_b.plot(
-        [x_alif_48, x_alif_48, x_lif_48, x_lif_48],
-        [alif_48 + 1.5, y_top + 2.5, y_top + 2.5, lif_48 + 1.5],
+        [x_alif_n1, x_alif_n1, x_lif_n1, x_lif_n1],
+        [alif_n1 + pil_succ_std["spwm_alif"][1] + 1.0, y_top + 2.0, y_top + 2.0, lif_n1 + pil_succ_std["spwm_lif"][1] + 1.0],
         color=c_alif, linewidth=0.85, zorder=5
     )
     ax_b.text(
-        0.5 * (x_alif_48 + x_lif_48), y_top + 4.0,
-        f"+{margin_pp:.0f} pp",
+        0.5 * (x_alif_n1 + x_lif_n1), y_top + 3.0,
+        f"+{margin_pp:.1f} pp",
         ha="center", va="bottom", fontsize=7.0, fontweight="bold", color=c_alif, zorder=5
     )
 
     ax_b.set_xlim(-0.50, 2.50)
-    ax_b.set_ylim(0.0, 75.0)
+    ax_b.set_ylim(0.0, 82.0)
     ax_b.set_yticks([0, 25, 50, 75])
     ax_b.set_xticks(x_b)
     ax_b.set_xticklabels(["Nom.", "1%\nNoise", "4.80\nkg"])
     ax_b.set_ylabel("PIL Success (%)", labelpad=2.0)
-    ax_b.set_title("(b) Seed 42 PIL Success", pad=8.0)
+    ax_b.set_title("(b) 3-Seed PIL Success", pad=8.0)
 
     # Shared single-row horizontal legend across the top of the figure
     handles, labels = ax_b.get_legend_handles_labels()
