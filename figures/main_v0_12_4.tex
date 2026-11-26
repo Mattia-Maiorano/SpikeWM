@@ -1,27 +1,27 @@
 \documentclass[letterpaper, 10pt, journal, twoside]{IEEEtran}
 
-%\usepackage{fontspec}
-%\usepackage[english, bidi=basic, provide=*]{babel}
-%\babelprovide[import, onchar=ids fonts]{english}
-%\babelfont{rm}{Noto Serif}
-%\babelfont{sf}{Noto Sans}
-
 \usepackage{cite}
 \usepackage{amsmath, amssymb}
 \usepackage{booktabs}
 \usepackage{array}
-\usepackage[hidelinks]{hyperref}
 \usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\stack}[2]{\begin{tabular}[c]{@{}c@{}}#1\\#2\end{tabular}}
+
+\setlength{\textfloatsep}{6pt plus 1.0pt minus 2.0pt}
+\setlength{\dbltextfloatsep}{6pt plus 1.0pt minus 2.0pt}
+\setlength{\abovecaptionskip}{3pt}
 
 \markboth{IEEE Robotics and Automation Letters. Preprint Version.}%
-{[Author Surname] \MakeLowercase{\textit{et al.}}: Decoupled Spiking State Estimation and Dissipative Phase-Space Planning}
+{Maiorano \MakeLowercase{\textit{et al.}}: Decoupled Spiking State Estimation and Dissipative Phase-Space Planning}
 
 \title{Decoupled Spiking State Estimation and Dissipative Phase-Space Planning for Impulse-Driven Visual Manipulation}
 
-\author{[Author Names]%
+\author{Mattia Maiorano%
 \thanks{Manuscript received [Month Day, Year]; revised [Month Day, Year]; accepted [Month Day, Year]. This paper was recommended for publication by Editor [Editor Name] upon evaluation of the Associate Editor and Reviewers' comments.}%
 \thanks{[Author Affiliations and Funding Acknowledgments].}%
-\thanks{Code, supplementary tables, and raw per-episode evaluation logs (JSON) are available at \url{https://github.com/[project-repository]}.}%
+\thanks{Code, supplementary tables, and raw per-episode evaluation logs are available at \url{https://github.com/[project-repository]}.}%
 \thanks{Digital Object Identifier (DOI): [To be assigned].}}
 
 \begin{document}
@@ -29,7 +29,7 @@
 \maketitle
 
 \begin{abstract}
-Offline open-loop prediction errors in learned world models poorly reflect closed-loop stability when an articulated manipulator absorbs abrupt physical impulses under noisy visual streams. In synchronous physics-in-the-loop (PIL) control, dense recurrent baselines with strong single-step accuracy diverge when live observations are fused directly after impact or corrupted by event noise. We introduce the Spiking Predictive World Model (SPWM), a 317,900-active-parameter architecture that decouples sparse, event-driven state estimation from continuous dissipative phase-space planning. A dual-camera event front-end with density-gated coincidence filtering drives a two-timescale Adaptive Leaky Integrate-and-Fire (ALIF) estimator with anti-evanescence stasis gating, while a compact action-conditioned dissipative surrogate ($\mathcal{M}_1$) executes batched Model Predictive Path Integral (MPPI) rollouts in latent $(\mathbf{q}, \mathbf{p})$ coordinates at $22.4$~ms/step on CPU ($1.74\times$ faster than Deep GRU). Freezing perception and stabilizing $\mathcal{M}_1$ via a two-stage Contact-Window to Symplectic-Alignment ($\text{CW}\!\to\!\text{SA}$) curriculum cuts post-contact recoil by $0.65$~cm across the loaded-heft transient. Evaluated across 3 seeds in a synchronous Unity PhysX~4 Featherstone simulator with live 3D log-event rendering and strictly proximity-gated payload latching, SPWM achieves $62.0 \pm 12.5\%$ nominal grasp success ($93.3 \pm 3.1\%$ proximity-gated latch, $0.43 \pm 0.03$~cm min, $1.54 \pm 0.04$~cm terminal error). Whereas direct, unfiltered visual fusion ($w_t \equiv 1.0$) drops Deep GRU success by $22.6$~pp to $24.7\%$ and leaves Continuous RSSM at $10.0\%$, our 3-branch improvement-gated Residual-Gated Handover (RGH) closes the visual loop safely on SPWM---preserving nominal success ($62.0\%$ vs.\ $62.0\%$ open-loop), raising proximity latching ($90.7\% \to 93.3\%$), and edging open-loop on zero-shot out-of-distribution (OOD) control. Across $N = 750$ pooled OOD episodes, SPWM reaches $57.3\%$ success ($0.47$~cm min error), outperforming Deep GRU (RGH) by $+16.3$~pp ($p = 2.82 \times 10^{-12}$), Deep GRU (OL) by $+17.2$~pp ($p = 2.13 \times 10^{-13}$), and parameter-matched ANN-Rate by $+20.8$~pp ($p = 3.53 \times 10^{-20}$). At a $12.15 \pm 0.19\%$ firing rate, SPWM cuts standby core power by $4.94 \pm 0.08\times$ ($0.244$ vs.\ $1.207$~mW) over ANN-Rate and active closed-loop power ($21.96$~mW) by $1.59\times$/$1.93\times$ over Deep GRU and RSSM.
+Spiking neural networks excel at event-based robotic perception, yet neuromorphic control remains largely limited to reactive policies, open-loop replay, or smooth reinforcement learning benchmarks. Online model predictive control for visual manipulation is difficult: spiking recurrence across thousands of parallel rollouts exceeds real-time budgets, whereas dense continuous world models lose stability under noisy event streams and abrupt load changes. We propose the Spiking Predictive World Model (SPWM) to decouple state estimation from planning. A sparse Adaptive Leaky Integrate-and-Fire (ALIF) estimator runs once per 20~Hz step, while a compact dissipative surrogate in latent phase space handles batched MPPI planning at 22.4~ms/step on CPU ($1.74\times$ faster than Deep GRU). Freezing the ALIF estimator during surrogate training prevents perceptual drift, and residual-gated visual updates preserve open-loop precision without the unfiltered-fusion collapse seen on both SPWM and Deep GRU. Evaluated over three seeds in synchronous Unity PhysX~4 reaching and lifting tasks with live 3D event cameras, SPWM achieves 62.0\% nominal success (+12.0~pp over Deep GRU and the best parameter-matched ANN-Rate; +51.3~pp over Continuous RSSM) and cuts terminal error by ${\sim}1.0$~cm. In 750 zero-shot out-of-distribution episodes, it maintains 57.3\% success (+16.3~pp over Deep GRU, +14.1~pp over the best ANN-Rate). Per-operation modeling further estimates $4.94\times$ lower standby core power than ANN-Rate and $1.59\times$/$1.93\times$ lower active power than Deep GRU and RSSM.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -38,346 +38,309 @@ Spiking neural networks, world models, visual manipulation, model predictive con
 
 \section{Introduction}
 
-\IEEEPARstart{M}{odel-based} visual control relies on learned latent dynamics to predict transitions and optimize actions online~\cite{Hafner2019,Hafner2025,Hansen2024}. Standard evaluations report open-loop multi-step mean squared error (MSE) over offline trajectories, implicitly assuming low prediction error yields stable closed-loop execution~\cite{Lambert2020}. During impulse-driven visual manipulation---where a 6-DOF arm intercepts a target, latches onto a payload under tight spatial tolerances, and lifts it through a loaded post-contact heft---this assumption breaks down. Off-manifold perturbations sampled during Model Predictive Path Integral (MPPI) planning~\cite{Williams2017} trigger Jacobian sign flips, distal wrist chatter, and post-contact recoil absent from offline replay. Closing the sensory loop is equally fragile: direct, unfiltered fusion of live 3D event streams ($w_t \equiv 1.0$) severely degrades closed-loop execution in dense recurrent models, dropping Deep GRU success by $22.6$~pp to $24.7\%$ and leaving Continuous RSSM at $10.0\%$.
+Event cameras provide low-latency, blur-free visual sensing that pairs naturally with spiking neural networks (SNNs) for sparse robotic perception~\cite{Gallego2022,Bartolozzi2022}. Yet neuromorphic control has remained largely confined to reactive policies, open-loop replay, or smooth reinforcement learning and reaching benchmarks~\cite{Falanga2020,ParedesValles2024,sun2025spikingwm,huebotter2026snn}, leaving online model predictive control (MPC) for visual manipulation largely unexplored. Pairing event-based perception with sampling-based trajectory optimization such as Model Predictive Path Integral (MPPI) control~\cite{Williams2017} exposes a sharp architectural tension: executing spiking recurrence inside thousands of parallel planning rollouts exceeds real-time CPU budgets, whereas dense continuous world models~\cite{Hafner2019,Hansen2024,wang2026wm_survey} leak event noise across frames, degrade under abrupt payload changes, and destabilize when noisy visual updates are fused directly into the planner state~\cite{Lambert2020}.
 
-Event cameras capture high-rate motion discontinuities without motion blur~\cite{Gallego2022}, yet coupling sparse streams with trajectory optimization exposes a structural tension. Perception benefits from two distinct spiking mechanisms: (i)~thresholded spiking prevents continuous noise leakage across quiescent or noisy frames (whereas continuous-rate ANN units leave $98.39\%$ of units perturbed under $1.0\%$ event noise), and (ii)~adaptive firing thresholds contract post-impact latent dispersion across load transients (whereas unadapted spiking thresholds expand dispersion after contact)~\cite{Bellec2018,Yin2021}. Perception must also hold state across silent intervals to avoid static evanescence. MPPI planning, conversely, requires thousands of parallel rollouts ($7,680$ transitions/cycle) within a $50$~ms ($20$~Hz) budget, where invoking visual and spiking recurrence inside every rollout sacrifices real-time throughput.
-
-We resolve this tension by decoupling perception from imagination inside a shared $(\mathbf{q}, \mathbf{p})$ latent phase space (Fig.~\ref{fig:overview}). A sparse dual-timescale Adaptive Leaky Integrate-and-Fire (ALIF) estimator processes live events once per control step, while a compact continuous dissipative surrogate ($\mathcal{M}_1$) performs batched rollouts in the same frozen phase space without re-invoking visual or spiking layers. All primary evaluations run in a synchronous Unity PhysX~4 Featherstone~\cite{Featherstone2008} physics-in-the-loop (PIL) simulator with live GPU-rendered 3D log-event cameras, proximity-gated physical latching, and matched training curricula. Our contributions are:
+In this letter, we investigate whether a spiking state estimator can support real-time predictive control and outperform parameter-matched continuous networks in closed-loop visual manipulation. We propose the Spiking Predictive World Model (SPWM), which decouples a sparse dual-timescale Adaptive Leaky Integrate-and-Fire (ALIF) estimator run once per 20~Hz step from a compact continuous dissipative surrogate used for batched CPU MPPI in a shared $(q, p)$ latent phase space (Fig.~\ref{fig:overview}). Freezing the spiking estimator during surrogate training prevents perceptual drift. At runtime, sparse residual-gated handover (RGH) avoids the collapse of naive visual fusion without degrading open-loop precision. We evaluate SPWM in synchronous Unity PhysX~4 tasks with live 3D event cameras. In each episode, a 6-DOF arm approaches a stationary object, engages an instantaneous proximity-gated rigid palm latch within the grasp margin, and stabilizes the payload through a loaded lift. Our main contributions are:
 \begin{enumerate}
-\item \textit{Decoupled Spiking-Perception and Dissipative-Planning Architecture:} A phase-space world model combining density-gated coincidence filtering, two-timescale ALIF estimation with anti-evanescence stasis gating, a compact continuous dissipative surrogate ($\mathcal{M}_1$) for real-time CPU MPPI, and 3-branch improvement-gated Residual-Gated Handover (RGH).
-\item \textit{Frozen-Representation Stabilization ($\text{CW}\!\to\!\text{SA}$):} A two-stage curriculum for $\mathcal{M}_1$ enforcing contact-window $\mathrm{SE}(3)$ geodesic accuracy across the loaded-heft transient, exact action-Jacobian symplectic alignment, and drifted-latent velocity consistency with exact zero drift on frozen perceptual weights.
-\item \textit{Synchronous PIL Evaluation and Zero-Shot OOD Generalization ($N = 750$):} Multi-seed proximity-gated contact and loaded-heft benchmarking demonstrating that SPWM outperforms dense recurrent and parameter-matched continuous-rate baselines in both open-loop and closed-loop regimes while closing the visual loop safely via RGH.
-\item \textit{Coincidence-Filter Parity, Mechanistic ALIF Analysis, and Two-Regime Energy Accounting:} A coincidence-filter parity ablation isolating discrete ALIF dynamics under event noise, paired with ALIF vs.\ unadapted LIF vs.\ ANN-Rate probes and an energy breakdown separating dormant standby monitoring from active closed-loop MPPI.
+    \item \textbf{Decoupled Spiking World Model for Real-Time MPC:} We combine a frozen dual-timescale ALIF estimator, coincidence filtering, and a stabilized continuous dissipative surrogate to run 20~Hz CPU MPPI (22.4~ms/step).
+    \item \textbf{Closed-Loop and Zero-Shot OOD Validation:} Across multi-seed PhysX~4 latching-and-lifting benchmarks and 750 zero-shot OOD episodes, SPWM outperforms dense recurrent and parameter-matched continuous-rate baselines in success rate, terminal precision, and latency.
+    \item \textbf{Mechanistic and Two-Regime Efficiency Analysis:} Filter-parity controls and 3-seed ALIF/LIF/ANN-Rate probes isolate the gains of adaptive spiking beyond front-end denoising. Per-operation modeling separates standby neuromorphic savings ($4.94\times$) from active MPPI planning power.
 \end{enumerate}
 
 \begin{figure*}[t]
 \centering
-\fbox{%
-  \begin{minipage}[c][4.8cm][c]{0.96\textwidth}
-    \centering
-    \textit{[Placeholder for Fig.~1: Decoupled SPWM Architecture and Synchronous Unity PhysX~4 Loop]} \\
-    \vspace{4pt}
-    \footnotesize
-    Left: Anthropomorphic eye-to-hand global camera + wrist event camera in Unity PhysX~4 (proximity-gated latch at $t_{\text{contact}}$, 10-step loaded heft). \\
-    Center: Density-gated coincidence filter $\to$ 256-neuron dual-timescale ALIF estimator + anti-evanescence stasis gate (once/step). \\
-    Right: Frozen $(\mathbf{q}, \mathbf{p})$ phase space feeding continuous dissipative surrogate $\mathcal{M}_1$ inside 2-Stage $\mathrm{SE}(3)$ MPPI ($22.4$~ms/step CPU) and 3-branch RGH fusion.
-  \end{minipage}%
-}
-%\includegraphics[width=\textwidth]{fig1_overview.pdf}
-\caption{Decoupled SPWM system overview. Synchronous Unity PhysX~4 Featherstone physics and live dual-camera 3D log-event streams (anthropomorphic eye-to-hand static global camera plus egocentric wrist camera) drive the sparse dual-timescale ALIF estimator with stasis gating once per $20$~Hz step. Batched imagination runs separately through the continuous dissipative surrogate $\mathcal{M}_1$ inside the 2-Stage $\mathrm{SE}(3)$ MPPI planner ($22.4$~ms/step on CPU), with live visual updates fused via 3-branch improvement-gated RGH.}
+\includegraphics[width=0.90\textwidth]{fig1_overview.pdf}
+\caption{SPWM architecture and synchronous Unity PhysX~4 loop. Dual 3D log-event cameras (static eye-to-hand global and egocentric wrist) feed a coincidence filter and a 256-neuron dual-timescale ALIF estimator with anti-evanescence stasis gating once per $20$~Hz step. Batched imagination runs independently through the continuous dissipative surrogate $\mathcal{M}_1$ inside 2-Stage $\mathrm{SE}(3)$ MPPI ($22.4$~ms/step CPU), with visual updates fused via 3-branch RGH.}
 \label{fig:overview}
 \end{figure*}
 
 \section{Related Work}
 
-Latent world models---including Recurrent State-Space Models (RSSMs) [1], [2] and implicit-dynamics planners such as TD-MPC2 [3]---enable online planning, yet open-loop training suffers from objective mismatch and covariate shift under closed-loop sampling [4]. While action-noise injection and DAgger replay [10] mitigate smooth-trajectory drift, our closed-loop evaluations (Sections~V-A and~V-C) demonstrate that entangled recurrent hidden states remain fragile under contact discontinuities and live visual fusion. Decoupling a frozen event-driven estimator from an action-conditioned surrogate $\mathcal{M}_1$ isolates perceptual state estimation from off-manifold planning queries.
+Event cameras provide asynchronous, low-latency sensing that pairs well with spiking neural networks (SNNs) for low-power embodied perception and reactive flight~\cite{Gallego2022,Bartolozzi2022,ParedesValles2024}. Adding adaptive firing thresholds to recurrent SNNs further improves temporal integration and activity sparsity~\cite{Bellec2018,Yin2021}. Recent work has extended spiking models to model-based continuous control, using multi-compartment spiking world models for reinforcement learning~\cite{sun2025spikingwm} or end-to-end spiking forward and policy networks for continuous reaching~\cite{huebotter2026snn}. These approaches focus on policy learning over smooth dynamics rather than online sampling-based planning from event streams, and do not isolate how adaptive spiking compares against parameter-matched continuous networks under sensor noise and abrupt load changes.
 
-Physics-informed architectures embed Lagrangian [11], dissipative symplectic [12], or Port-Hamiltonian [13] priors to preserve energy bounds. However, strict skew-symmetric priors ($\mathbf{W}_{\text{rec}} = \mathbf{J} - \mathbf{R}$) conflict with impulse-driven manipulation, where rigid payload attachment injects instantaneous kinetic discontinuities under non-conservative actuation. In preliminary ablations, constraining SPWM's recurrent core to skew-symmetric Port-Hamiltonian operators with hard reflections caused severe horizon freezing ($0.0919$~rad at $H = 1$ degrading to $1.1479$~rad at $H = 100$), and applying $\mathbf{J} - \mathbf{R}$ to momentum updates increased single-step error by $+280\%$. Retaining a $(\mathbf{q}, \mathbf{p})$ partition with an unconstrained, state-dependent dissipative field preserves symplectic consistency without suppressing impulse absorption.
-
-Event-based neuromorphic perception is widely deployed for low-latency robotic flight and edge efficiency [6], [14]--[16], while adaptive spiking thresholds (ALIF) strengthen temporal filtering and sparsity [7], [8]. Prior neuromorphic control studies largely evaluate open-loop replay, simplified ODEs, or reactive policies without lookahead across payload shifts. By embedding an ALIF estimator inside a closed-loop Featherstone MPPI pipeline---and benchmarking it against parameter-matched ANN-Rate and unadapted LIF controls under identical stabilization and filtering---we isolate the algorithmic robustness of adaptive spiking from its hardware energy savings.
+In continuous control, latent world models such as RSSMs~\cite{Hafner2019,Hafner2025} and TD-MPC2~\cite{Hansen2024} enable online planning or policy optimization directly in learned state spaces. However, low open-loop prediction error does not guarantee closed-loop control performance due to objective mismatch~\cite{Lambert2020} and distribution shift during execution, which interactive data aggregation methods such as DAgger~\cite{Ross2011} aim to mitigate. Robotic manipulation compounds these issues through discontinuous contact transitions, long-horizon rollout drift, and noisy visual feedback~\cite{wang2026wm_survey}. Freezing a pretrained encoder to decouple visual representation from latent prediction has proven effective for RGB planning in DINO-WM~\cite{zhou2025dinowm}, though it relies on dense Vision Transformers rather than lightweight event-based estimators. Physics-informed networks instead regularize mechanical dynamics through Lagrangian~\cite{Lutter2019}, dissipative symplectic~\cite{Zhong2020}, or Port-Hamiltonian~\cite{Desai2021} structure, but are typically formulated for smooth proprioceptive dynamics rather than visual latent spaces undergoing sudden impacts. Building on these threads, this letter investigates decoupling a frozen adaptive spiking estimator from a continuous dissipative phase-space surrogate for real-time CPU MPPI, and evaluates it directly against dense recurrent and parameter-matched continuous baselines.
 
 \section{Methodology}
-
-This section is organized into three stages: the decoupled phase-space architecture (Section~III-A), offline training and frozen-representation stabilization (Section~III-B), and online closed-loop control via 2-Stage $\mathrm{SE}(3)$ MPPI and 3-branch RGH (Section~III-C).
+\label{sec:methodology}
 
 \subsection{Decoupled Phase-Space Architecture}
+\label{sec:arch}
 
-SPWM partitions its continuous 128-D latent state into configuration coordinates $\mathbf{q}_t \in \mathbb{R}^{32}$ (matching 16 2D visual keypoints) and momentum-velocity features $\mathbf{p}_t \in \mathbb{R}^{96}$ whose leading 32 channels $\mathbf{v}_t \in \mathbb{R}^{32}$ encode latent velocity, giving $\mathbf{z}_t = [\mathbf{q}_t, \mathbf{p}_t]$. Critically, SPWM contains a \emph{single} spiking module---a 256-neuron Dual-Timescale ALIF core split into two 128-neuron pools with distinct adaptation-decay initializations ($\beta_{\text{adapt}} \in \{0.90, 0.985\}$)---that runs once per macro step ($\Delta t = 0.05\,\text{s}$). Both the 128-D phase-space state $\mathbf{z}_t$ and the $\mathcal{M}_1$ dynamics surrogate used for multi-step MPPI rollouts are continuous representations and networks.
+We control a 6-DOF arm at $20\text{ Hz}$ ($\Delta t = 0.05\text{ s}$) from dual event streams $\mathbf{E}_t \in \mathbb{R}^{4 \times 32 \times 32}$ and normalized joint-target commands $\mathbf{u}_t \in [-1, 1]^6$.
+To avoid spiking recurrence inside batched planning rollouts, SPWM decouples a per-step spiking estimator from a continuous surrogate $\mathcal{M}_1$ in a shared phase space $\mathbf{z}_t = [\mathbf{q}_t, \mathbf{p}_t] \in \mathbb{R}^{128}$ (Fig.~\ref{fig:overview}), where $\mathbf{q}_t \in \mathbb{R}^{32}$ encodes 16 2D keypoints and $\mathbf{p}_t \in \mathbb{R}^{96}$ captures momentum features with leading velocity $\mathbf{v}_t = \mathbf{p}_t[:32]$.
+Scalar hyperparameters and training schedules are provided in the released code.
 
-\textit{Dual-Camera Event Encoder and Coincidence Filter.} A static global camera mounted in an anthropomorphic eye-to-hand configuration (mimicking a human head's viewpoint relative to the arm) and an egocentric wrist camera emit a 4-channel log-difference frame $\mathbf{E}_t \in \mathbb{R}^{4 \times 32 \times 32}$ (two polarities/camera). A density-gated spatial coincidence filter computes the isolated single-pixel fraction $p_g$ over global pixels with zero active $3 \times 3$ neighbors. Only when $p_g > \theta_{\text{dens}}$ ($\theta_{\text{dens}} = 0.005$) does it mask each camera to retain pixels with $\ge 1$ active neighbor in a $3 \times 3$ window and $\ge 2$ in a $5 \times 5$ window, incurring $0.0\%$ false activation on clean Unity frames while triggering on $99.3$--$99.7\%$ of frames under $1.0\%$ noise. Filtered frames pass through a global CNN fused with a wrist stem ($\mathcal{F}_{\text{global}}(\mathbf{E}_t) + \mathcal{F}_{\text{fuse}}(\mathcal{F}_{\text{wrist}}(\mathbf{E}_t^{\text{wrist}})) \in \mathbb{R}^{16 \times 8 \times 8}$), followed by spatial softmax~\cite{Finn2016} extracting keypoints $\mathbf{k}_t \in [-1, 1]^{32}$ and a linear-LayerNorm-SiLU projection $\mathbf{x}_t \in \mathbb{R}^{128}$.
+\noindent\textit{Event Front-End.}
+Isolated noise pulses corrupt both visual features and activity estimates.
+From 4-channel log-difference frames $\mathbf{E}_t$ (static global and egocentric wrist cameras, two polarities each), we compute the fraction $p_g$ of active global pixels without active $3 \times 3$ neighbors.
+When $p_g > \theta_{\mathrm{dens}}$, a per-camera mask retains only pixels with local $3 \times 3$ and $5 \times 5$ support before encoding and stasis gating, leaving clean frames unaltered.
+A fused dual-stream CNN, $\mathcal{F}_{\mathrm{global}}(\mathbf{E}_t) + \mathcal{F}_{\mathrm{fuse}}(\mathcal{F}_{\mathrm{wrist}}(\mathbf{E}_t^{\mathrm{wrist}}))$, and spatial softmax~\cite{Finn2016} extract keypoints $\mathbf{k}_t \in [-1,1]^{32}$, projected via linear--LayerNorm--SiLU to $\mathbf{x}_t \in \mathbb{R}^{128}$.
 
-\textit{Dual-Timescale ALIF Estimator and Stasis Gating.} Top-down sensory prediction error $\boldsymbol{\varepsilon}_t = \mathbf{x}_t - \mathbf{W}_{\text{sens}}\mathbf{z}_{t-1}$, previous latent momentum $\mathbf{p}_{t-1}$, previous configuration $\mathbf{q}_{t-1}$, and executed actions $\mathbf{u}_t \in \mathbb{R}^6$ serve as the synaptic inputs driving membrane potential $\mathbf{V}_t$ across the two 128-neuron ALIF pools~\cite{Bellec2018,Yin2021} (256 neurons total), with learnable clamped membrane decay $\beta_{\text{mem}} \in [0.50, 0.98]$ and dual adaptation decays $\beta_{\text{adapt}} \in [0.80, 0.995]$ initialized to $0.90$ (reactive) and $0.985$ (deep):
-\begin{align}
-\mathbf{V}_t &= \beta_{\text{mem}}\mathbf{V}_{t-1} + \mathbf{W}_{\text{in}}\boldsymbol{\varepsilon}_t + \mathbf{W}_p\mathbf{p}_{t-1} + \mathbf{W}_q\mathbf{q}_{t-1} + \mathbf{W}_u\mathbf{u}_t - \mathbf{s}_{t-1}V_{\text{th},0}, \nonumber \\
-\mathbf{A}_t &= \beta_{\text{adapt}}\mathbf{A}_{t-1} + \mathbf{s}_{t-1}, \quad \mathbf{s}_t = \Theta\!\big(\mathbf{V}_t - (V_{\text{th},0} + \gamma \mathbf{A}_t)\big),
+\noindent\textit{ALIF Estimator and Stasis Gating.}
+Impact transients and payload dynamics span two timescales, modeled by a 256-neuron ALIF core~\cite{Bellec2018,Yin2021} split into fast and slow 128-neuron adaptation pools.
+Driven by top-down error $\boldsymbol{\epsilon}_t = \mathbf{x}_t - \mathbf{W}_{\mathrm{sens}}\mathbf{z}_{t-1}$ via $\mathbf{I}_t = \mathbf{W}_{\mathrm{in}}\boldsymbol{\epsilon}_t + \mathbf{W}_p\mathbf{p}_{t-1} + \mathbf{W}_q\mathbf{q}_{t-1} + \mathbf{W}_u\mathbf{u}_t$, membrane potential $\mathbf{V}_t$, adaptation trace $\mathbf{A}_t$, and binary spikes $\mathbf{s}_t$ obey
+\begin{equation}
+\begin{aligned}
+\mathbf{V}_t &= \boldsymbol{\beta}_{\mathrm{mem}}\mathbf{V}_{t-1} + \mathbf{I}_t - \mathbf{s}_{t-1}V_{\mathrm{th},0}, \\
+\mathbf{A}_t &= \boldsymbol{\beta}_{\mathrm{adapt}}\mathbf{A}_{t-1} + \mathbf{s}_{t-1}, \\
+\mathbf{s}_t &= \Theta\!\left(\mathbf{V}_t - (V_{\mathrm{th},0} + \gamma \mathbf{A}_t)\right),
+\end{aligned}
 \label{eq:alif}
-\end{align}
-where $V_{\text{th},0} = 1.0$ is the baseline firing threshold and $\gamma = 0.18$ is the threshold-adaptation weight. During Phase~0 training, an arctangent surrogate gradient ($\alpha = 2.0$)~\cite{Neftci2019} enables backpropagation through the non-differentiable Heaviside step $\Theta(\cdot)$. A continuous momentum/velocity readout $\mathbf{p}_t = \operatorname{LayerNorm}(\mathbf{W}_{sp}\mathbf{s}_t + \mathbf{W}_m \tanh(\mathbf{V}_t))$ is decoded jointly from binary spikes $\mathbf{s}_t$ and bounded subthreshold membrane potentials $\tanh(\mathbf{V}_t)$.
-
-To prevent static evanescence when event cameras go silent, channel-max activity $a_t = \max(\operatorname{mean}|E_{\text{global}}|, \operatorname{mean}|E_{\text{wrist}}|)$ drives anti-evanescence stasis gating ($\sigma_{\text{stasis}} = 0.003$, $\theta_{\text{act}} = 0.001$, $a_{\text{eff}} = \max(0, a_t - \theta_{\text{act}})$):
-\begin{align}
-\mathbf{q}_t &= \mathbf{q}_{t-1} + \Delta t\tanh\!\left(\frac{a_t}{\sigma_{\text{stasis}}}\right)\mathbf{v}_t + K_{\text{gate}}\,\Pi_{0.50}(\mathbf{k}_t - \mathbf{q}_{t-1}), \\
-K_{\text{gate}} &= \operatorname{ramp}(n_{\text{act}})\!\left(1 - e^{-\operatorname{softplus}(g)a_{\text{eff}}}\right) K_{\max} \tanh^2\!\left(\frac{a_{\text{eff}}}{\sigma_{\text{stasis}}}\right),
-\end{align}
-where $K_{\max} = 0.35$, $\operatorname{ramp}(n_{\text{act}})$ rises linearly over 4 active steps, and $\Pi_{0.50}$ clips the $L_2$ norm to $0.50$. As $a_t \to 0$, both terms vanish smoothly to hold posture. Recalibrating $\theta_{\text{act}}$ ($0.012 \to 0.001$) eliminated static deadlock and cut Phase~1 validation loss by $40.4\%$ ($0.00722 \to 0.00430$). A zero-lag kinematic decoder maps $(\mathbf{q}_t, \mathbf{p}_t)$ directly to $(\hat{\mathbf{q}}^*_t, \hat{\mathbf{p}}^*_t) \in \mathbb{R}^{6 \times 2}$ without causal EMA smoothing, avoiding a 12.5\% velocity phase lag.
-
-\textit{Compact Dissipative Surrogate ($\mathcal{M}_1$).} Inside MPPI, a 158,944-parameter action-conditioned continuous MLP $\mathbf{h}_t = \mathcal{B}([\mathbf{z}_t, \mathbf{u}_t])$ predicts state-dependent dissipation $\gamma_t = \sigma(\mathbf{W}_{\text{diss}}\mathbf{h}_t + b_{\text{diss}})$ ($b_{\text{diss}} = -2.0$), momentum forcing $\mathbf{f}_p(\mathbf{h}_t)$, and configuration drift $\mathbf{f}_q(\mathbf{h}_t)$:
-\begin{equation}
-\hat{\mathbf{p}}_{t+1} = (1 - \Delta t\,\gamma_t)\mathbf{p}_t + \mathbf{f}_p(\mathbf{h}_t), \quad
-\hat{\mathbf{q}}_{t+1} = \mathbf{q}_t + \Delta t\!\left(\hat{\mathbf{v}}_{t+1} + \mathbf{f}_q(\mathbf{h}_t)\right),
 \end{equation}
-where $\hat{\mathbf{v}}_{t+1}$ is the leading 32 channels of $\hat{\mathbf{p}}_{t+1}$. Omitting visual and spiking layers keeps $7,680$ parallel transitions real-time on CPU.
+where $\Theta$ is the Heaviside step (arc-tangent surrogate gradient~\cite{Neftci2019}), $\boldsymbol{\beta}_{\mathrm{mem}}, \boldsymbol{\beta}_{\mathrm{adapt}}$ are clamped learnable decays, $V_{\mathrm{th},0}$ is the base threshold, and $\gamma$ scales adaptation.
+Momentum reads out via $\mathbf{p}_t = \mathrm{LayerNorm}(\mathbf{W}_{\mathrm{sp}}\mathbf{s}_t + \mathbf{W}_m\tanh(\mathbf{V}_t))$.
 
-\subsection{Offline Training: Frozen-Representation Stabilization ($\text{CW}\!\to\!\text{SA}$)}
-
-In Phase~0 (160 epochs), $\mathcal{M}_1$ is frozen while the encoder, ALIF core, sensory predictor, and kinematic decoder optimize differentiable 6-DOF rigid-body pose ($\mathrm{SE}(3)$) forward kinematics, joint finite-difference consistency, momentum smoothness, sensory prediction, and a $12\%$ spike-rate target. The $12\%$ target~\cite{Bellec2018,Yin2021} balances neuromorphic sparsity and energy efficiency against representational capacity, preventing both silent neurons and dense rate saturation (unlike continuous ANN-Rate, which saturates near $49.6\%$). In Phase~1 warmup, all 167,148 Phase~0 parameters are frozen while $\mathcal{M}_1$ learns nominal rollouts alongside a Monte Carlo value critic---an unused training-only head discarded later on that could be used for future works. Together, non-inference Phase~1 auxiliary heads account for the $74,241$-parameter gap between total ($392,141$) and active ($317,900$) parameters shared 1:1 by SPWM and ANN-Rate.
-
-To eliminate post-Phase~1 wrist lag across the loaded-heft contact window $[t_c - 2, t_c + 10]$ (centered on Unity's true contact instant $t_c = \text{approachEnd}$) and suppress off-manifold Jacobian sign flips under MPPI exploration, a two-stage $\text{CW}\!\to\!\text{SA}$ curriculum updates only $\mathcal{M}_1$ parameters in the EMA tracker, guaranteeing exact zero drift on frozen Phase~0 weights:
-
-\textit{Stage~1 --- Contact-Window Stabilization (CW, 50 epochs):} Dual-stream BPTT pairs full-horizon rollouts (active-perception blend decaying $0.25 \to 0.0$ over 10 epochs) with open-loop $H = 12$ segments concentrated near contact ($50\%$ pre-contact, $40\%$ early, $10\%$ post-contact). Loss weights double across $[t_c - 2, t_c + 10]$ to cover the physical loaded-heft transient, up-weight distal wrists ($q_3$--$q_5$), replace Frobenius loss with $\mathrm{SO}(3)$ geodesic error $(1 - \cos\theta) + 0.5\theta$, and add a finite-difference action-Jacobian hinge.
-
-\textit{Stage~2 --- OOD Symplectic Alignment (SA, 30 epochs):} From the CW EMA winner, Stage~2 adds: (a)~exact Jacobian alignment on $\mathbf{J}_q = \partial\hat{\mathbf{q}}_{t+1}/\partial\mathbf{u}_t$ and $\mathbf{J}_v = \partial\hat{\mathbf{p}}_{t+1}/\partial\mathbf{u}_t$ enforcing positive cosine alignment and $\|\mathbf{J}_q - \Delta t\,\mathbf{J}_v\|^2$; (b)~6-step temporally correlated first-order autoregressive (AR(1)) action-perturbation rollouts ($\beta = 0.70$, $\sigma_{\text{ood}} = 0.35$) penalizing discrete-velocity mismatch $(\hat{\mathbf{q}}_t - \hat{\mathbf{q}}_{t-1})/\Delta t - \hat{\mathbf{v}}_t$ and joint speeds; and (c)~16-step perturbed-latent rollouts under mixed expert/hold actions matching decoded velocities to detached finite-difference rates. Checkpoints are screened by a multi-horizon validation score on $[3200, 3399]$.
-
-\subsection{Online Closed-Loop Control: 2-Stage $\mathrm{SE}(3)$ MPPI and 3-Branch RGH}
-
-Online closed-loop control executes a two-step loop at $20$~Hz: (1)~batched imagination via 2-Stage $\mathrm{SE}(3)$ MPPI to select $\mathbf{u}_{\text{exec}}$, followed by (2)~improvement-gated visual fusion via 3-branch RGH once live event frames arrive.
-
-\textit{Step 1 --- Batched Imagination (2-Stage $\mathrm{SE}(3)$ MPPI).} At each step $t$, MPPI~\cite{Williams2017} optimizes a lookahead horizon $H = 10$ via $K = 256$ AR(1) perturbations ($\beta = 0.90$, temperature $0.20$) over $N_{\text{iter}} = 3$ iterations ($7,680$ rollouts/step). Under 2-Stage $\mathrm{SE}(3)$ Lookahead, horizon steps $t + \tau \le t_{\text{contact}}$ target the static contact grasp pose $\mathrm{FK}(\mathbf{q}^*_{t_{\text{contact}}})$, whereas steps $t + \tau > t_{\text{contact}}$ track the per-step loaded-heft trajectory $\mathrm{FK}(\mathbf{q}^*_{\min(t+\tau, t_{\text{end}})})$. Decoded $\mathcal{M}_1$ trajectories are scored by:
-\begin{align}
-\mathcal{C}_k = \sum_{h=1}^{H}\Big[ &w_{\text{pos}}\|\mathbf{p}_{\text{ee},h}-\mathbf{p}^*_h\|_2 + w_{\text{rot}}\big((1-\cos\theta_h) + 0.5\theta_h\big) + w_{\text{jerk}}\|\Delta\mathbf{u}_h\|_2^2 \nonumber \\
-&- w_{\text{prog}}\alpha_h(\Delta\mathbf{p}_h\cdot \hat{\mathbf{d}}_h) + w_{\text{damp}}(1-\alpha_h)\|\Delta\mathbf{p}_h\|_2\Big] + \mathcal{C}_{\text{kin}},
-\end{align}
-where $\alpha_h = \operatorname{clamp}((e_{\text{pos},h} - 0.03)/0.10, 0, 1)$ transitions to terminal damping inside $3$~cm and $\mathcal{C}_{\text{kin}}$ penalizes $\|\Delta^2\hat{\mathbf{q}}_h\|_2^2$ and joint limits.
-
-\textit{Step 2 --- Gated Visual Fusion (3-Branch RGH).} During active perception ($\phi_t = 1$), the estimator first synchronizes its prior state to the MPPI state ($\mathbf{z}_{\text{prev}} \leftarrow \mathbf{z}_t$) using $\mathbf{u}_{\text{exec}}$ to prevent stale-buffer drift. Live events then yield $\mathbf{z}_{\text{obs}}$, which is blended with the $\mathcal{M}_1$ prediction as $\mathbf{z}_{t+1} = (1 - w_t)\mathbf{z}_{\text{pred}} + w_t\mathbf{z}_{\text{obs}}$. From decoded $\mathrm{SE}(3)$ errors $(d_{\text{pred}}, \theta_{\text{pred}})$ and $(d_{\text{obs}}, \theta_{\text{obs}})$, 3-branch improvement-gated RGH sets $w_t$ via:
+Because event cameras fall silent at rest, unguarded integration drifts during static holds.
+Using channel-max filtered activity $a_t = \max(\mathrm{mean}|\mathbf{E}_{\mathrm{global}}|, \mathrm{mean}|\mathbf{E}_{\mathrm{wrist}}|)$ and $a_{\mathrm{eff}} = \max(0, a_t - \theta_{\mathrm{act}})$, we gate position updates via
 \begin{equation}
-w_t = \begin{cases}
-0.85, & \text{if } d_{\text{pred}} > 2.6\text{ cm},\; d_{\text{obs}} < 2.5\text{ cm}, \\
-      & \theta_{\text{obs}} < 0.049\text{ rad} \quad (\text{hard position override}) \\
-0.50, & \text{else if } \theta_{\text{pred}} > 0.045\text{ rad}, \\
-      & \theta_{\text{obs}} \le \theta_{\text{pred}} - 0.005\text{ rad} \quad (\text{orientation corr.}) \\
-\operatorname{clip}(\cdot) \in [0, 0.40], & \text{else if } d_{\text{obs}} < d_{\text{pred}} \text{ under bounded } \theta_{\text{obs}} \\
-      & (\text{continuous residual scaling}) \\
-0.0, & \text{otherwise.}
-\end{cases}
-\label{eq:rgh}
+\begin{aligned}
+\mathbf{q}_t &= \mathbf{q}_{t-1} + \Delta t\tanh(a_t/\sigma_s)\mathbf{v}_t + \mathbf{K}_g \!\odot\! \Pi(\mathbf{k}_t - \mathbf{q}_{t-1}), \\
+\mathbf{K}_g &= K_{\max}\mathrm{ramp}(n_a)\bigl(1 - e^{-\mathrm{softplus}(\mathbf{g})a_{\mathrm{eff}}}\bigr)\tanh^2(a_{\mathrm{eff}}/\sigma_s),
+\end{aligned}
+\label{eq:stasis}
 \end{equation}
-Restricting fusion to verified pose or orientation improvements prevents noisy single-frame visual updates from injecting off-manifold impulses into the planner.
+where $\sigma_s$ sets the activity scale, $\mathrm{ramp}(n_a)$ rises over initial active steps, $\mathbf{g} \in \mathbb{R}^{32}$ is a learnable gain bounded by $K_{\max}$, and $\Pi$ applies $L_2$ clipping.
+An instantaneous MLP decoder maps $(\mathbf{q}_t, \mathbf{p}_t)$ to estimated joint angles and angular velocities $(\hat{\mathbf{q}}^{\mathrm{jnt}}_t, \hat{\dot{\mathbf{q}}}^{\mathrm{jnt}}_t) \in \mathbb{R}^{6 \times 2}$.
+
+\noindent\textit{Dissipative Surrogate ($\mathcal{M}_1$).}
+To curb long-horizon drift within CPU limits, a continuous MLP $\mathbf{h}_t = \mathcal{B}([\mathbf{z}_t, \mathbf{u}_t])$ predicts sigmoid dissipation $\boldsymbol{\gamma}_t = \sigma(\mathbf{W}_{\mathrm{diss}}\mathbf{h}_t + \mathbf{b}_{\mathrm{diss}})$, forcing $\mathbf{f}_p(\mathbf{h}_t)$, and drift $\mathbf{f}_q(\mathbf{h}_t)$:
+\begin{equation}
+\begin{aligned}
+\hat{\mathbf{p}}_{t+1} &= (1 - \Delta t\,\boldsymbol{\gamma}_t)\mathbf{p}_t + \mathbf{f}_p(\mathbf{h}_t), \\
+\hat{\mathbf{q}}_{t+1} &= \mathbf{q}_t + \Delta t\bigl(\hat{\mathbf{v}}_{t+1} + \mathbf{f}_q(\mathbf{h}_t)\bigr),
+\end{aligned}
+\label{eq:surrogate}
+\end{equation}
+with $\hat{\mathbf{v}}_{t+1} = \hat{\mathbf{p}}_{t+1}[:32]$.
+
+\subsection{Staged Offline Training and $\mathrm{CW}\!\to\!\mathrm{SA}$ Stabilization}
+\label{sec:training}
+
+Jointly training perception and multi-step rollouts induces perceptual drift, so SPWM separates representation learning from surrogate dynamics.
+In \textit{Phase 0}, the encoder, ALIF core, sensory predictor, and kinematic decoder minimize differentiable $\mathrm{SE}(3)$ FK and joint errors, latent consistency ($\mathbf{q}_{t+1} - \mathbf{q}_t \approx \Delta t\,\mathbf{v}_t$), temporal smoothness, sensory error, and a $12\%$ spike-rate target.
+Once converged, all Phase 0 weights are frozen.
+
+In \textit{Phase 1}, $\mathcal{M}_1$ first trains nominally on frozen Phase 0 states.
+Because uniform rollouts under-represent contact impulses and distort off-manifold action sensitivities during MPPI exploration, $\mathcal{M}_1$ is refined in two stages:
+
+\noindent\textit{Stage 1 --- Contact-Window ($\mathrm{CW}$):} Dual-stream BPTT pairs full-horizon rollouts (decaying visual blend) with $H = 12$ open-loop clips around contact $t_c$, up-weighting the contact window and wrist velocities ($q_3\text{--}q_5$), applying $\mathrm{SO}(3)$ geodesic error $(1 - \cos\theta) + 0.5\theta$, and adding a finite-difference action-Jacobian hinge.
+
+\noindent\textit{Stage 2 --- Symplectic Alignment ($\mathrm{SA}$):} From $\mathrm{CW}$, three terms regularize decoded joint dynamics: (i) exact alignment on $\mathbf{J}_q = \partial\hat{\mathbf{q}}^{\mathrm{jnt}}_{t+1}/\partial\mathbf{u}_t$ and $\mathbf{J}_v = \partial\hat{\dot{\mathbf{q}}}^{\mathrm{jnt}}_{t+1}/\partial\mathbf{u}_t$ (positive cosine alignment and $\|\mathbf{J}_q - \Delta t\,\mathbf{J}_v\|_F^2$); (ii) short AR(1) action-perturbation rollouts matching MPPI exploration, penalizing velocity mismatch and excess speed; and (iii) drifted-latent rollouts matching decoded velocities to detached finite differences.
+Checkpoints are screened by multi-horizon validation score.
+
+\subsection{Online Control: Two-Stage $\mathrm{SE}(3)$ MPPI and RGH}
+\label{sec:control}
+
+\noindent\textit{Two-Stage $\mathrm{SE}(3)$ MPPI.}
+Because the horizon spans contact $t_{\mathrm{contact}}$, MPPI~\cite{Williams2017} plans at $20\text{ Hz}$ over $H = 10$ with $K = 256$ AR(1) perturbations across $N_{\mathrm{iter}} = 3$ iterations (768 rollouts; 7,680 transitions/step), targeting $\mathrm{FK}(\mathbf{q}^*_{t_{\mathrm{contact}}})$ for $t + \tau \le t_{\mathrm{contact}}$ and $\mathrm{FK}(\mathbf{q}^*_{\min(t+\tau, t_{\mathrm{end}})})$ thereafter.
+Decoded rollouts minimize
+\begin{equation}
+\begin{aligned}
+\mathcal{C}_k &= \sum_{h=1}^{H}\Bigl[w_{\mathrm{pos}}\|\mathbf{p}_{\mathrm{ee},h} - \mathbf{p}^*_h\|_2 + w_{\mathrm{rot}}\bigl((1 - \cos\theta_h) + 0.5\theta_h\bigr) \\
+&\quad + w_{\mathrm{jerk}}\|\Delta\mathbf{u}_h\|_2^2 - w_{\mathrm{prog}}\alpha_h(\Delta\mathbf{p}_h \cdot \hat{\mathbf{d}}_h) \\
+&\quad + w_{\mathrm{damp}}(1 - \alpha_h)\|\Delta\mathbf{p}_h\|_2\Bigr] + \mathcal{C}_{\mathrm{kin}},
+\end{aligned}
+\label{eq:mppi_cost}
+\end{equation}
+where $\mathbf{p}_{\mathrm{ee},h}$ comes from $\mathrm{FK}(\hat{\mathbf{q}}^{\mathrm{jnt}}_h)$, $\mathbf{p}^*_h$ and $\theta_h$ are the target position and $\mathrm{SO}(3)$ error, $\Delta\mathbf{u}_h$ and $\Delta\mathbf{p}_h$ are step differences, and $\hat{\mathbf{d}}_h$ is the unit vector toward $\mathbf{p}^*_h$.
+A distance ramp $\alpha_h \in [0, 1]$ engages terminal damping inside $3\text{ cm}$, while $\mathcal{C}_{\mathrm{kin}}$ penalizes $\|\Delta^2\hat{\mathbf{q}}^{\mathrm{jnt}}_h\|_2^2$ and joint limits.
+The chosen $\mathbf{u}_{\mathrm{exec}}$ updates internal states directly, while its joint target $\mathbf{q}_{\mathrm{des}}$ drives the arm via the outer proportional lead $\mathbf{q}_{\mathrm{cmd}} = \mathbf{q}_{\mathrm{des}} + 4.0(\mathbf{q}_{\mathrm{des}} - \mathbf{q}_{\mathrm{phys},t})$.
+
+\noindent\textit{Residual-Gated Handover ($\mathrm{RGH}$).}
+Unfiltered visual fusion injects event noise into MPPI, while open-loop rollout drifts.
+During active perception ($\phi_t = 1$), $\mathrm{RGH}$ syncs the estimator ($\mathbf{z}_{\mathrm{prev}} \leftarrow \mathbf{z}_t$, $\mathbf{u}_{\mathrm{exec}}$), encodes live events into $\mathbf{z}_{\mathrm{obs}}$, and blends $\mathbf{z}_{t+1} = (1 - w_t)\mathbf{z}_{\mathrm{pred}} + w_t\mathbf{z}_{\mathrm{obs}}$.
+Comparing decoded $\mathrm{SE}(3)$ residuals $(d_p, \theta_p)$ and $(d_o, \theta_o)$ against the terminal target pose, $w_t$ is chosen sequentially under angular bounds: position override ($0.85$) if $d_p$ exceeds the grasp margin while $d_o$ lies inside it; orientation fix ($0.50$) if $\theta_p$ exceeds threshold and $\theta_o$ improves it; linear residual blend $w_{\mathrm{res}}(d_p) \in [0, 0.40]$ if $d_o < d_p$; else $0$.
 
 \section{Experimental Setup}
+\label{sec:exp_setup}
 
-\textit{Synchronous Unity PhysX~4 Bridge and Task.} Closed-loop trials run in headless Unity 6000.5.7f1 PhysX~4 Featherstone~\cite{Featherstone2008} ($20$~Hz control, $\Delta t = 0.05\,\text{s}$, 5 sub-steps at $100$~Hz, 24 position / 8 velocity solver iterations) over a synchronous TCP bridge. A 6-DOF arm ($2.02$~m upright) intercepts spherical, box, and cylindrical payloads ($m \in [1.20, 4.50]\,\text{kg}$) across Low (${\sim}1.04$~m), Mid (${\sim}1.14$~m), and High (${\sim}1.26$~m) planes at $[0.42, 0.52]$~m reach. The anthropomorphic eye-to-hand static global camera and egocentric wrist event camera execute a GPU log-difference shader yielding $4 \times 32 \times 32$ frames ($174.6$ mean events/step, $2.00$~cm median FK error). Bridge verification confirmed $0.00$~rad waypoint replay error and $3.50 \times 10^{-3}$~rad mean action-step discrepancy against offline logs. The 4,000 105-step trajectories split into Train $[0, 3200)$, Val $[3200, 3600)$, and Test $[3600, 4000)$.
+\textbf{Simulator and Dataset.}
+Physics-in-the-Loop (PIL) trials run in headless Unity~6000.5.7f1 PhysX~4 Featherstone~\cite{Featherstone2008} ($100\text{ Hz}$ sub-steps, 24/8 pos./vel.\ iterations) via a synchronous TCP bridge ($3.5\times10^{-3}\text{ rad}$ mean action-replay parity). A 6-DOF arm ($2.02\text{ m}$ upright) reaches sphere/box/cylinder payloads ($1.20$--$4.50\text{ kg}$) across Low/Mid/High planes ($\approx 1.04/1.14/1.26\text{ m}$; $[0.42,0.52]\text{ m}$ reach), observed by dual 3D GPU log-event cameras ($174.6$ events/step, $2.00\text{ cm}$ median FK error). Unity's articulated PD controller generates $4{,}000$ 105-step trajectories, split into Train $[0,3200)$, Val $[3200,3600)$, and Test $[3600,4000)$.
 
-\textit{Aligned Contact Protocol, Proximity Latch, and Action Parity.} Each closed-loop episode runs over the 31-step window $[t_{\text{start}}, t_{\text{end}}]$ with $t_{\text{start}} = \max(5, t_{\text{contact}} - 20)$ and $t_{\text{end}} = \min(t_{\text{contact}} + 10, 104)$, aligned 1:1 with Unity's physical contact step $t_{\text{contact}} = \text{ActiveGraspLockStep}$ (`approachEnd`). Payload attachment is strictly proximity-gated at $t = t_{\text{contact}}$: the rigid palm-latch triggers if and only if $\|\mathbf{p}_{\text{ee}} - \mathbf{p}^*_{\text{grasp}}\|_2 < 3.0$~cm at $t = t_{\text{contact}}$. Once latched, the arm executes the 10-step loaded post-contact heft $[t_{\text{contact}} + 1, t_{\text{contact}} + 10]$. All controllers receive the identical unamplified action $\mathbf{u}_{\text{exec}}$ in their internal state updates (`u_exec` parity) and share: (i)~known contact timing $t_{\text{contact}}$ and proprioceptive joint angles $\mathbf{q}_{\text{phys},t}$ in the outer servo lead $\mathbf{q}_{\text{cmd}} = \mathbf{q}_{\text{des}} + 4.0(\mathbf{q}_{\text{des}} - \mathbf{q}_{\text{phys},t})$ sent to PhysX; and (ii)~$0.80\times$/$1.20\times$ PhysX damping/friction scaling for actuator-drift OOD tests. On unseen test episodes $[3600, 3649]$ ($50 \times 3$ seeds $\{42, 101, 2024\} = 150$/condition), grasp success at $t_{\text{end}}$ requires four simultaneous conditions: (i)~successful proximity latch at $t_{\text{contact}}$ (`payload_attached == True`, eliminating empty-handed false positives), (ii)~position error $< 3.0$~cm across the final 3-step settling window, (iii)~terminal $\mathrm{SO}(3)$ error $< 0.05$~rad, and (iv)~terminal joint velocity $\|\dot{\mathbf{q}}(t_{\text{end}})\|_2 < \max(1.5, 1.1\|\dot{\mathbf{q}}^*_{t_{\text{end}}}\|_2)\,\text{rad/s}$.
+\textbf{Protocol, Suites, and Metrics.}
+Each 31-step episode spans $[\max(5,t_c-20),\,\min(t_c+10,104)]$ ($t_c\equiv t_{\text{contact}}$). A proximity-gated fixed-joint latch binds the payload to the palm if $\|p_{\text{ee}}-p_{\text{grasp}}^*\|_2<3.0\text{ cm}$ at $t_c$, followed by a 10-step loaded heft. All controllers share unamplified $u_{\text{exec}}$ updates, known $t_c$, and a $4\times$ outer proportional servo lead (Sec.~\ref{sec:control}) that compensates solely for Unity PhysX~4 PD joint-drive lag. On Test $[3600,3649]$ ($50\times3$ seeds $\{42,101,2024\}$, $N=150$/condition), success requires: (i)~active latch at $t_c$, (ii)~EE error $<3.0\text{ cm}$ over the final 3-step settling window, (iii)~terminal $\mathrm{SO}(3)$ error $<0.05\text{ rad}$, and (iv)~$\|\dot{q}(t_{\text{end}})\|_2<\max(1.5,\,1.1\|\dot{q}^*_{t_{\text{end}}}\|_2)\text{ rad/s}$. Evaluations cover open-loop MSE on Test $[3600,3999]$ ($N=400$, $t_{\text{start}}=4$), nominal PIL, and 6-stage ablations (smoothness $\|\Delta^2 q\|$, action sign flips, $w_t>0$ RGH triggers). We also run a 5-regime zero-shot OOD suite ($N=750$: internal Nominal, $1.0\%$ uniform event noise, $4.80\text{ kg}$ payload, $0.80\times/1.20\times$ friction/damping drift), $1.0\%$-noise coincidence-filter parity controls, and 3-seed ALIF/LIF/ANN-Rate probes (noise masking, pre/post-contact latent dispersion).
 
-\textit{Validation Selection, Baselines, and Accounting.} Before test evaluation, all 42 candidate checkpoints were screened in Unity PIL on held-out Val slice $[3200, 3224]$ ($N = 25$/seed), selecting each seed's winner by grasp success with terminal-error tie-breakers (selected Val success: SPWM $72.0 \pm 10.6\%$, ANN-Rate [Pre-$\text{CW}\!\to\!\text{SA}$] $64.0 \pm 14.4\%$, ANN-Rate [$\text{CW}\!\to\!\text{SA}$] $57.3 \pm 14.0\%$, Deep GRU $54.7 \pm 18.0\%$, Continuous RSSM $14.7 \pm 6.1\%$). SPWM ($392,141$ total / $317,900$ active params, where the $74,241$ inactive parameters are Phase~1 training-only auxiliary heads disabled at inference) is benchmarked against: (i)~ANN-Rate ($392,141$ total / $317,900$ active), a 1:1 continuous leaky sigmoidal ablation sharing the exact same inactive auxiliary heads and Phase~0/1 + $\text{CW}\!\to\!\text{SA}$ stages (pre-stabilization DAgger checkpoints also reported); (ii)~unadapted SPWM-LIF ($\gamma = 0.0$, Seed~42); (iii)~Deep GRU~\cite{Cho2014} ($338,868$) and Continuous RSSM~\cite{Hafner2019} ($380,460$), trained end-to-end with AR(1) noise and DAgger~\cite{Ross2011} and evaluated open-loop ($w_t \equiv 0$), unfiltered ($w_t \equiv 1.0$), and with shared 3-branch RGH; (iv)~Continuous ConvLSTM~\cite{Shi2015} ($296,892$, open-loop); and (v)~single-seed Reactive BC ($322,210$) and non-visual Privileged Jacobian-IK + PD ($k_p = 18.0$, $k_d = 0.80$), a kinematic/PD baseline without gravity feedforward compensation. Under $1.0\%$ noise, a parity ablation enables SPWM's coincidence filter on frozen baselines. Paired binary outcomes use Exact McNemar tests; spatial errors use two-sided Wilcoxon signed-rank tests with 10,000-resample bootstrap $95\%$ CIs. Energy accounting separates standby core monitoring (Loihi-2~\cite{Orchard2021} at $1.5$~pJ/SOP excluding static leakage vs.\ Jetson Orin GPU at $0.9$~pJ/MAC) from active $20$~Hz steps including the shared visual encoder ($882,688$ MACs, $794.4$~nJ) and $7,680$ MPPI rollouts. Training runs on Apple M2 GPU (MPS) and PIL timing on M2 CPU (2 threads).
-
-\section{Results \& Analysis}
-
-\subsection{Open-Loop Rollout vs.\ Closed-Loop Nominal Performance}
-
-Tables~\ref{tab:openloop} ($N = 400$, $t_{\text{start}} = 4$) and~\ref{tab:nominal} ($N = 150$) confirm the gap between offline open-loop prediction and closed-loop loaded-heft control~\cite{Lambert2020}. At $H = 1$, Continuous RSSM achieves the lowest position ($0.00001$) and velocity ($0.00037$) MSE, and ConvLSTM leads position MSE at $H = 10$ ($0.00012$). At $H = 100$, however, dense recurrent baselines accumulate large velocity drift, whereas SPWM reaches the lowest position MSE ($0.00106$), lowest velocity MSE ($0.00522$, $16.7\times$ below Deep GRU), and lowest overall $L_2$ ($0.0593$).
+\textbf{Baselines, Statistics, and Energy.}
+All 42 checkpoints are screened on Val $[3200,3224]$ ($N=25$/seed) by max success (tie-break: terminal error). We compare SPWM ($317.9\text{k}$ active / $392.1\text{k}$ total params; dead-weight critic) against parameter-matched ANN-Rate ($317.9\text{k}$; 1:1 rate-coded leaky-sigmoidal ALIF counterpart, Pre-CW$\to$SA and CW$\to$SA) and unadapted SPWM-LIF ($\gamma=0.0$). Non-sigmoidal dense recurrent baselines are Deep~GRU~\cite{Cho2014} ($338.9\text{k}$), Continuous~RSSM~\cite{Hafner2019} ($380.5\text{k}$; end-to-end AR(1)+DAgger~\cite{Ross2011}, deterministic MPPI rollouts; OL $w_t\equiv 0$, Un-Gated $w_t\equiv 1$, RGH), and ConvLSTM~\cite{Shi2015} ($296.9\text{k}$, OL only), alongside Reactive~BC ($322.2\text{k}$, Seed~42) and Privileged Jacobian-IK+PD ($k_p=18.0$, $k_d=0.80$, oracle state/$t_c$, no gravity compensation, 1~seed). Paired tests use exact McNemar for binary success ($p_{\text{McN}}$) and two-sided Wilcoxon signed-rank ($p_w$) with $10\text{k}$-bootstrap $95\%$ CIs for spatial errors. Energy models compare Loihi-2~\cite{Orchard2021} ($1.5\text{ pJ/SOP}$, no leakage) vs.\ Jetson Orin GPU ($0.9\text{ pJ/MAC}$) for standby and $20\text{ Hz}$ active steps (shared $882.7\text{k}$-MAC encoder plus MPPI rollouts). Training ran on Apple M2 GPU (MPS); PIL timing ran on M2 CPU (2~threads).
 
 \begin{table*}[t]
 \centering
-\caption{Open-Loop Multi-Step Rollout MSE on Unseen Test Split ($[3600, 4000)$, $N = 400$, $t_{\text{start}} = 4$)}
-\label{tab:openloop}
-\scriptsize
-\renewcommand{\arraystretch}{0.94}
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lrrrrrrrr@{}}
-\toprule
-Model Architecture & Active Params & Pos $H{=}1$ & Pos $H{=}10$ & Pos $H{=}100$ & Vel $H{=}1$ & Vel $H{=}10$ & Vel $H{=}100$ & Overall $L_2$ \\
-\midrule
-Continuous ConvLSTM (1 seed) & 296,892 & 0.00002 & 0.00012 & 0.00707 & 0.00147 & 0.00553 & 0.33696 & 0.0660 \\
-Deep GRU (3 seeds) & 338,868 & 0.00003 & 0.00147 & 0.00469 & 0.00203 & 0.01852 & 0.08716 & 0.0890 \\
-Continuous RSSM (3 seeds) & 380,460 & 0.00001 & 0.00029 & 0.00145 & 0.00037 & 0.01699 & 0.02103 & 0.0621 \\
-ANN-Rate ($\text{CW}\!\to\!\text{SA}$, 3 seeds) & 317,900 & 0.00015 & 0.00034 & 0.00124 & 0.00105 & 0.01187 & 0.00552 & 0.0622 \\
-\textbf{SPWM ($\text{CW}\!\to\!\text{SA}$, 3 seeds)} & \textbf{317,900} & 0.00009 & 0.00045 & \textbf{0.00106} & 0.00175 & 0.00794 & \textbf{0.00522} & \textbf{0.0593} \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-Under the aligned proximity-gated loaded-heft benchmark (Table~\ref{tab:nominal}), SPWM outperforms every dense recurrent and continuous-rate baseline across both open-loop and closed-loop regimes. Privileged Jacobian-IK + PD latches on $100.0\%$ of episodes at $t_{\text{contact}}$, yet succeeds on only $26.0\%$ because pure PD feedback without gravity feedforward sags under loaded heft ($2.49$~cm terminal error). Reactive BC stalls at $8.0\%$. Despite holding lower open-loop $L_2$ than Deep GRU in Table~\ref{tab:openloop}, Continuous RSSM peaks at $10.7 \pm 4.2\%$ under RGH ($9.3 \pm 1.2\%$ OL).
-
-Direct, unfiltered visual fusion ($w_t \equiv 1.0$) severely destabilizes Deep GRU, dropping success by $22.6$~pp ($47.3\% \to 24.7\%$), cutting latch rate from $83.3\%$ to $72.0\%$, and inflating terminal error from $2.57$ to $3.36$~cm, while leaving RSSM at $10.0\%$. Applying 3-branch improvement-gated RGH prevents this failure mode: Deep GRU recovers to $50.0 \pm 14.4\%$, and SPWM (RGH) closes the visual loop safely---preserving its $62.0\%$ nominal grasp success against SPWM (OL) ($p = 1.0$, $\Delta\text{MinErr} = -0.013$~cm, $95\%$ CI $[-0.048, +0.023]$, $p = 0.6818$), increasing proximity-gated latching from $90.7 \pm 1.2\%$ to $93.3 \pm 3.1\%$, and holding $0.43 \pm 0.03$~cm min and $1.54 \pm 0.04$~cm terminal error.
-
-Against every baseline in Table~\ref{tab:nominal}, SPWM (RGH) holds statistically significant margins on both grasp success and spatial precision: $+12.0$~pp over Deep GRU (RGH) ($p = 0.0414$, $\Delta\text{MinErr} = -0.494$~cm, $95\%$ CI $[-0.642, -0.362]$, $p = 1.43 \times 10^{-13}$; $\Delta\text{TermErr} = -0.968$~cm, $[-1.303, -0.650]$, $p = 6.71 \times 10^{-8}$) at $1.74\times$ lower CPU latency ($22.4$ vs.\ $38.9$~ms/step); $+14.7$~pp over Deep GRU (OL) ($p = 0.0103$, $\Delta\text{MinErr} = -0.498$~cm, $[-0.641, -0.366]$, $p = 2.64 \times 10^{-14}$; $\Delta\text{TermErr} = -1.028$~cm, $[-1.362, -0.697]$, $p = 3.03 \times 10^{-8}$); $+24.0$~pp over stabilized ANN-Rate (RGH) ($p = 1.41 \times 10^{-5}$, $\Delta\text{MinErr} = -0.207$~cm, $[-0.277, -0.142]$, $p = 7.82 \times 10^{-9}$; $\Delta\text{TermErr} = -1.054$~cm, $[-1.313, -0.797]$, $p = 3.85 \times 10^{-14}$); and $+51.3$~pp over RSSM (RGH) ($p = 7.12 \times 10^{-18}$, $\Delta\text{MinErr} = -0.430$~cm, $[-0.512, -0.347]$, $p = 5.28 \times 10^{-17}$). Notably, applying $\text{CW}\!\to\!\text{SA}$ to ANN-Rate improves its latch rate ($80.7\% \to 91.3\%$) and minimum error ($0.91 \to 0.63$~cm), yet dense sigmoidal units near $49.6\%$ mean rate amplify wrist chatter ($\|\Delta^2\mathbf{q}\|$ $0.00764 \to 0.00903$) and lower strict loaded-heft success ($50.0\% \to 38.0\%$).
-
-\begin{table*}[t]
-\centering
-\caption{3-Seed Nominal Unity PhysX~4 Closed-Loop PIL Benchmark ($[3600, 3649]$, $N = 150$)}
+\caption{3-Seed Nominal Unity PhysX~4 Closed-Loop PIL Benchmark ($[3600, 3649]$, $N = 150$).}
 \label{tab:nominal}
 \scriptsize
-\renewcommand{\arraystretch}{0.93}
-\setlength{\tabcolsep}{3.4pt}
-\begin{tabular}{@{}lccccccccc@{}}
+\renewcommand{\arraystretch}{0.88}
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccccc@{}}
 \toprule
-Method & Latch (\%) & PIL Succ (\%) & Min Err (cm) & Term Err (cm) & Rot (rad) & $\|\Delta^2 \mathbf{q}\|$ & Flips & Lat.\ (ms) & $w{>}0$ Ep/$\phi_1$ (\%) \\
+Method & Latch (\%)$\uparrow$ & PIL Succ (\%)$\uparrow$ & Min / Term (cm)$\downarrow$ & Rot (rad)$\downarrow$ & $\|\Delta^2 \mathbf{q}\|\!\downarrow$ & Flips$\downarrow$ & Lat.\ (ms)$\downarrow$ & $w{>}0$ Ep/$\phi_1$ (\%) \\
 \midrule
-Privileged Jacobian-IK + PD (1 seed) & 100.0 & 26.0 & 0.56 & 2.49 & --- & 0.00479 & 13.0 & 5.2 & --- \\
-Reactive BC (1 seed) & 60.0 & 8.0 & 1.38 & 4.71 & --- & 0.00634 & 28.9 & 3.2 & --- \\
+Priv.\ Jac-IK + PD (1 seed) & 100.0 & 26.0 & 0.56 / 2.49 & --- & 0.00479 & 13.0 & 5.2 & --- \\
+Reactive BC (1 seed) & 60.0 & 8.0 & 1.38 / 4.71 & --- & 0.00634 & 28.9 & 3.2 & --- \\
 \midrule
-Continuous RSSM (OL, $w_t{=}0$) & $74.7 \pm 4.6$ & $9.3 \pm 1.2$ & $0.87 \pm 0.01$ & $3.56 \pm 0.15$ & 0.0685 & 0.02920 & 64.8 & 31.5 & 0.0 / 0.0 \\
-Continuous RSSM (Un-Gated, $w_t{=}1.0$) & $79.3 \pm 3.1$ & $10.0 \pm 4.0$ & $0.84 \pm 0.01$ & $3.52 \pm 0.44$ & 0.0652 & 0.02914 & 64.3 & 31.6 & 100.0 / 100.0 \\
-Continuous RSSM (RGH) & $76.0 \pm 3.5$ & $10.7 \pm 4.2$ & $0.86 \pm 0.03$ & $3.49 \pm 0.23$ & 0.0652 & 0.02910 & 64.9 & 31.5 & 95.3 / 34.1 \\
-Deep GRU (OL, $w_t{=}0$) & $83.3 \pm 14.0$ & $47.3 \pm 11.0$ & $0.92 \pm 0.30$ & $2.57 \pm 0.26$ & 0.0494 & 0.00445 & 15.7 & 38.8 & 0.0 / 0.0 \\
-Deep GRU (Un-Gated, $w_t{=}1.0$) & $72.0 \pm 18.3$ & $24.7 \pm 16.0$ & $1.03 \pm 0.21$ & $3.36 \pm 0.39$ & 0.0693 & 0.00657 & 24.8 & 38.9 & 100.0 / 100.0 \\
-Deep GRU (RGH) & $83.3 \pm 15.0$ & $50.0 \pm 14.4$ & $0.92 \pm 0.30$ & $2.51 \pm 0.31$ & 0.0495 & 0.00453 & 15.7 & 38.9 & 38.0 / 8.4 \\
-ANN-Rate ($\text{CW}\!\to\!\text{SA}$, OL) & $93.3 \pm 3.1$ & $40.7 \pm 12.9$ & $0.59 \pm 0.11$ & $2.41 \pm 0.48$ & 0.0435 & 0.00886 & 30.2 & 22.4 & 0.0 / 0.0 \\
-ANN-Rate ($\text{CW}\!\to\!\text{SA}$, RGH) & $91.3 \pm 4.6$ & $38.0 \pm 12.2$ & $0.63 \pm 0.10$ & $2.60 \pm 0.57$ & 0.0423 & 0.00903 & 31.0 & 22.4 & 6.0 / 1.2 \\
-ANN-Rate (Pre-$\text{CW}\!\to\!\text{SA}$ DAgger, RGH) & $80.7 \pm 6.4$ & $50.0 \pm 14.4$ & $0.91 \pm 0.25$ & $2.57 \pm 0.70$ & 0.0598 & 0.00764 & 27.6 & 22.4 & 8.0 / 1.3 \\
+Cont.\ RSSM (OL, $w_t{=}0$) & $74.7{\pm}4.6$ & $9.3{\pm}1.2$ & $0.87{\pm}0.01$ / $3.56{\pm}0.15$ & 0.0685 & 0.02920 & 64.8 & 31.5 & 0.0 / 0.0 \\
+Cont.\ RSSM (Un-Gated, $w_t{=}1$) & $79.3{\pm}3.1$ & $10.0{\pm}4.0$ & $0.84{\pm}0.01$ / $3.52{\pm}0.44$ & 0.0652 & 0.02914 & 64.3 & 31.6 & 100.0 / 100.0 \\
+Cont.\ RSSM (RGH) & $76.0{\pm}3.5$ & $10.7{\pm}4.2$ & $0.86{\pm}0.03$ / $3.49{\pm}0.23$ & 0.0652 & 0.02910 & 64.9 & 31.5 & 95.3 / 34.1 \\
+Deep GRU (OL, $w_t{=}0$) & $83.3{\pm}14.0$ & $47.3{\pm}11.0$ & $0.92{\pm}0.30$ / $2.57{\pm}0.26$ & 0.0494 & 0.00445 & 15.7 & 38.8 & 0.0 / 0.0 \\
+Deep GRU (Un-Gated, $w_t{=}1$) & $72.0{\pm}18.3$ & $24.7{\pm}16.0$ & $1.03{\pm}0.21$ / $3.36{\pm}0.39$ & 0.0693 & 0.00657 & 24.8 & 38.9 & 100.0 / 100.0 \\
+Deep GRU (RGH) & $83.3{\pm}15.0$ & $50.0{\pm}14.4$ & $0.92{\pm}0.30$ / $2.51{\pm}0.31$ & 0.0495 & 0.00453 & 15.7 & 38.9 & 38.0 / 8.4 \\
+ANN-Rate ($\text{CW}\!\to\!\text{SA}$, OL) & $93.3{\pm}3.1$ & $40.7{\pm}12.9$ & $0.59{\pm}0.11$ / $2.41{\pm}0.48$ & 0.0435 & 0.00886 & 30.2 & 22.4 & 0.0 / 0.0 \\
+ANN-Rate ($\text{CW}\!\to\!\text{SA}$, RGH) & $91.3{\pm}4.6$ & $38.0{\pm}12.2$ & $0.63{\pm}0.10$ / $2.60{\pm}0.57$ & 0.0423 & 0.00903 & 31.0 & 22.4 & 6.0 / 1.2 \\
+ANN-Rate (Pre-$\text{CW}\!\to\!\text{SA}$, RGH) & $80.7{\pm}6.4$ & $50.0{\pm}14.4$ & $0.91{\pm}0.25$ / $2.57{\pm}0.70$ & 0.0598 & 0.00764 & 27.6 & 22.4 & 8.0 / 1.3 \\
 \midrule
-SPWM (OL, $w_t \equiv 0$) & $90.7 \pm 1.2$ & $\mathbf{62.0 \pm 7.2}$ & $0.44 \pm 0.09$ & $\mathbf{1.53 \pm 0.08}$ & \textbf{0.0351} & 0.00704 & 29.2 & 22.4 & 0.0 / 0.0 \\
-\textbf{SPWM (RGH, Full Model)} & $\mathbf{93.3 \pm 3.1}$ & $\mathbf{62.0 \pm 12.5}$ & $\mathbf{0.43 \pm 0.03}$ & $1.54 \pm 0.04$ & \textbf{0.0351} & 0.00705 & 29.1 & \textbf{22.4} & 26.0 / 6.2 \\
+SPWM (OL, $w_t{\equiv}0$) & $90.7{\pm}1.2$ & $\mathbf{62.0{\pm}7.2}$ & $0.44{\pm}0.09$ / $\mathbf{1.53{\pm}0.08}$ & \textbf{0.0351} & 0.00704 & 29.2 & 22.4 & 0.0 / 0.0 \\
+SPWM (Un-Gated, $w_t{\equiv}1$) & $52.7{\pm}22.0$ & $6.0{\pm}7.2$ & $0.70{\pm}0.01$ / $5.12{\pm}1.21$ & --- & 0.00745 & 30.4 & 22.8 & 100.0 / 100.0 \\
+\textbf{SPWM (RGH, Full)} & $\mathbf{93.3{\pm}3.1}$ & $\mathbf{62.0{\pm}12.5}$ & $\mathbf{0.43{\pm}0.03}$ / $1.54{\pm}0.04$ & \textbf{0.0351} & 0.00705 & 29.1 & \textbf{22.4} & 26.0 / 6.2 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table*}
-
-\subsection{Disentangled Ablation Progression and Recoil Reduction}
-
-Table~\ref{tab:ablation} isolates each component across 3 seeds under the aligned loaded-heft task. Stages~1--4 show low terminal grasp success ($0.7$--$6.7\%$) because without 2-Stage $\mathrm{SE}(3)$ Lookahead the planner continues targeting the static contact pose after latching instead of tracking the 10-step upward heft. Even so, aligned $\text{CW}\!\to\!\text{SA}$ stabilization (Stages~3--4) drives the core physical stabilization gains: proximity-gated latching jumps from $76.0\%$ to $90.7\%$ ($92.7\%$ after $N = 25$ validation selection), joint acceleration falls from $0.00852$ to $0.00682$, and wrist rotation error drops from $0.0488$ to $0.0268$~rad. Adding 2-Stage $\mathrm{SE}(3)$ Lookahead (Stage~5) unlocks loaded-heft tracking, raising terminal success by $+55.3$~pp to $62.0 \pm 7.2\%$ and cutting terminal error from $4.17$ to $1.53$~cm. Adding 3-branch RGH (Stage~6) maintains $62.0 \pm 12.5\%$ success and $0.43 / 1.54$~cm precision while lifting proximity-gated latching to $93.3 \pm 3.1\%$.
 
 \begin{table*}[t]
 \centering
-\caption{3-Seed SPWM Ablation Under Aligned Proximity-Gated Loaded Heft ($N = 150$; CPU Latency ${\sim}22.4$~ms)}
-\label{tab:ablation}
+\caption{Open-Loop Rollout MSE on Unseen Test Split ($[3600, 4000)$, $N = 400$, $t_{\text{start}} = 4$; 3-seed means, 1 seed for ConvLSTM; standard deviations in the supplementary repository).}
+\label{tab:openloop}
 \scriptsize
-\renewcommand{\arraystretch}{0.94}
+\renewcommand{\arraystretch}{0.88}
 \setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lcccccc@{}}
+\begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
-Ablation Stage & Latch (\%) & Succ (\%) & Min / Term (cm) & Rot (rad) & $\|\Delta^2 \mathbf{q}\|$ & Flips \\
+Model Architecture & Pos $H{=}1\downarrow$ & Pos $H{=}10\downarrow$ & Pos $H{=}100\downarrow$ & Vel $H{=}1\downarrow$ & Vel $H{=}10\downarrow$ & Vel $H{=}100\downarrow$ & Overall $L_2\downarrow$ \\
 \midrule
-1.\ Phase~1 Base (Unsmoothed) & $74.0 \pm 7.2$ & $0.7 \pm 1.2$ & 0.91 / 5.52 & 0.0516 & 0.00898 & 33.6 \\
-2.\ $+$ Smooth MPPI Controls & $76.0 \pm 9.2$ & $2.0 \pm 2.0$ & 1.03 / 5.86 & 0.0488 & 0.00852 & 30.5 \\
-3.\ $+$ Aligned $\text{CW}\!\to\!\text{SA}$ Stabilization & $90.7 \pm 1.2$ & $5.3 \pm 1.2$ & 0.63 / 4.09 & 0.0283 & 0.00682 & 31.8 \\
-4.\ $+$ $N{=}25$ Val Selection & $92.7 \pm 3.1$ & $6.7 \pm 4.2$ & 0.61 / 4.17 & 0.0268 & 0.00685 & 31.2 \\
-5.\ $+$ 2-Stage $\mathrm{SE}(3)$ Lookahead (OL) & $90.7 \pm 1.2$ & $\mathbf{62.0 \pm 7.2}$ & 0.44 / \textbf{1.53} & 0.0351 & 0.00704 & 29.2 \\
-\textbf{6.\ $+$ 3-Branch RGH (Full SPWM)} & $\mathbf{93.3 \pm 3.1}$ & $\mathbf{62.0 \pm 12.5}$ & \textbf{0.43} / 1.54 & 0.0351 & 0.00705 & 29.1 \\
+Continuous ConvLSTM (1 seed) & 0.00002 & 0.00012 & 0.00707 & 0.00147 & 0.00553 & 0.33696 & 0.0660 \\
+Deep GRU (3 seeds) & 0.00003 & 0.00147 & 0.00469 & 0.00203 & 0.01852 & 0.08716 & 0.0890 \\
+Continuous RSSM (3 seeds) & 0.00001 & 0.00029 & 0.00145 & 0.00037 & 0.01699 & 0.02103 & 0.0621 \\
+ANN-Rate ($\text{CW}\!\to\!\text{SA}$, 3 seeds) & 0.00015 & 0.00034 & 0.00124 & 0.00105 & 0.01187 & 0.00552 & 0.0622 \\
+\textbf{SPWM ($\text{CW}\!\to\!\text{SA}$, 3 seeds)} & 0.00009 & 0.00045 & \textbf{0.00106} & 0.00175 & 0.00794 & \textbf{0.00522} & \textbf{0.0593} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Forensic analysis across the $N = 150$ nominal episodes (Fig.~\ref{fig:recoil}) shows that aligned $\text{CW}\!\to\!\text{SA}$ cuts the $t_{\text{contact}} + 1$ post-contact recoil peak by $-0.65$~cm ($2.58 \to 1.93$~cm) and reduces terminal error by $-0.45$~cm ($1.99 \to 1.54$~cm). Among the $57/150$ nominal failures, $\mathrm{SO}(3)$-only wrist violations account for just $8/150$ episodes. The primary remaining bottlenecks under loaded heft are terminal velocity violations ($29/150$), settling position errors above $3.0$~cm ($12/150$), and missed $< 3.0$~cm proximity latches at $t_{\text{contact}}$ ($10/150$), with heavy payloads ($47.9\%$) and low-plane targets ($50.0\%$) remaining the hardest regimes.
+\section{Results and Analysis}
 
-\begin{figure}[t]
-\centering
-\fbox{%
-  \begin{minipage}[c][4.2cm][c]{0.95\columnwidth}
-    \centering
-    \textit{[Placeholder for Fig.~2: Post-Contact Recoil and Forensic Failure Breakdown]} \\
-    \vspace{4pt}
-    \footnotesize
-    Left: End-effector error across $[t_{\text{contact}} - 2, t_{\text{contact}} + 10]$ showing $-0.65$~cm recoil cut ($2.58 \to 1.93$~cm at $t_{\text{contact}} + 1$) and $-0.45$~cm terminal reduction ($1.99 \to 1.54$~cm). \\
-    Right: Nominal $N = 150$ failure breakdown ($29$ terminal velocity, $12$ settling pos., $10$ missed latch, $8$ $\mathrm{SO}(3)$-only) and hard regimes (heavy $47.9\%$, low-plane $50.0\%$).
-  \end{minipage}%
-}
-%\includegraphics[width=\columnwidth]{fig2_recoil.pdf}
-\caption{Post-contact recoil attenuation across the aligned contact and loaded-heft window ($-0.65$~cm cut in $t_{\text{contact}} + 1$ peak error from $2.58$ to $1.93$~cm; $-0.45$~cm terminal error reduction from $1.99$ to $1.54$~cm), paired with the $N = 150$ nominal failure-mode breakdown ($57/150$ failures: $29$ terminal velocity, $12$ settling position, $10$ missed $< 3.0$~cm latch, $8$ $\mathrm{SO}(3)$-only) and hard-regime stratification.}
-\label{fig:recoil}
-\end{figure}
+\subsection{Real-Time Closed-Loop Manipulation Performance}
+Decoupling sparse spiking perception from dissipative phase-space planning enables real-time 20~Hz CPU MPPI (22.4~ms/step) that outperforms all continuous baselines on nominal Unity PhysX~4 manipulation (Table~I). Across $N=150$ test episodes, SPWM (RGH) reaches 62.0\% task success, 93.3\% latching, and 1.54~cm terminal error, outperforming Deep GRU (RGH) by +12.0~pp ($p_{\text{McN}}=0.041$; $p_w<10^{-7}$) at $1.74\times$ lower latency, Pre-$\text{CW}\!\to\!\text{SA}$ ANN-Rate by +12.0~pp ($p_{\text{McN}}=0.041$; $-1.03$~cm terminal, $p_w<10^{-12}$), stabilized ANN-Rate by +24.0~pp ($p_{\text{McN}}<10^{-4}$), and Continuous RSSM by +51.3~pp ($p_{\text{McN}}<10^{-17}$).
 
-\subsection{Zero-Shot OOD Robustness, Coincidence Parity, and ALIF Mechanism}
+Two failure modes explain these margins. Classical and reactive baselines fail under loaded heft: Privileged Jacobian-IK+PD latches every episode but drops to 26.0\% success without gravity compensation, while Reactive BC stalls at 8.0\%. Moreover, closed-loop stability decouples from short-horizon open-loop accuracy (Table~II)~\cite{Lambert2020}: RSSM and ConvLSTM lead at $H\!\in\!\{1,10\}$ but drift by $H=100$, with RSSM exhibiting severe MPPI chattering (64.9 flips, $>2\times$ other learned models), whereas SPWM attains the lowest $H=100$ error ($16.7\times$ below Deep GRU in velocity) and overall $L_2$.
 
-Table~\ref{tab:ood} and Fig.~\ref{fig:ood} evaluate five zero-shot Unity PhysX~4 regimes ($N = 150$/condition, $N = 750$ pooled) without retraining. Fresh headless solver passes introduce minor nominal variance ($59.3 \pm 6.4\%$ vs.\ $62.0 \pm 12.5\%$ in Table~\ref{tab:nominal}).
+Selective gating is essential to close the visual loop: unfiltered fusion ($w_t\equiv 1$) collapses both SPWM ($-56.0$~pp to 6.0\%, $p_{\text{McN}}<10^{-20}$; $+3.58$~cm terminal, $p_w<10^{-22}$) and Deep GRU ($-22.6$~pp to 24.7\%), whereas 3-branch RGH restores both. Because SPWM's open-loop $\mathcal{M}_1$ is already accurate over 31 steps, RGH triggers sparsely (6.2\% of steps) as a safety guard, matching open-loop success ($p_{\text{McN}}=1.0$) and precision ($p_w>0.67$) while lifting latching ($90.7\%\!\to\!93.3\%$). Applying $\text{CW}\!\to\!\text{SA}$ to ANN-Rate improves latching (+10.6~pp) and wrist alignment but lowers strict success ($50.0\%\!\to\!38.0\%$): on its near-saturated encoding (0.495 activation), contact-window weighting yields larger predictor norms and weaker learned damping, increasing acceleration and flips so that validation discards Stage~2 on two seeds; a Seed-42 LR audit confirmed no recovery under alternative tuning.
 
-\begin{table*}[t]
-\centering
-\caption{Zero-Shot OOD Robustness Across 5 Unity PhysX~4 Conditions ($N = 150$/Cond., $N = 750$ Pooled): Succ (\%) / Min (cm) / Term (cm)}
-\label{tab:ood}
-\scriptsize
-\renewcommand{\arraystretch}{0.94}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lccccc@{}}
-\toprule
-Condition & SPWM (RGH) & SPWM (OL, $w_t{\equiv}0$) & ANN-Rate ($\text{CW}\!\to\!\text{SA}$, RGH) & Deep GRU (OL, $w_t{=}0$) & Deep GRU (RGH) \\
-\midrule
-Nominal Baseline & 59.3 / 0.45 / 1.51 & \textbf{60.7} / 0.45 / 1.58 & 36.0 / 0.62 / 2.41 & 46.0 / 0.92 / 2.58 & 49.3 / 0.91 / 2.56 \\
-Sensory Noise ($1.0\%$) & \textbf{60.7} / 0.46 / 1.59 & \textbf{60.7} / 0.47 / 1.68 & 37.3 / 0.62 / 2.49 & 26.7 / 1.47 / 3.54 & 28.0 / 1.40 / 3.51 \\
-Payload Extrap.\ ($4.80$~kg) & \textbf{46.7} / 0.52 / 1.71 & 45.3 / 0.51 / 1.67 & 26.0 / 0.63 / 2.51 & 34.0 / 1.04 / 2.97 & 34.0 / 1.04 / 2.94 \\
-Actuator Drift ($0.80\times$) & \textbf{70.0} / 0.42 / 1.43 & 62.7 / 0.46 / 1.52 & 44.0 / 0.64 / 2.45 & 50.0 / 0.85 / 2.49 & 50.7 / 0.86 / 2.50 \\
-Actuator Drift ($1.20\times$) & 50.0 / 0.47 / 1.59 & \textbf{52.0} / 0.48 / 1.57 & 39.3 / 0.62 / 2.45 & 44.0 / 0.90 / 2.59 & 43.3 / 0.91 / 2.57 \\
-\midrule
-\textbf{Pooled ($N = 750$)} & \textbf{57.3 / 0.47 / 1.56} & 56.3 / 0.47 / 1.60 & 36.5 / 0.63 / 2.46 & 40.1 / 1.04 / 2.83 & 41.1 / 1.03 / 2.82 \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-Under $1.0\%$ sensory noise, Deep GRU drops sharply to $26.7\%$ (OL) and $28.0\%$ (RGH) as minimum error inflates to $1.40$--$1.47$~cm and terminal error reaches $3.51$--$3.54$~cm, whereas SPWM sustains $60.7\%$ ($0.46 / 1.59$~cm RGH; $0.47 / 1.68$~cm OL). Under unseen $4.80$~kg payloads, SPWM (RGH) leads at $46.7\%$ ($0.52 / 1.71$~cm), ahead of SPWM (OL) ($45.3\%$), Deep GRU ($34.0\%$), and stabilized ANN-Rate ($26.0\%$). Under $0.80\times$ actuator drift, RGH lifts SPWM to $70.0\%$ ($0.42 / 1.43$~cm) vs.\ $62.7\%$ for SPWM (OL), while both SPWM variants stay ahead under $1.20\times$ drift ($50.0$--$52.0\%$ vs.\ $43.3$--$44.0\%$ Deep GRU).
-
-Across all $N = 750$ pooled episodes, SPWM (RGH) reaches $57.3\%$ ($0.47$~cm min, $1.56$~cm terminal), edging SPWM (OL) ($56.3\%$, $+1.1$~pp, $p = 0.5999$; $\Delta\text{TermErr} = -0.039$~cm, $95\%$ CI $[-0.107, +0.030]$, $p = 0.2443$) while decisively beating every baseline: $+16.3$~pp over Deep GRU (RGH) ($p = 2.82 \times 10^{-12}$, $\Delta\text{MinErr} = -0.559$~cm, $[-0.624, -0.500]$, $p = 2.03 \times 10^{-68}$; $\Delta\text{TermErr} = -1.253$~cm, $[-1.413, -1.096]$, $p = 1.04 \times 10^{-50}$), $+17.2$~pp over Deep GRU (OL) ($p = 2.13 \times 10^{-13}$, $\Delta\text{MinErr} = -0.571$~cm, $[-0.635, -0.508]$, $p = 5.83 \times 10^{-67}$), and $+20.8$~pp over stabilized ANN-Rate (RGH) ($p = 3.53 \times 10^{-20}$, $\Delta\text{MinErr} = -0.159$~cm, $[-0.191, -0.127]$, $p = 1.21 \times 10^{-24}$). For reference, pre-stabilization ANN-Rate (DAgger, RGH) averages $43.2\%$ ($0.94 / 2.57$~cm) pooled across the five conditions (Nominal $52.7\%$, Noise $47.3\%$, $4.80$~kg $24.7\%$, $0.80\times$ $52.0\%$, $1.20\times$ $39.3\%$).
-
-\begin{figure*}[t]
-\centering
-\fbox{%
-  \begin{minipage}[c][4.3cm][c]{0.96\textwidth}
-    \centering
-    \textit{[Placeholder for Fig.~3: Five-Condition Zero-Shot OOD Benchmark ($N = 750$)]} \\
-    \vspace{4pt}
-    \footnotesize
-    Grouped bars/error plots across Nominal, $1.0\%$ Sensory Noise, $4.80$~kg Payload, $0.80\times$ Drift, $1.20\times$ Drift, and Pooled ($N = 750$) comparing SPWM (RGH/OL), Deep GRU (RGH/OL), and ANN-Rate ($\text{CW}\!\to\!\text{SA}$, RGH) on grasp success ($\%$) and min/terminal spatial error (cm).
-  \end{minipage}%
-}
-%\includegraphics[width=\textwidth]{fig3_ood.pdf}
-\caption{Five-condition zero-shot OOD comparison across Nominal, $1.0\%$ Sensory Noise, $4.80$~kg Payload Extrapolation, and $0.80\times$/$1.20\times$ Actuator Drift ($N = 750$ pooled), showing SPWM's consistent success ($57.3\%$ pooled) and spatial precision ($0.47$~cm min, $1.56$~cm terminal) advantages over Deep GRU and parameter-matched ANN-Rate.}
-\label{fig:ood}
-\end{figure*}
-
-\textit{Coincidence-Filter Parity ($1.0\%$ Noise).} Enabling SPWM's spatial coincidence filter on frozen baselines (Table~\ref{tab:parity}) yields large noise recoveries for Deep GRU---lifting GRU (OL) by $+24.7$~pp to $51.3 \pm 13.3\%$ ($p = 6.46 \times 10^{-6}$) and GRU (RGH) by $+22.7$~pp to $50.7 \pm 14.5\%$ ($p = 3.39 \times 10^{-6}$)---while providing minimal gain for ANN-Rate ($+4.0$~pp, $p = 0.5044$ stabilized; $+0.0$~pp, $p = 1.0$ pre-stabilized). Under identical filtering, the binary success gap between SPWM (RGH) ($60.7 \pm 7.6\%$) and filtered Deep GRU narrows to borderline significance at $N = 150$ ($+9.3$~pp, $p = 0.0759$ vs.\ OL+F; $+10.0$~pp, $p = 0.0534$ vs.\ RGH+F). Nonetheless, SPWM retains decisive spatial precision margins over filtered Deep GRU ($0.46 / 1.59$~cm vs.\ $1.38$--$1.41 / 2.10$--$2.13$~cm; Wilcoxon $p < 10^{-22}$ min err, $p < 10^{-4}$ terminal err) as well as statistically significant success and spatial advantages over both filtered ANN-Rate models ($+19.3$~pp, $p = 2.04 \times 10^{-4}$ stabilized; $+13.3$~pp, $p = 0.0187$ pre-stabilized).
-
-\begin{table*}[t]
-\centering
-\caption{Coincidence-Filter Parity Under $1.0\%$ Event Noise ($N = 150$)}
-\label{tab:parity}
-\scriptsize
-\renewcommand{\arraystretch}{0.94}
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{@{}lcccc@{}}
-\toprule
-Model + Filter & Succ (\%) ($\Delta$ vs.\ Unfilt.) & Min / Term (cm) & SPWM Succ Margin ($p$) & SPWM Spatial $p$ (Min / Term) \\
-\midrule
-\textbf{SPWM (RGH, Ref.)} & $\mathbf{60.7 \pm 7.6}$ (---) & \textbf{0.46 / 1.59} & --- & --- \\
-Deep GRU (OL) + F & $51.3 \pm 13.3$ ($+24.7$, $p{=}6.46{\times}10^{-6}$) & 1.41 / 2.13 & $+9.3$~pp ($p{=}0.0759$) & $5.02{\times}10^{-23}$ / $5.25{\times}10^{-5}$ \\
-Deep GRU (RGH) + F & $50.7 \pm 14.5$ ($+22.7$, $p{=}3.39{\times}10^{-6}$) & 1.38 / 2.10 & $+10.0$~pp ($p{=}0.0534$) & $8.47{\times}10^{-23}$ / $8.37{\times}10^{-5}$ \\
-ANN-Rate (Stab.) + F & $41.3 \pm 9.5$ ($+4.0$, $p{=}0.5044$) & 0.84 / 2.00 & $+19.3$~pp ($p{=}2.04{\times}10^{-4}$) & $4.86{\times}10^{-11}$ / $2.16{\times}10^{-4}$ \\
-ANN-Rate (Pre-Stab.) + F & $47.3 \pm 1.2$ ($+0.0$, $p{=}1.0$) & 1.02 / 2.21 & $+13.3$~pp ($p{=}0.0187$) & $7.48{\times}10^{-15}$ / $3.94{\times}10^{-9}$ \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\textit{ALIF vs.\ LIF vs.\ ANN-Rate Diagnostics.} Seed~42 probes (Fig.~\ref{fig:mechanistic}) separate the two spiking mechanisms behind this margin. Under $1.0\%$ noise, discrete thresholding masks $99.84\%$ of single-step spike-memory perturbations in ALIF ($\gamma = 0.18$) and $99.82\%$ in unadapted LIF ($\gamma = 0.00$), whereas ANN-Rate leaves $98.39\%$ of units perturbed ($1.61\%$ zero-delta, $0.4945$ mean rate). Adaptive thresholding separates ALIF from LIF across contact transients: unadapted LIF fires at $0.2120$ rate and expands post-contact latent dispersion ($0.921 \to 1.139$), whereas ALIF holds $0.1226$ sparsity and contracts dispersion ($0.701 \to 0.587$). Under the aligned loaded-heft benchmark, ALIF outperforms unadapted LIF across all three Seed~42 regimes: Nominal ($62.0\%$ vs.\ $56.0\%$), $1.0\%$ Noise ($64.0\%$ vs.\ $60.0\%$), and $4.80$~kg Payload ($50.0\%$ vs.\ $34.0\%$, $+16.0$~pp).
-
-\begin{figure}[t]
-\centering
-\fbox{%
-  \begin{minipage}[c][4.2cm][c]{0.95\columnwidth}
-    \centering
-    \textit{[Placeholder for Fig.~4: ALIF vs.\ LIF vs.\ ANN-Rate Mechanistic Probes]} \\
-    \vspace{4pt}
-    \footnotesize
-    Left: Single-step zero-delta masking under $1.0\%$ noise ($99.84\%$ ALIF, $99.82\%$ LIF vs.\ $1.61\%$ ANN-Rate). \\
-    Center: Pre-to-post-impact latent dispersion (ALIF contraction $0.701 \to 0.587$ vs.\ LIF expansion $0.921 \to 1.139$). \\
-    Right: Seed~42 aligned PIL grasp success (ALIF vs.\ LIF: $62.0\%$ vs.\ $56.0\%$ Nom., $64.0\%$ vs.\ $60.0\%$ Noise, $50.0\%$ vs.\ $34.0\%$ $4.80$~kg).
-  \end{minipage}%
-}
-%\includegraphics[width=\columnwidth]{fig4_mechanistic.pdf}
-\caption{Mechanistic comparison of ALIF, unadapted LIF, and ANN-Rate showing single-step zero-delta masking ($99.84\%$ vs.\ $1.61\%$), pre-to-post-impact latent dispersion contraction ($0.701 \to 0.587$ vs.\ LIF expansion $0.921 \to 1.139$), and Seed~42 aligned PIL grasp success across Nominal ($62.0\%$ vs.\ $56.0\%$), $1.0\%$ Noise ($64.0\%$ vs.\ $60.0\%$), and $4.80$~kg ($50.0\%$ vs.\ $34.0\%$).}
-\label{fig:mechanistic}
-\end{figure}
-
-\subsection{Standby-Core vs.\ Active End-to-End Energy Profile}
-
-Table~\ref{tab:energy} separates dormant neuromorphic monitoring from active MPPI across 3 seeds. Re-verified unchanged across both the aligned PIL split $[3600, 3649]$ and the full test split $[3600, 3999]$, SPWM averages a $12.15 \pm 0.19\%$ firing rate ($8,150 \pm 129$ SOPs/step). On Loihi-2~\cite{Orchard2021}, the ALIF core consumes $12.22 \pm 0.19$~nJ/step ($0.244 \pm 0.004$~mW), cutting standby core power by $4.94 \pm 0.08\times$ over ANN-Rate ($67,072$ MACs) and $22.1\times$/$26.9\times$ over Deep GRU ($299,520$ MACs) and RSSM ($365,056$ MACs) on Orin GPU. During active control, $7,680$ MPPI rollouts dominate ($1.219$~G MACs for SPWM/ANN-Rate), yet decoupling perception from compact $\mathcal{M}_1$ cuts active power ($21.96$~mW) by $1.59\times$ over Deep GRU ($1.942$~G MACs) and $1.93\times$ over RSSM ($2.358$~G MACs; ConvLSTM requires $111.312$~G MACs).
+\subsection{Architecture Ablation and Loaded-Heft Forensics}
+Table~III isolates SPWM's stabilization stages across three seeds. Because Stages~1--4 track only the static contact pose rather than the 10-step lift, strict success stays low (0.7--6.7\%), providing an unconfounded test of $\text{CW}\!\to\!\text{SA}$ (Stage~$2\!\to\!3$): it drives contact stabilization, boosting latching by +14.7~pp while cutting terminal error ($-1.77$~cm), wrist rotation ($-42\%$), and joint acceleration ($-20\%$). Adding 2-Stage $\mathrm{SE}(3)$ Lookahead (Stage~5) enables post-contact lift tracking (62.0\% success, 1.53~cm terminal error), and 3-branch RGH (Stage~6) lifts latching to 93.3\% at matched precision.
 
 \begin{table}[t]
 \centering
-\caption{3-Seed Standby Core vs.\ Active End-to-End Energy ($20$~Hz)}
+\caption{3-Seed 6-Stage SPWM Ablation ($N=150$, CPU ${\sim}22.4$~ms; Min/Tm in cm, Rot in rad).}
+\label{tab:ablation}
+\scriptsize
+\renewcommand{\arraystretch}{0.85}
+\setlength{\tabcolsep}{1.1pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lcccccc@{}}
+\toprule
+Stage & Latch\%$\uparrow$ & Succ\%$\uparrow$ & Min/Tm$\downarrow$ & Rot$\downarrow$ & $\|\Delta^2\mathbf{q}\|\!\downarrow$ & Flips$\downarrow$ \\
+\midrule
+1.\ Phase~1 & $74.0{\pm}7.2$ & $0.7{\pm}1.2$ & 0.91/5.52 & 0.0516 & 0.00898 & 33.6 \\
+2.\ $+$Smooth & $76.0{\pm}9.2$ & $2.0{\pm}2.0$ & 1.03/5.86 & 0.0488 & 0.00852 & 30.5 \\
+3.\ $+$CW$\!\to\!$SA & $90.7{\pm}1.2$ & $5.3{\pm}1.2$ & 0.63/4.09 & 0.0283 & \textbf{0.00682} & 31.8 \\
+4.\ $+$Val Sel. & $92.7{\pm}3.1$ & $6.7{\pm}4.2$ & 0.61/4.17 & \textbf{0.0268} & 0.00685 & 31.2 \\
+5.\ $+$Look.\ (OL) & $90.7{\pm}1.2$ & $\mathbf{62.0{\pm}7.2}$ & 0.44/\textbf{1.53} & 0.0351 & 0.00704 & 29.2 \\
+\textbf{6.\ $+$RGH} & $\mathbf{93.3{\pm}3.1}$ & $\mathbf{62.0{\pm}12.5}$ & \textbf{0.43}/1.54 & 0.0351 & 0.00705 & \textbf{29.1} \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Loaded-heft forensics ($N=150$, Fig.~2) confirm that SPWM absorbs contact impulse and settles while continuous-rate planning drifts. SPWM (RGH) peaks briefly after latch (1.93~cm at $t_c+1$) before settling to 1.54~cm, whereas ANN-Rate (Pre-$\text{CW}\!\to\!\text{SA}$, RGH) drifts steadily under load to 2.57~cm ($-1.03$~cm terminal margin, Fig.~2(a)). Decomposing SPWM's 57/150 nominal misses (overlapping criteria, Fig.~2(b)) identifies terminal velocity overshoot (29) as the dominant bottleneck, ahead of settling position (12), missed latch (10), and $\mathrm{SO}(3)$-only wrist error (8). Failures concentrate on heavy payloads (47.9\% vs.\ 77.8\% light) and low-plane targets (50.0\% vs.\ 73.8\% high).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.88\columnwidth]{fig2_recoil.pdf}
+\caption{Loaded-heft forensics ($N=150$). (a)~EE error over $[t_c-3, t_c+10]$: SPWM (RGH) peaks at $1.93$~cm ($t_c+1$) and settles to $1.54$~cm, while ANN-Rate (Pre-$\text{CW}\!\to\!\text{SA}$, RGH) drifts to $2.57$~cm. (b)~Overlapping nominal failure breakdown ($57/150$ misses).}
+\label{fig:recoil}
+\end{figure}
+
+\begin{table*}[t]
+\centering
+\caption{Zero-shot OOD robustness across 5 PhysX~4 regimes ($N=150$/cond., $N=750$ pooled): Succ (\%$\uparrow$)/Min (cm$\downarrow$)/Term (cm$\downarrow$). Dedicated stochastic MPPI run with internal Nominal Baseline; ${}^{***}p_{\text{McN}},p_{\text{W}}<10^{-3}$ vs.\ SPWM (RGH) on pooled paired tests.}
+\label{tab:ood}
+\scriptsize
+\renewcommand{\arraystretch}{0.85}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccc@{}}
+\toprule
+Condition & \stack{SPWM}{(RGH)} & \stack{SPWM}{(OL)} & \stack{ANN-Rate}{(CW$\to$SA)} & \stack{ANN-Rate}{(Pre-CW)} & \stack{Deep GRU}{(OL)} & \stack{Deep GRU}{(RGH)} \\
+\midrule
+Nominal Baseline & 59.3/0.45/1.51 & \textbf{60.7}/0.45/1.58 & 36.0/0.62/2.41 & 52.7/0.92/2.41 & 46.0/0.92/2.58 & 49.3/0.91/2.56 \\
+Sensory Noise ($1.0\%$) & \textbf{60.7}/0.46/1.59 & \textbf{60.7}/0.47/1.68 & 37.3/0.62/2.49 & 47.3/0.92/2.45 & 26.7/1.47/3.54 & 28.0/1.40/3.51 \\
+Payload Extrap.\ ($4.80$~kg) & \textbf{46.7}/0.52/1.71 & 45.3/0.51/1.67 & 26.0/0.63/2.51 & 24.7/1.02/2.96 & 34.0/1.04/2.97 & 34.0/1.04/2.94 \\
+Act.\ Drift ($0.80\times$) & \textbf{70.0}/0.42/1.43 & 62.7/0.46/1.52 & 44.0/0.64/2.45 & 52.0/0.89/2.42 & 50.0/0.85/2.49 & 50.7/0.86/2.50 \\
+Act.\ Drift ($1.20\times$) & 50.0/0.47/1.59 & \textbf{52.0}/0.48/1.57 & 39.3/0.62/2.45 & 39.3/0.96/2.59 & 44.0/0.90/2.59 & 43.3/0.91/2.57 \\
+\midrule
+\textbf{Pooled ($N=750$)} & \textbf{57.3/0.47/1.56} & 56.3/0.47/1.60 & 36.5/0.63/2.46$^{***}$ & 43.2/0.94/2.57$^{***}$ & 40.1/1.04/2.83$^{***}$ & 41.1/1.03/2.82$^{***}$ \\
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\subsection{Zero-Shot OOD Generalization and Spiking Mechanism}
+SPWM leads across all five zero-shot OOD regimes ($N=750$ pooled, Table~IV), reaching 57.3\% success and 1.56~cm terminal error---beating Deep GRU (RGH) by +16.3~pp ($p_{\text{McN}}<10^{-11}$), Pre-$\text{CW}\!\to\!\text{SA}$ ANN-Rate by +14.1~pp ($p_{\text{McN}}<10^{-8}$, $p_w<10^{-50}$), and stabilized ANN-Rate by +20.8~pp ($p_{\text{McN}}<10^{-19}$). It holds 60.7\% under 1.0\% noise and leads on unseen 4.80~kg payloads (46.7\% vs.\ 34.0\% GRU and 26.0\% ANN-Rate). Lower friction ($0.80\times$) eases lift drag and yields SPWM's clearest RGH gain over OL (70.0\% vs.\ 62.7\%), whereas $1.20\times$ friction adds lag; pooled across regimes, RGH and OL remain indistinguishable ($p_{\text{McN}}=0.60$, $p_w=0.24$).
+
+\begin{table}[t]
+\centering
+\caption{Coincidence-Filter Parity Under $1.0\%$ Noise ($N=150$; ${}^{***}p_{\text{McN}}<10^{-5}$ recovery gain).}
+\label{tab:parity}
+\scriptsize
+\renewcommand{\arraystretch}{0.85}
+\setlength{\tabcolsep}{1.1pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lcccc@{}}
+\toprule
+Model + Filt. & \stack{Succ\%$\uparrow$}{($\Delta$ pp)} & \stack{Min/Tm$\downarrow$}{(cm)} & \stack{vs.\ SPWM}{($p_{\text{McN}}$)} & \stack{Spat.\ $p_{\text{W}}$}{(Min/Tm)} \\
+\midrule
+\textbf{SPWM (Ref.)} & $\mathbf{60.7{\pm}7.6}$ & \textbf{0.46/1.59} & --- & --- \\
+GRU (OL)+F & \stack{$51.3{\pm}13.3$}{($+24.7^{***}$)} & 1.41/2.13 & \stack{$+9.3$~pp}{($0.076$)} & \stack{$<10^{-22}$}{$<10^{-4}$} \\
+GRU (RGH)+F & \stack{$50.7{\pm}14.5$}{($+22.7^{***}$)} & 1.38/2.10 & \stack{$+10.0$~pp}{($0.053$)} & \stack{$<10^{-22}$}{$<10^{-4}$} \\
+ANN (CW)+F & \stack{$41.3{\pm}9.5$}{($+4.0$)} & 0.84/2.00 & \stack{$+19.3$~pp}{($2{\times}10^{-4}$)} & \stack{$<10^{-10}$}{$<10^{-3}$} \\
+ANN (Pre)+F & \stack{$47.3{\pm}1.2$}{($+0.0$)} & 1.02/2.21 & \stack{$+13.3$~pp}{($0.019$)} & \stack{$<10^{-14}$}{$<10^{-8}$} \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\textit{Coincidence-Filter Parity.} Attaching SPWM's filter to frozen baselines under 1.0\% noise (Table~V) explains Deep GRU's binary recovery (+22.7/+24.7~pp, narrowing the binary gap to SPWM to borderline significance, $p_{\text{McN}}=0.053/0.076$). Front-end denoising, however, does not account for SPWM's core advantages: under identical filtering, SPWM preserves decisive spatial margins over GRU ($p_w<10^{-4}$ terminal, $<10^{-22}$ min) and significant binary and spatial leads over both ANN-Rate variants (+19.3/+13.3~pp, which gain $\le 4.0$~pp). On clean regimes, the filter triggers 0.0\% false activations.
+
+\textit{ALIF vs.\ LIF vs.\ ANN-Rate Diagnostic Probe.} To isolate threshold adaptation from front-end filtering, we compare ALIF ($\gamma=0.18$), unadapted LIF ($\gamma=0.00$), and ANN-Rate across three stochastic MPPI seeds ($N=150$; Fig.~3). Binary thresholding masks 99.9\% of single-step 1.0\% noise perturbations in both ALIF and LIF, versus 1.9\% in ANN-Rate (Fig.~3(a)). Adaptation reduces firing rate (0.122 vs.\ 0.213 in LIF and 0.496 in ANN-Rate) and avoids LIF's +45.7\% post-contact latent dispersion growth ($0.81\!\to\!1.18$), holding ALIF steady ($0.57\!\to\!0.56$, std $\pm 0.033$). In closed-loop Unity PIL (Fig.~3(b)), ALIF reaches $58.7{\pm}3.1\%$ Nominal (1.54~cm terminal error), $60.7{\pm}5.8\%$ under 1.0\% noise (1.57~cm), and $40.0{\pm}9.2\%$ at 4.80~kg (1.69~cm). Relative to LIF, ALIF gains +9.3~pp (Nominal) and +10.7~pp (noise), matches 4.80~kg success ($38.0{\pm}2.0\%$), and lowers terminal error by 0.37--0.47~cm in all three regimes. ANN-Rate trails throughout (26.7--45.3\% success, 2.46--2.54~cm error) with much higher cross-seed variance ($\pm 12.9$--$16.7\%$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\columnwidth]{fig4_mechanistic.pdf}
+\caption{Three-seed diagnostic probes ($N=150$, mean $\pm$ std across stochastic MPPI runs) comparing ALIF ($\gamma=0.18$), unadapted LIF ($\gamma=0.00$), and ANN-Rate ($\text{CW}\!\to\!\text{SA}$). (a) Single-step 1.0\% noise masking, mean firing rate, and pre- to post-contact latent dispersion. (b) Closed-loop Unity PIL success across Nominal, 1.0\% Noise, and 4.80~kg Payload regimes.}
+\label{fig:mechanistic}
+\end{figure}
+
+\subsection{Standby vs.\ Active Energy Efficiency}
+Decoupling separates neuromorphic standby savings from active planning power across three seeds (Table~VI). At its $12.15\pm0.19\%$ firing rate ($8{,}150\pm129$~SOPs/step), SPWM's Loihi-2 core draws 0.244~mW in standby, $4.94\times$ below ANN-Rate and $22.1\times/26.9\times$ below Deep GRU and RSSM on Orin GPU. During active 20~Hz control, 7,680 MPPI rollouts dominate (1.219~G MACs), matching ANN-Rate at 21.96~mW while $\mathcal{M}_1$'s compact MLP reduces active power by $1.59\times$ versus Deep GRU and $1.93\times$ versus RSSM.
+
+\begin{table}[t]
+\centering
+\caption{3-Seed Standby Core vs.\ Active E2E Energy ($20$~Hz; Loihi-2 Core vs.\ Orin GPU Baselines, Relative to SPWM).}
 \label{tab:energy}
 \scriptsize
-\renewcommand{\arraystretch}{0.94}
-\setlength{\tabcolsep}{3.0pt}
-\begin{tabular}{@{}lccc@{}}
+\renewcommand{\arraystretch}{0.85}
+\setlength{\tabcolsep}{1.1pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lcccc@{}}
 \toprule
-Architecture & Standby (nJ / mW) & Core Save & Active E2E (mJ / mW) \\
+Architecture & \stack{Standby$\downarrow$}{(nJ/mW)} & \stack{Core}{Rel.$\downarrow$} & \stack{Active E2E$\downarrow$}{(mJ/mW)} & \stack{E2E}{Rel.$\downarrow$} \\
 \midrule
-\textbf{SPWM (Loihi-2 / GPU)} & $\mathbf{12.22 / 0.244}$ & $\mathbf{4.94\times}$ & \textbf{1.0979 / 21.96} \\
-ANN-Rate (Orin GPU) & 60.36 / 1.207 & $1.00\times$ & 1.0979 / 21.96 \\
-Deep GRU (Orin GPU) & 269.57 / 5.391 & $1.00\times$ & 1.7490 / 34.98 \\
-Cont.\ RSSM (Orin GPU) & 328.55 / 6.571 & $1.00\times$ & 2.1236 / 42.47 \\
-Cont.\ ConvLSTM (Orin GPU) & 2,123.37 / 42.467 & $1.00\times$ & 100.1833 / 2,003.67 \\
+\textbf{SPWM (Loihi-2)} & \textbf{12.22/0.244} & \textbf{1.0$\times$} & \textbf{1.098/21.96} & \textbf{1.00$\times$} \\
+ANN-Rate & 60.36/1.207 & 4.9$\times$ & 1.098/21.96 & 1.00$\times$ \\
+Deep GRU & 269.6/5.391 & 22.1$\times$ & 1.749/34.98 & 1.59$\times$ \\
+Cont.\ RSSM & 328.6/6.571 & 26.9$\times$ & 2.124/42.47 & 1.93$\times$ \\
+ConvLSTM & 2123/42.47 & 174$\times$ & 100.2/2004 & 91.3$\times$ \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
 
 \section{Limitations \& Conclusion}
 
-Five boundaries frame hardware transfer: (i)~although latching is strictly proximity-gated ($< 3.0$~cm at $t_{\text{contact}}$) and evaluated across a 10-step loaded heft, the rigid palm-latch still omits compliant multi-finger slip, micro-rebound, and full post-heft transport; (ii)~physical event cameras introduce refractory noise, packet jitter, and actuator backlash beyond Unity PhysX~4; (iii)~replacing shared known contact timing $t_{\text{contact}}$ and proprioception $\mathbf{q}_{\text{phys},t}$ with an online visual-proprioceptive contact detector is a direct next step; (iv)~of the $57/150$ nominal failures, $29/150$ violate terminal velocity during loaded heft, $12/150$ exceed the $3.0$~cm settling threshold, $10/150$ miss the $< 3.0$~cm proximity latch, and only $8/150$ are $\mathrm{SO}(3)$-only wrist violations---with heavy payloads ($47.9\%$) and low-plane targets ($50.0\%$) remaining the hardest regimes; and (v)~energy estimates rely on per-operation models ($1.5$~pJ/SOP excluding static leakage vs.\ $0.9$~pJ/MAC) rather than board-level measurements.
+Six boundaries frame physical deployment: (i)~the proximity-gated rigid palm latch ($<3.0$~cm) omits compliant multi-finger slip, micro-rebound, and full post-heft transport; (ii)~hardware event cameras add refractory noise, packet jitter, and joint backlash absent from Unity PhysX~4; (iii)~replacing shared contact timing $t_{\text{contact}}$ and proprioceptive feedback $\mathbf{q}_{\text{phys},t}$ with an online contact detector remains future work; (iv)~RGH gates visual updates using decoded residuals against a known target pose, so target-free manipulation tasks will require replacing this criterion with a predictive-consistency metric; (v)~failure forensics point to terminal velocity overshoot on heavy payloads and low-plane lifts, motivating load-conditioned damping in MPPI; and (vi)~energy estimates rely on per-operation models ($1.5$~pJ/SOP excluding static leakage vs.\ $0.9$~pJ/MAC) rather than board-level telemetry.
 
-Across open-loop rollouts, aligned proximity-gated PhysX~4 manipulation, five zero-shot OOD regimes, and filter-parity ablations, these results isolate a practical architectural principle for embodied world models: perception and imagination impose conflicting inductive biases under physical impulses. A sparse, adaptive spiking front-end blocks continuous event-noise leakage, preserves static posture via anti-evanescence gating, and contracts post-impact latent dispersion so 3-branch improvement-gated RGH closes the visual loop safely without destabilizing execution. Decoupling that frozen estimator from a compact, $\text{CW}\!\to\!\text{SA}$-stabilized dissipative $(\mathbf{q}, \mathbf{p})$ surrogate yields real-time CPU MPPI with tighter spatial precision, higher loaded-heft generalization, lower active power than dense recurrent baselines, and nearly fivefold standby monitoring power savings.
+Overall, our results support a concrete design principle for impulse-driven world models: perception and imagination impose opposing inductive biases at physical contact. Decoupling a frozen, sparse ALIF estimator from a compact, $\text{CW}\!\to\!\text{SA}$-stabilized dissipative $(\mathbf{q},\mathbf{p})$ surrogate delivers real-time $20$~Hz CPU MPPI with tighter spatial precision, stronger zero-shot OOD generalization, lower active planning power than dense recurrent baselines, and nearly fivefold standby core savings.
 
-% Uncomment and adjust the reference index below if needed to balance the final page columns:
-% \IEEEtriggeratref{11}
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 
