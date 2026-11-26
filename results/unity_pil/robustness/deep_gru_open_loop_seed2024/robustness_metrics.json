@@ -5,7 +5,7 @@
   "seed": 2024,
   "use_handover": false,
   "baseline_handover_mode": "open_loop",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/multiseed_rssm/seed_2024/deep_gru/model.pt",
+  "checkpoint": "results/multiseed_rssm/seed_2024/deep_gru/model.pt",
   "split": "test",
   "mppi_benchmark_time_sec": 361.82441016612574,
   "mppi_suite": [

@@ -8,7 +8,7 @@
   "smooth_mppi": true,
   "baseline_handover_mode": "ungated",
   "split": "test",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/baselines/continuous_rssm/model.pt",
+  "checkpoint": "results/baselines/continuous_rssm/model.pt",
   "episodes_evaluated": 50,
   "total_benchmark_time_sec": 59.427234791917726,
   "overall_metrics": {

@@ -8,7 +8,7 @@
   "smooth_mppi": true,
   "baseline_handover_mode": "residual_gated",
   "split": "test",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/ann_ablation/backup_pre_c6b_f4b/seed_42_m1/checkpoint_phase_4.pt",
+  "checkpoint": "results/ann_ablation/backup_pre_c6b_f4b/seed_42_m1/checkpoint_phase_4.pt",
   "episodes_evaluated": 50,
   "total_benchmark_time_sec": 46.688364374917,
   "overall_metrics": {

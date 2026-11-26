@@ -46,7 +46,7 @@ OUTPUT_DIR="results/baselines"
 
 show_help() {
     cat << EOF
-Usage: $(basename "$0") [options] [-- extra args for experiments/train_baselines.py]
+Usage: $(basename "$0") [options] [-- extra args for experiments/training/train_baselines.py]
 
 Options:
   --epochs <int>              Max training epochs per baseline (default: ${EPOCHS})
@@ -118,7 +118,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 CMD=(
-    "${PYTHON_BIN}" experiments/train_baselines.py
+    "${PYTHON_BIN}" experiments/training/train_baselines.py
     --epochs "${EPOCHS}"
     --patience "${PATIENCE}"
     --total-trajectories "${TOTAL_TRAJECTORIES}"

@@ -22,8 +22,10 @@ var/
 wheels/
 share/python-wheels/
 *.egg-info/
+spwm.egg-info/
 .installed.cfg
 *.egg
+Library/
 
 # Virtual Environments
 .venv/
@@ -41,6 +43,7 @@ env/
 runs/
 .cache/
 data_cache/
+results/cw_sa_aligned/.cache/
 
 # macOS
 .DS_Store
@@ -58,13 +61,49 @@ data_cache/
 sim/Library/
 sim/Temp/
 sim/Logs/
+sim/Obj/
+sim/Build/
+sim/Builds/
+sim/UserSettings/
+sim/Assets/_Recovery/
+sim/Assets/_Recovery.meta
 sim/ExportedTrajectories/
 sim/Assets/StreamingAssets/trajectory_*.json
 sim/Stevedore.conf
 
 # Results, heavy media and logs
 results/videos/
+results/cw_sa_aligned/*
+!results/cw_sa_aligned/*_seed*/
+results/cw_sa_aligned/*_seed*/*
+!results/cw_sa_aligned/*_seed*/contact_stabilization_metrics.json
+results/ann_ablation/*
+!results/ann_ablation/tuning_audit_seed42/
+results/ann_ablation/tuning_audit_seed42/*
+!results/ann_ablation/tuning_audit_seed42/audit_summary.json
+!results/ann_ablation/seed_42_m1/
+results/ann_ablation/seed_42_m1/*
+!results/ann_ablation/seed_42_m1/metrics_spwm_v0_12_4.json
+results/multiseed/*
+!results/multiseed/seed_101_energy/
+results/multiseed/seed_101_energy/*
+!results/multiseed/seed_101_energy/energy_profiling_metrics.json
+!results/multiseed/seed_2024_energy/
+results/multiseed/seed_2024_energy/*
+!results/multiseed/seed_2024_energy/energy_profiling_metrics.json
+results/multiseed_rssm/
+results/baselines/
+results/ablations/
+results/mppi_benchmark/
+results/robustness_benchmark/
+results/diagnostics/*
+!results/diagnostics/alif_vs_ann_mechanism*.json
+legacy_results/
 *.mp4
 *.avi
 *.log
 *.gz
+
+# Local agent directives
+AGENTS.md
+GEMINI.md

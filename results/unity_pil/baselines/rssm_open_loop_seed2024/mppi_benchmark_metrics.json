@@ -8,7 +8,7 @@
   "smooth_mppi": true,
   "baseline_handover_mode": "open_loop",
   "split": "test",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/multiseed_rssm/seed_2024/continuous_rssm/model_pre_dagger_60ep.pt",
+  "checkpoint": "results/multiseed_rssm/seed_2024/continuous_rssm/model_pre_dagger_60ep.pt",
   "episodes_evaluated": 50,
   "total_benchmark_time_sec": 57.8963337498717,
   "overall_metrics": {

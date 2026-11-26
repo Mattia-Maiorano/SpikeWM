@@ -5,7 +5,7 @@
   "seed": 42,
   "use_handover": true,
   "baseline_handover_mode": "residual_gated",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/spwm_seed42/best_model.pt",
+  "checkpoint": "results/cw_sa_aligned/spwm_seed42/best_model.pt",
   "split": "test",
   "mppi_benchmark_time_sec": 236.92848500004038,
   "mppi_suite": [

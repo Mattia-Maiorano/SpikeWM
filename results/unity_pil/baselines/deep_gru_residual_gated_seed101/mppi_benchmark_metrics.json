@@ -8,7 +8,7 @@
   "smooth_mppi": true,
   "baseline_handover_mode": "residual_gated",
   "split": "test",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/multiseed_rssm/seed_101/deep_gru/model.pt",
+  "checkpoint": "results/multiseed_rssm/seed_101/deep_gru/model.pt",
   "episodes_evaluated": 50,
   "total_benchmark_time_sec": 72.17407116713002,
   "overall_metrics": {

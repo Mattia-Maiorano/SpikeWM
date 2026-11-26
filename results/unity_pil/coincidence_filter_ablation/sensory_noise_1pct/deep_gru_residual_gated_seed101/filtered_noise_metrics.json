@@ -8,8 +8,8 @@
   "seed": 101,
   "use_handover": true,
   "baseline_handover_mode": "residual_gated",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/multiseed_rssm/seed_101/deep_gru/model.pt",
-  "config": "/Users/Mattia/Desktop/Studies/Temp/results/spwm_v0_12_4_train_m1/config.yaml",
+  "checkpoint": "results/multiseed_rssm/seed_101/deep_gru/model.pt",
+  "config": "results/spwm_v0_12_4_train_m1/config.yaml",
   "episodes_evaluated": 50,
   "total_benchmark_time_sec": 60.001977915875614,
   "overall_metrics": {

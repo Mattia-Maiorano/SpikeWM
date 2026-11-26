@@ -13,10 +13,13 @@ from __future__ import annotations
 import base64
 from dataclasses import dataclass
 import json
+import os
 from pathlib import Path
+import shutil
 import socket
 import struct
 import subprocess
+import sys
 import time
 from typing import Any, Dict, Optional, Tuple, Union
 import warnings
@@ -26,7 +29,33 @@ import torch
 
 from spwm.contracts.tensors import C_EVENT, J, assert_tensor_contract
 
-DEFAULT_UNITY_EXECUTABLE = "/Applications/Unity/Hub/Editor/6000.5.7f1/Unity.app/Contents/MacOS/Unity"
+
+def resolve_unity_executable(unity_exe: Optional[str] = None) -> str:
+    """Resolve the Unity 6000.5.7f1 executable path.
+
+    Resolution order:
+    1. Explicit ``unity_exe`` argument if provided.
+    2. ``UNITY_BIN`` environment variable if set and non-empty.
+    3. ``Unity`` on ``PATH`` via ``shutil.which``.
+    4. OS-conditional default installation path.
+    """
+    if unity_exe is not None and str(unity_exe).strip():
+        return str(unity_exe).strip()
+    if "UNITY_BIN" in os.environ and os.environ["UNITY_BIN"].strip():
+        return os.environ["UNITY_BIN"].strip()
+    which_unity = shutil.which("Unity")
+    if which_unity is not None:
+        return which_unity
+    if sys.platform == "darwin":
+        return "/Applications/Unity/Hub/Editor/6000.5.7f1/Unity.app/Contents/MacOS/Unity"
+    if sys.platform.startswith("linux"):
+        return str(Path.home() / "Unity/Hub/Editor/6000.5.7f1/Editor/Unity")
+    if sys.platform == "win32":
+        return "C:/Program Files/Unity/Hub/Editor/6000.5.7f1/Editor/Unity.exe"
+    raise RuntimeError(
+        f"Unsupported OS '{sys.platform}' for default Unity path. "
+        "Set the UNITY_BIN environment variable to your Unity 6000.5.7f1 executable."
+    )
 
 
 @dataclass(frozen=True)
@@ -70,7 +99,7 @@ class UnityClosedLoopEnv:
         port: int = 0,
         host: str = "127.0.0.1",
         launch_unity: bool = True,
-        unity_exe: str = DEFAULT_UNITY_EXECUTABLE,
+        unity_exe: Optional[str] = None,
         project_path: Optional[Union[str, Path]] = None,
         log_file: Optional[Union[str, Path]] = None,
         startup_timeout_s: float = 120.0,
@@ -81,7 +110,7 @@ class UnityClosedLoopEnv:
     ) -> None:
         self.host = str(host)
         self.launch_unity = bool(launch_unity)
-        self.unity_exe = str(unity_exe)
+        self.unity_exe = resolve_unity_executable(unity_exe)
         repo_root = Path(__file__).resolve().parents[2]
         self.project_path = Path(project_path) if project_path is not None else (repo_root / "sim")
         self.startup_timeout_s = float(startup_timeout_s)
@@ -121,7 +150,10 @@ class UnityClosedLoopEnv:
     def _launch_and_connect(self) -> None:
         unity_path = Path(self.unity_exe)
         if not unity_path.is_file():
-            raise FileNotFoundError(f"Unity executable not found at '{unity_path}'.")
+            raise FileNotFoundError(
+                f"Unity executable not found at '{unity_path}'. "
+                "Set the UNITY_BIN environment variable or pass unity_exe to point to your Unity 6000.5.7f1 executable."
+            )
         if not self.project_path.is_dir():
             raise FileNotFoundError(f"Unity project directory not found at '{self.project_path}'.")
 

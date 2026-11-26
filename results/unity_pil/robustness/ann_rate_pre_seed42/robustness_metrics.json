@@ -5,7 +5,7 @@
   "seed": 42,
   "use_handover": true,
   "baseline_handover_mode": "residual_gated",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/ann_ablation/backup_pre_c6b_f4b/seed_42_m1/checkpoint_phase_4.pt",
+  "checkpoint": "results/ann_ablation/backup_pre_c6b_f4b/seed_42_m1/checkpoint_phase_4.pt",
   "split": "test",
   "mppi_benchmark_time_sec": 239.39183937502094,
   "mppi_suite": [

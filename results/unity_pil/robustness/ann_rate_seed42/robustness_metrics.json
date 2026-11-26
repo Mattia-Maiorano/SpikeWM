@@ -5,7 +5,7 @@
   "seed": 42,
   "use_handover": true,
   "baseline_handover_mode": "residual_gated",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/ann_rate_seed42/model.pt",
+  "checkpoint": "results/cw_sa_aligned/ann_rate_seed42/model.pt",
   "split": "test",
   "mppi_benchmark_time_sec": 236.95309774996713,
   "mppi_suite": [

@@ -1,31 +1,33 @@
 # 03 — Benchmarks, Verified Evidence & Replication Runbook (`v0.15.0`)
 
-All primary closed-loop control metrics (`v0.15.0`) execute inside live synchronous **Unity `6000.5.7f1` PhysX 4 Featherstone + 3D `EventCameraLogDiff.compute` Physics-in-the-Loop (`--unity-pil`)** ([UnityClosedLoopBridge.cs](file:///Users/Mattia/Desktop/Studies/Temp/sim/Assets/Scripts/UnityClosedLoopBridge.cs), [unity_env.py](file:///Users/Mattia/Desktop/Studies/Temp/spwm/data/unity_env.py)), under the aligned protocol: `t_contact = obs0.grasp_lock_step` (strict assert `== p1[0] + 7`), `t == t_contact` `< 3.0 cm` proximity-gated latching + mandatory `payload_attached == True`, `[t_contact - 20, t_contact + 10]` loaded heft, `u_exec` parity, synchronized `step_grounded` (`dyn_state.z_prev = curr_z.detach()`), 3-branch residual-gated handover (`HO2` RGH), density-gated `_suppress_sparse_speckle`, identical `CW→SA` M1 contact-stabilization training applied to both `SPWM` and `ANN-Rate` (`results/cw_sa_aligned/`), and identical `N=25` validation-split (`[3200, 3224]`) checkpoint selection across all models prior to unseen test evaluation (`[3600, 3649]`).
+All primary closed-loop control metrics (`v0.15.0`) execute inside live synchronous **Unity `6000.5.7f1` PhysX 4 Featherstone + 3D `EventCameraLogDiff.compute` Physics-in-the-Loop (`--unity-pil`)** ([UnityClosedLoopBridge.cs](../sim/Assets/Scripts/UnityClosedLoopBridge.cs), [unity_env.py](../spwm/data/unity_env.py)), under the aligned protocol: `t_contact = obs0.grasp_lock_step` (strict assert `== p1[0] + 7`), `t == t_contact` `< 3.0 cm` proximity-gated latching + mandatory `payload_attached == True`, `[t_contact - 20, t_contact + 10]` loaded heft, `u_exec` parity, synchronized `step_grounded` (`dyn_state.z_prev = curr_z.detach()`), 3-branch residual-gated handover (`HO2` RGH), density-gated `_suppress_sparse_speckle`, identical `CW→SA` M1 contact-stabilization training applied to both `SPWM` and `ANN-Rate` (`results/cw_sa_aligned/`), and identical `N=25` validation-split (`[3200, 3224]`) checkpoint selection across all models prior to unseen test evaluation (`[3600, 3649]`).
 
-An episode's grasp success follows the strict 4-criterion definition in [training_curriculum_and_mppi.md](file:///Users/Mattia/Desktop/Studies/Temp/docs/training_curriculum_and_mppi.md) Section 4.
+An episode's grasp success follows the strict 4-criterion definition in [training_curriculum_and_mppi.md](../docs/training_curriculum_and_mppi.md) Section 4.
 
-**SSOT Evidence:** [PAPER_TABLES_SUMMARY.md](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/PAPER_TABLES_SUMMARY.md), [table1_open_loop_metrics.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/table1_open_loop_metrics.json), [table2_table3_summary.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/table2_table3_summary.json), [table4_robustness_summary.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/table4_robustness_summary.json), [val_checkpoint_selection.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/val_checkpoint_selection.json), [paired_significance_tests.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/paired_significance_tests.json), [coincidence_filter_ablation_summary.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/coincidence_filter_ablation/coincidence_filter_ablation_summary.json), [forensics_and_fig2_fig4.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/forensics_and_fig2_fig4.json), [energy_profiling_metrics.json](file:///Users/Mattia/Desktop/Studies/Temp/results/energy_profiling/energy_profiling_metrics.json), [audit_summary.json](file:///Users/Mattia/Desktop/Studies/Temp/results/ann_ablation/tuning_audit_seed42/audit_summary.json), and [RESEARCH_LOG.md](file:///Users/Mattia/Desktop/Studies/Temp/RESEARCH_LOG.md).
+**SSOT Evidence:** [PAPER_TABLES_SUMMARY.md](../results/unity_pil/PAPER_TABLES_SUMMARY.md), [table1_open_loop_metrics.json](../results/unity_pil/table1_open_loop_metrics.json), [table2_table3_summary.json](../results/unity_pil/table2_table3_summary.json), [table4_robustness_summary.json](../results/unity_pil/table4_robustness_summary.json), [val_checkpoint_selection.json](../results/unity_pil/val_checkpoint_selection.json), [paired_significance_tests.json](../results/unity_pil/paired_significance_tests.json), [coincidence_filter_ablation_summary.json](../results/unity_pil/coincidence_filter_ablation/coincidence_filter_ablation_summary.json), [forensics_and_fig2_fig4.json](../results/unity_pil/forensics_and_fig2_fig4.json), [energy_profiling_metrics.json](../results/energy_profiling/energy_profiling_metrics.json), and [audit_summary.json](../results/ann_ablation/tuning_audit_seed42/audit_summary.json).
+
+> **Dataset Generation:** To regenerate `sim/ExportedTrajectories/` (`4,000` `.json.gz` episodes via Unity headless batchmode), run `./scripts/run_pipeline.sh sim-data`.
 
 ---
 
 ## 1. Contact Stabilization Parity (`SPWM` vs. `ANN-Rate`) & Equalized `N=25` Validation Selection
 
 ### 1.1 Two-Stage `C6b -> F4b` Contact Stabilization Parity (`[3200, 3399]` Offline Val, `--val-end 3400` Default)
-Both `SPWM` ([s42](file:///Users/Mattia/Desktop/Studies/Temp/results/spwm_v0_12_4_train_m1/contact_stabilization_metrics.json), [s101](file:///Users/Mattia/Desktop/Studies/Temp/results/multiseed/seed_101_m1/contact_stabilization_metrics.json), [s2024](file:///Users/Mattia/Desktop/Studies/Temp/results/multiseed/seed_2024_m1/contact_stabilization_metrics.json)) and `ANN-Rate` ([s42](file:///Users/Mattia/Desktop/Studies/Temp/results/ann_ablation/seed_42_m1/contact_stabilization_metrics.json), [s101](file:///Users/Mattia/Desktop/Studies/Temp/results/ann_ablation/seed_101_m1/contact_stabilization_metrics.json), [s2024](file:///Users/Mattia/Desktop/Studies/Temp/results/ann_ablation/seed_2024_m1/contact_stabilization_metrics.json)) are trained from their untouched Phase 1 checkpoints (`checkpoint_phase_1.pt`) using the exact same `C6b` (50 ep) $\to$ `F4b` (30 ep) objective (`392,141` total / `317,900` active inference params: `224,993` trainable `predictor + critic`, `167,148` frozen Phase 0):
+Both `SPWM` ([s42](../results/cw_sa_aligned/spwm_seed42/contact_stabilization_metrics.json), [s101](../results/cw_sa_aligned/spwm_seed101/contact_stabilization_metrics.json), [s2024](../results/cw_sa_aligned/spwm_seed2024/contact_stabilization_metrics.json)) and `ANN-Rate` ([s42](../results/cw_sa_aligned/ann_rate_seed42/contact_stabilization_metrics.json), [s101](../results/cw_sa_aligned/ann_rate_seed101/contact_stabilization_metrics.json), [s2024](../results/cw_sa_aligned/ann_rate_seed2024/contact_stabilization_metrics.json)) are trained from their untouched Phase 1 checkpoints (`checkpoint_phase_1.pt`) using the exact same `C6b` (50 ep) $\to$ `F4b` (30 ep) objective (`392,141` total / `317,900` active inference params: `224,993` trainable `predictor + critic`, `167,148` frozen Phase 0):
 
 | Model / Seed | Phase 0 Max Diff | ALIF / Mean Rate | `C6b` Best Ep / Score | `F4b` Best Ep / Score | `t2 H=100` EE / Vel | `t15 H=1` Vel MSE | `cw_ol` EE / Vel / `q5` Vel | Critic Std (`Corr`) | Wall-Clock (`MPS`) |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`SPWM` (`42`)** | **`0.00e+00`** | `12.26%` | `50` / `4.308` | `30` / `4.387` | `1.09 cm` / `0.00788` | `0.01794` | `1.56 cm` / `0.02368` / `0.00348` | `0.0356` (`0.480`) | `475.9 s` |
-| **`SPWM` (`101`)** | **`0.00e+00`** | `12.23%` | `50` / `4.386` | `30` / `4.451` | `1.11 cm` / `0.00784` | `0.01633` | `1.63 cm` / `0.02406` / `0.00365` | `0.0334` (`0.493`) | `463.0 s` |
-| **`SPWM` (`2024`)** | **`0.00e+00`** | `11.91%` | `50` / `4.333` | `30` / `4.377` | `1.10 cm` / `0.00795` | `0.01554` | `1.56 cm` / `0.02409` / `0.00323` | `0.0360` (`0.369`) | `463.6 s` |
-| `ANN-Rate` (`42`) | **`0.00e+00`** | `49.45%` | `50` / `4.129` | `30` / `4.230` | `1.10 cm` / `0.00823` | `0.01651` | `1.46 cm` / `0.02378` / `0.00270` | `0.0499` (`0.534`) | `926.0 s` |
-| `ANN-Rate` (`101`) | **`0.00e+00`** | `49.90%` | `50` / `4.259` | `30` / `4.408` | `1.13 cm` / `0.00830` | `0.02032` | `1.51 cm` / `0.02423` / `0.00304` | `0.0496` (`0.359`) | `920.2 s` |
-| `ANN-Rate` (`2024`) | **`0.00e+00`** | `49.50%` | `50` / `4.230` | `30` / `4.468` | `1.09 cm` / `0.00829` | `0.02375` | `1.50 cm` / `0.02390` / `0.00321` | `0.0471` (`0.419`) | `934.0 s` |
+| **`SPWM` (`42`)** | **`0.00e+00`** | `12.26%` | `50` / `4.456` | `30` / `4.505` | `1.09 cm` / `0.00796` | `0.01778` | `1.53 cm` / `0.01176` / `0.00742` | `0.0405` (`0.320`) | `—` |
+| **`SPWM` (`101`)** | **`0.00e+00`** | `12.23%` | `50` / `4.569` | `30` / `4.530` | `1.12 cm` / `0.00778` | `0.01709` | `1.54 cm` / `0.01135` / `0.01020` | `0.0412` (`0.328`) | `458.2 s` |
+| **`SPWM` (`2024`)** | **`0.00e+00`** | `11.91%` | `50` / `4.469` | `30` / `4.487` | `1.10 cm` / `0.00787` | `0.01583` | `1.56 cm` / `0.01150` / `0.00820` | `0.0350` (`0.314`) | `458.7 s` |
+| `ANN-Rate` (`42`) | **`0.00e+00`** | `49.45%` | `50` / `4.327` | `30` / `4.360` | `1.10 cm` / `0.00834` | `0.01812` | `1.41 cm` / `0.01140` / `0.00512` | `0.0478` (`0.304`) | `456.3 s` |
+| `ANN-Rate` (`101`) | **`0.00e+00`** | `49.90%` | `50` / `4.588` | `30` / `4.472` | `1.12 cm` / `0.00829` | `0.02054` | `1.45 cm` / `0.01222` / `0.00495` | `0.0503` (`0.279`) | `455.5 s` |
+| `ANN-Rate` (`2024`) | **`0.00e+00`** | `49.50%` | `50` / `4.383` | `30` / `4.513` | `1.08 cm` / `0.00830` | `0.02358` | `1.41 cm` / `0.01164` / `0.00603` | `0.0390` (`0.297`) | `457.7 s` |
 
-*(Additional scalars: `SPWM` `t2 H=100` rotation errors `0.0401 / 0.0404 / 0.0401 rad`, `cw_ol` rotation errors `0.0396 / 0.0392 / 0.0392 rad`, `pred_norm = 8.54 / 15.79 / 16.30`, `diss_b_mean = -0.207 / -0.880 / -0.899`. `ANN-Rate` `t2 H=100` rotation errors `0.0406 / 0.0407 / 0.0409 rad`, `cw_ol` rotation errors `0.0370 / 0.0370 / 0.0372 rad`, `pred_norm = 17.97 / 18.20 / 19.64`, `diss_b_mean = -1.026 / -1.045 / -1.137`.)*
+*(Additional scalars: `SPWM` `t2 H=100` rotation errors `0.0403 / 0.0405 / 0.0403 rad`, `cw_ol` rotation errors `0.0489 / 0.0481 / 0.0484 rad`, `pred_norm = 8.55 / 15.83 / 16.32`, `diss_b_mean = -0.208 / -0.881 / -0.900`. `ANN-Rate` `t2 H=100` rotation errors `0.0407 / 0.0405 / 0.0408 rad`, `cw_ol` rotation errors `0.0462 / 0.0456 / 0.0463 rad`, `pred_norm = 18.01 / 18.21 / 19.65`, `diss_b_mean = -1.027 / -1.045 / -1.137`.)*
 
 ### 1.2 Equalized Unity PhysX 4 `N=25` Validation Selection (`[3200, 3224]`)
-Before any test evaluation on `[3600, 3649]`, all candidate checkpoints were evaluated identically inside synchronous Unity PhysX 4 on `[3200, 3224]` ([val_checkpoint_selection.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/val_checkpoint_selection.json)):
+Before any test evaluation on `[3600, 3649]`, all candidate checkpoints were evaluated identically inside synchronous Unity PhysX 4 on `[3200, 3224]` ([val_checkpoint_selection.json](../results/unity_pil/val_checkpoint_selection.json)):
 
 | Model | Selected Checkpoints (`42 / 101 / 2024`) | Val `Succ%` (`[3200, 3224]`) | Val Mean ± Std (`%`) |
 | :--- | :--- | :---: | :---: |
@@ -39,7 +41,7 @@ Before any test evaluation on `[3600, 3649]`, all candidate checkpoints were eva
 
 ## 2. Table 1 — Open-Loop SSOT Rollout ($N=400$ Test `[3600, 3999]`, $t_{\text{start}}=4$)
 
-From [table1_open_loop_metrics.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/table1_open_loop_metrics.json):
+From [table1_open_loop_metrics.json](../results/unity_pil/table1_open_loop_metrics.json):
 
 | Model Architecture | Params (Active) | Seeds | Pos $H=1$ | Pos $H=10$ | Pos $H=50$ | Pos $H=100$ | Vel $H=1$ | Vel $H=10$ | Vel $H=100$ | Overall L2 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -54,7 +56,7 @@ From [table1_open_loop_metrics.json](file:///Users/Mattia/Desktop/Studies/Temp/r
 ## 3. Table 2 & Table 3 — Unity PhysX 4 Closed-Loop PIL Nominal Control & Ablations (`[3600, 3649]`)
 
 ### 3.1 Table 2 — 3-Seed Closed-Loop PIL Across Models & Operating Regimes (`N=50` × `3` Seeds)
-From [table2_table3_summary.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/table2_table3_summary.json):
+From [table2_table3_summary.json](../results/unity_pil/table2_table3_summary.json):
 
 | Method (`50` Test Episodes `[3600, 3649]`) | Regime | Prox. Attach (%) | PIL Succ (%) | Min Err (cm) | Term Err (cm) | Final Rot (rad) | $\|\Delta^2 q\|$ | Flips | Latency (ms) | $w>0$ Ep / Step (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -73,7 +75,7 @@ From [table2_table3_summary.json](file:///Users/Mattia/Desktop/Studies/Temp/resu
 | **SPWM (`CW→SA`)** | **RGH** | **`93.3 ± 3.1`** | **`62.0 ± 12.5`** | **`0.43 ± 0.03`** | `1.54 ± 0.04` | **`0.0351 ± 0.0052`** | `0.00705` | `29.1` | **`22.37`** | `26.0 / 6.2` |
 
 ### 3.2 Table 3 — 3-Seed 6-Stage Disentangled SPWM Ablation Progression (`[3600, 3649]`)
-From [table2_table3_summary.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/table2_table3_summary.json):
+From [table2_table3_summary.json](../results/unity_pil/table2_table3_summary.json):
 
 | Ablation Stage (Seeds `42 / 101 / 2024`) | Prox. Attach (%) | PIL Succ (%) | Min Err (cm) | Term Err (cm) | Final Rot (rad) | $\|\Delta^2 q\|$ | Flips | $w>0$ Ep / Step (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -89,7 +91,7 @@ From [table2_table3_summary.json](file:///Users/Mattia/Desktop/Studies/Temp/resu
 ## 4. Table 4 — Zero-Shot OOD Robustness (`5` Conditions × `N=150`, Pooled `N=750`) & Statistical Significance
 
 ### 4.1 Table 4 — 5-Condition Unity PhysX 4 OOD Robustness Suite (`[3600, 3649]`)
-From [table4_robustness_summary.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/table4_robustness_summary.json) (cell format: `Succ ± Std (%)` / `Min cm` / `Term cm`):
+From [table4_robustness_summary.json](../results/unity_pil/table4_robustness_summary.json) (cell format: `Succ ± Std (%)` / `Min cm` / `Term cm`):
 
 | Condition | SPWM (RGH) | SPWM (OL) | ANN-Rate (`CW→SA`, RGH) | ANN-Rate (`Pre-CW→SA`, RGH) | Deep GRU (RGH) | Deep GRU (OL) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -101,23 +103,23 @@ From [table4_robustness_summary.json](file:///Users/Mattia/Desktop/Studies/Temp/
 | **Pooled (`N=750`)** | **`57.3%`** / **`0.47 / 1.56`** | `56.3%` / `0.47 / 1.60` | `36.5%` / `0.63 / 2.46` | `43.2%` / `0.94 / 2.57` | `41.1%` / `1.03 / 2.82` | `40.1%` / `1.04 / 2.83` |
 
 ### 4.2 Exact McNemar & 10,000-Bootstrap Wilcoxon Paired Significance Tests
-From [paired_significance_tests.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/paired_significance_tests.json):
+From [paired_significance_tests.json](../results/unity_pil/paired_significance_tests.json):
 
 | Scope (`N`) | Comparison (`A vs. B`) | `A vs. B Succ%` ($\Delta$ pp) | Exact McNemar $p$ | Min Err Diff `A - B` (`95% Boot CI`, cm) | Wilcoxon Min $p$ | Term Err Diff `A - B` (`95% Boot CI`, cm) | Wilcoxon Term $p$ |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Table 2 (`150`)** | `SPWM (RGH)` vs `SPWM (OL)` | `62.0 vs 62.0` (`+0.0`) | `1.0` | `-0.013 [-0.048, +0.023]` | `0.6818` | `+0.011 [-0.134, +0.149]` | `0.6777` |
-| **Table 2 (`150`)** | `SPWM (RGH)` vs `Deep GRU (RGH)` | `62.0 vs 50.0` (**`+12.0`**) | **`0.04139`** | **`-0.494 [-0.642, -0.362]`** | **`1.43e-13`** | **`-0.968 [-1.303, -0.650]`** | **`6.71e-08`** |
-| **Table 2 (`150`)** | `SPWM (RGH)` vs `Deep GRU (OL)` | `62.0 vs 47.3` (**`+14.7`**) | **`0.01034`** | **`-0.498 [-0.641, -0.366]`** | **`2.64e-14`** | **`-1.028 [-1.362, -0.697]`** | **`3.03e-08`** |
-| **Table 2 (`150`)** | `SPWM (RGH)` vs `ANN-Rate (CW→SA, RGH)` | `62.0 vs 38.0` (**`+24.0`**) | **`1.41e-05`** | **`-0.207 [-0.277, -0.142]`** | **`7.82e-09`** | **`-1.054 [-1.313, -0.797]`** | **`3.85e-14`** |
-| **Table 2 (`150`)** | `SPWM (RGH)` vs `ANN-Rate (CW→SA, OL)` | `62.0 vs 40.7` (**`+21.3`**) | **`5.78e-05`** | **`-0.161 [-0.224, -0.100]`** | **`1.01e-06`** | **`-0.872 [-1.117, -0.617]`** | **`4.98e-11`** |
-| **Table 2 (`150`)** | `SPWM (RGH)` vs `Continuous RSSM (RGH)` | `62.0 vs 10.7` (**`+51.3`**) | **`7.12e-18`** | **`-0.430 [-0.512, -0.347]`** | **`5.28e-17`** | **`-1.945 [-2.252, -1.629]`** | **`2.19e-20`** |
-| **T4 Pooled (`750`)** | `SPWM (RGH)` vs `SPWM (OL)` | `57.3 vs 56.3` (`+1.1`) | `0.5999` | `-0.008 [-0.028, +0.013]` | `0.5457` | `-0.039 [-0.107, +0.030]` | `0.2443` |
-| **T4 Pooled (`750`)** | `SPWM (RGH)` vs `Deep GRU (RGH)` | `57.3 vs 41.1` (**`+16.3`**) | **`2.82e-12`** | **`-0.559 [-0.624, -0.500]`** | **`2.03e-68`** | **`-1.253 [-1.413, -1.096]`** | **`1.04e-50`** |
-| **T4 Pooled (`750`)** | `SPWM (RGH)` vs `Deep GRU (OL)` | `57.3 vs 40.1` (**`+17.2`**) | **`2.13e-13`** | **`-0.571 [-0.635, -0.508]`** | **`5.83e-67`** | **`-1.269 [-1.430, -1.112]`** | **`2.15e-50`** |
-| **T4 Pooled (`750`)** | `SPWM (RGH)` vs `ANN-Rate (CW→SA, RGH)` | `57.3 vs 36.5` (**`+20.8`**) | **`3.53e-20`** | **`-0.159 [-0.191, -0.127]`** | **`1.21e-24`** | **`-0.900 [-1.008, -0.788]`** | **`1.41e-57`** |
+| **Table 2 (`150`)** | `SPWM (RGH)` vs `SPWM (OL)` | `62.0 vs 62.0` (`+0.0`) | `1.0` | `-0.013 [-0.049, +0.022]` | `0.6818` | `+0.011 [-0.135, +0.152]` | `0.6777` |
+| **Table 2 (`150`)** | `SPWM (RGH)` vs `Deep GRU (RGH)` | `62.0 vs 50.0` (**`+12.0`**) | **`0.04139`** | **`-0.494 [-0.640, -0.363]`** | **`1.43e-13`** | **`-0.968 [-1.305, -0.643]`** | **`6.71e-08`** |
+| **Table 2 (`150`)** | `SPWM (RGH)` vs `Deep GRU (OL)` | `62.0 vs 47.3` (**`+14.7`**) | **`0.01034`** | **`-0.498 [-0.641, -0.368]`** | **`2.64e-14`** | **`-1.028 [-1.369, -0.693]`** | **`3.03e-08`** |
+| **Table 2 (`150`)** | `SPWM (RGH)` vs `ANN-Rate (CW→SA, RGH)` | `62.0 vs 38.0` (**`+24.0`**) | **`1.41e-05`** | **`-0.207 [-0.276, -0.140]`** | **`7.82e-09`** | **`-1.054 [-1.312, -0.793]`** | **`3.85e-14`** |
+| **Table 2 (`150`)** | `SPWM (RGH)` vs `ANN-Rate (CW→SA, OL)` | `62.0 vs 40.7` (**`+21.3`**) | **`5.78e-05`** | **`-0.161 [-0.225, -0.099]`** | **`1.01e-06`** | **`-0.872 [-1.125, -0.618]`** | **`4.98e-11`** |
+| **Table 2 (`150`)** | `SPWM (RGH)` vs `Continuous RSSM (RGH)` | `62.0 vs 10.7` (**`+51.3`**) | **`7.12e-18`** | **`-0.430 [-0.513, -0.345]`** | **`5.28e-17`** | **`-1.945 [-2.257, -1.634]`** | **`2.19e-20`** |
+| **T4 Pooled (`750`)** | `SPWM (RGH)` vs `SPWM (OL)` | `57.3 vs 56.3` (`+1.1`) | `0.5999` | `-0.008 [-0.029, +0.012]` | `0.5457` | `-0.039 [-0.108, +0.028]` | `0.2443` |
+| **T4 Pooled (`750`)** | `SPWM (RGH)` vs `Deep GRU (RGH)` | `57.3 vs 41.1` (**`+16.3`**) | **`2.82e-12`** | **`-0.559 [-0.623, -0.497]`** | **`2.03e-68`** | **`-1.253 [-1.411, -1.098]`** | **`1.04e-50`** |
+| **T4 Pooled (`750`)** | `SPWM (RGH)` vs `Deep GRU (OL)` | `57.3 vs 40.1` (**`+17.2`**) | **`2.13e-13`** | **`-0.571 [-0.636, -0.508]`** | **`5.83e-67`** | **`-1.269 [-1.431, -1.112]`** | **`2.15e-50`** |
+| **T4 Pooled (`750`)** | `SPWM (RGH)` vs `ANN-Rate (CW→SA, RGH)` | `57.3 vs 36.5` (**`+20.8`**) | **`3.53e-20`** | **`-0.159 [-0.190, -0.127]`** | **`1.21e-24`** | **`-0.900 [-1.008, -0.791]`** | **`1.41e-57`** |
 
 ### 4.3 Table 5 — Coincidence-Filter Parity Ablation Under `1.0%` Sensory Noise (`N=150` Pooled, `[3600, 3649]`)
-From [coincidence_filter_ablation_summary.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/coincidence_filter_ablation/coincidence_filter_ablation_summary.json) evaluating frozen `N=25` validation-selected `Deep GRU` and `ANN-Rate` checkpoints **with `SPWM`'s density-gated spatial coincidence filter (`_suppress_sparse_speckle`, $\theta_{\text{dens}}=0.005$) enabled** prior to `EventEncoder` (`1.0%` noise filter trigger rate: `99.30–99.71%` across models — `Deep GRU OL = 99.69%`, `Deep GRU RGH = 99.71%`, `ANN-Rate Stab = 99.31%`, `ANN-Rate Pre-Stab = 99.30%`):
+From [coincidence_filter_ablation_summary.json](../results/unity_pil/coincidence_filter_ablation/coincidence_filter_ablation_summary.json) evaluating frozen `N=25` validation-selected `Deep GRU` and `ANN-Rate` checkpoints **with `SPWM`'s density-gated spatial coincidence filter (`_suppress_sparse_speckle`, $\theta_{\text{dens}}=0.005$) enabled** prior to `EventEncoder` (`1.0%` noise filter trigger rate: `99.30–99.71%` across models — `Deep GRU OL = 99.69%`, `Deep GRU RGH = 99.71%`, `ANN-Rate Stab = 99.31%`, `ANN-Rate Pre-Stab = 99.30%`):
 
 | Model + Front-End (`1.0%` Noise, $N=150$) | Unfilt Succ (%) | Filt Succ (%) | Gain (pp) | Unfilt `Min/Term` (cm) | Filt `Min/Term` (cm) | McNemar $p$ (Gain) | McNemar $p$ (vs SPWM) | Wilcoxon $p$ (vs SPWM Min / Term) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -129,10 +131,10 @@ From [coincidence_filter_ablation_summary.json](file:///Users/Mattia/Desktop/Stu
 
 ---
 
-## 5. Mechanistic ALIF vs. `ANN-Rate`, Forensic Resolution, Energy (`Table 5`) & Audits
+## 5. Mechanistic ALIF vs. `ANN-Rate`, Forensic Resolution, Energy (`Table 6`) & Audits
 
 ### 5.1 Mechanistic ALIF vs. `LIF` vs. `ANN-Rate (CW→SA)` (`Seed 42`, `[3600, 3649]`)
-From [forensics_and_fig2_fig4.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/forensics_and_fig2_fig4.json):
+From [forensics_and_fig2_fig4.json](../results/unity_pil/forensics_and_fig2_fig4.json):
 
 | Variant | $\|\partial p / \partial E\|_F$ (`Mean / Med / P95`) | $\|\partial s / \partial E\|$ | Zero-Delta Frac (`1%` Noise) | $\|p_t\|_2$ (`Clean / 1%`) | $z$ Disp (`Pre -> Post`) | Mean Act | Unity PIL `Succ%` (`Nom / 1% / 4.80kg`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -141,10 +143,10 @@ From [forensics_and_fig2_fig4.json](file:///Users/Mattia/Desktop/Studies/Temp/re
 | ANN-Rate (`CW→SA`, Continuous) | **`0.0020 / — / —`** | — | `1.61%` (`0.0161`) | — | `0.2819 -> 0.2894` | `0.4945` | `50.0 / 50.0 / 34.0%` |
 
 * **`ALIF` Isolates Noise & Heavy Payload:** `ALIF` (`gamma=0.18`) preserves **`99.84%`** single-step spike-memory masking under `1.0%` noise (`1.61%` for saturated `ANN-Rate`), contracts pre-to-post-contact latent dispersion (`0.7005 -> 0.5865`, whereas unadapted `LIF` expands `0.9213 -> 1.1393`), and outperforms `LIF` (`results/cw_sa_aligned/spwm_lif_seed42/model.pt`) across Nominal (`62.0% vs 56.0%`), `1.0%` noise (`64.0% vs 60.0%`), and `4.80 kg` payload extrapolation (`50.0% vs 34.0%`) on Seed 42 aligned Unity PIL.
-* **`ANN-Rate` 3×3 Tuning Audit (`Seed 42`, [audit_summary.json](file:///Users/Mattia/Desktop/Studies/Temp/results/ann_ablation/tuning_audit_seed42/audit_summary.json)):** Higher-LR short-budget tuning (`lr=3e-4, wd=5e-4`, `20+30` ep) only reaches `best_phase1_val_loss_m1 = 1.0539` (`PosErr = 0.2931 rad`) and `8.0%` Unity-PIL vs `0.2648` and `40.0%` under canonical `160+240` epochs (`lr=1e-4, wd=5e-4`).
+* **`ANN-Rate` 3×3 Tuning Audit (`Seed 42`, [audit_summary.json](../results/ann_ablation/tuning_audit_seed42/audit_summary.json)):** Higher-LR short-budget tuning (`lr=3e-4, wd=5e-4`, `20+30` ep) only reaches `best_phase1_val_loss_m1 = 1.0539` (`PosErr = 0.2931 rad`) and `8.0%` Unity-PIL vs `0.2648` ([metrics_spwm_v0_12_4.json](../results/ann_ablation/seed_42_m1/metrics_spwm_v0_12_4.json)) and `40.0%` under canonical `160+240` epochs (`lr=1e-4, wd=5e-4`).
 
-### 5.2 Table 5 — 3-Seed Standby Neuromorphic Core vs. End-to-End Closed-Loop Energy
-From [energy_profiling_metrics.json](file:///Users/Mattia/Desktop/Studies/Temp/results/energy_profiling/energy_profiling_metrics.json), [seed_101](file:///Users/Mattia/Desktop/Studies/Temp/results/multiseed/seed_101_energy/energy_profiling_metrics.json), [seed_2024](file:///Users/Mattia/Desktop/Studies/Temp/results/multiseed/seed_2024_energy/energy_profiling_metrics.json), and `ssot_eval_metrics.json["corl_final_verification"]["energy_summary"]` *(Loihi-2 `1.5 pJ/SOP` excluding passive leak, Orin GPU `0.9 pJ/MAC`, shared `EventEncoder` `882,688` MACs = `794.4 nJ`, `7,680` MPPI rollouts/step)*:
+### 5.2 Table 6 — 3-Seed Standby Neuromorphic Core vs. End-to-End Closed-Loop Energy
+From [energy_profiling_metrics.json](../results/energy_profiling/energy_profiling_metrics.json), [seed_101](../results/multiseed/seed_101_energy/energy_profiling_metrics.json), [seed_2024](../results/multiseed/seed_2024_energy/energy_profiling_metrics.json), and `ssot_eval_metrics.json["corl_final_verification"]["energy_summary"]` *(Loihi-2 `1.5 pJ/SOP` excluding passive leak, Orin GPU `0.9 pJ/MAC`, shared `EventEncoder` `882,688` MACs = `794.4 nJ`, `7,680` MPPI transition steps/step across `768` rollouts)*:
 
 | Architecture | Core Ops / Step | Core Energy (nJ) | Core Power @ 20 Hz | Core vs. GPU | MPPI MACs | E2E Energy (mJ) | E2E Power @ 20 Hz |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -157,7 +159,7 @@ From [energy_profiling_metrics.json](file:///Users/Mattia/Desktop/Studies/Temp/r
 *(Per-seed SPWM values: Seed 42 `12.27%` / `8,229 SOPs` / `12.34 nJ` / `4.89×`; Seed 101 `12.26%` / `8,220 SOPs` / `12.33 nJ` / `4.90×`; Seed 2024 `11.93%` / `8,001 SOPs` / `12.00 nJ` / `5.03×`. Re-verified unchanged on the `v0.15.0` `CW→SA` selected checkpoints across both `[3600, 3649]` [`12.26 / 12.26 / 11.92%`, mean `12.15 ± 0.19%`] and `[3600, 3999]` [`12.27 / 12.26 / 11.93%`, mean `12.15 ± 0.19%`]. Standby `4.94×` saving applies specifically during always-on sensory monitoring when MPPI rollouts are dormant; E2E step energy `1.0979 mJ` matches `ANN-Rate` while delivering `1.59×` and `1.93×` E2E reductions vs `Deep GRU` and `RSSM` from `M1`'s compact MLP.)*
 
 ### 5.3 Post-Hoc Table 2 Forensic Decomposition (`v0.15.0`, `N=150` Pooled)
-Computed across `results/unity_pil/ablations/stage4b_seed*/mppi_benchmark_metrics.json` (`SPWM (RGH)`) and `results/unity_pil/baselines/ann_rate_pre_residual_gated_seed*/mppi_benchmark_metrics.json` (`ANN-Rate (Pre-CW→SA, RGH)`, evaluated under the same 2-Stage $\mathrm{SE}(3)$ Lookahead + `[t_contact - 20, t_contact + 10]` loaded-heft protocol) in [forensics_and_fig2_fig4.json](file:///Users/Mattia/Desktop/Studies/Temp/results/unity_pil/forensics_and_fig2_fig4.json):
+Computed across `results/unity_pil/ablations/stage4b_seed*/mppi_benchmark_metrics.json` (`SPWM (RGH)`) and `results/unity_pil/baselines/ann_rate_pre_residual_gated_seed*/mppi_benchmark_metrics.json` (`ANN-Rate (Pre-CW→SA, RGH)`, evaluated under the same 2-Stage $\mathrm{SE}(3)$ Lookahead + `[t_contact - 20, t_contact + 10]` loaded-heft protocol) in [forensics_and_fig2_fig4.json](../results/unity_pil/forensics_and_fig2_fig4.json):
 * **Post-Contact & Loaded-Heft Trajectory (`[t_contact - 3 .. t_contact + 10]`, `N=150` at every offset, zero `NaN`s):** Mean EE error for `SPWM (RGH)` transitions `1.31 -> 1.38 -> 1.46 -> 1.68 (t_contact) -> 1.93 (t_contact+1) -> 1.92 -> 1.77 -> 1.62 -> 1.54 -> 1.51 -> 1.54 -> 1.57 -> 1.55 -> 1.54 cm` (`t_end`), vs. `ANN-Rate (Pre-CW→SA, RGH)` `2.01 -> 2.01 -> 2.00 -> 2.06 (t_contact) -> 2.09 (t_contact+1) -> 2.15 -> 2.16 -> 2.11 -> 2.08 -> 2.12 -> 2.25 -> 2.40 -> 2.51 -> 2.57 cm` (`-0.16 cm` at `t_contact+1`, `-1.03 cm` terminal reduction at `t_contact+10`).
 * **Failure-Mode Breakdown (`93/150` pass, `57/150` fail):** `10/150` missed latch (`payload_attached == False`), `12/150` terminal `pos >= 3 cm`, `10/150` `rot >= 0.05 rad` (`8/150` exclusive `SO(3)`-only), and `29/150` terminal velocity `>= tau_vel`. By plane: `Low 50.0%`, `Mid 72.2%`, `High 73.8%`. By mass: `Light 77.8%`, `Med 61.4%`, `Heavy 47.9%`.
 
@@ -165,18 +167,32 @@ Computed across `results/unity_pil/ablations/stage4b_seed*/mppi_benchmark_metric
 
 ## 6. Compute Hardware, Standalone Phase 0 & Replication Runbook
 
-* **Compute & Execution Stack:** Apple **M2** (`8` CPU cores, `8 GB` unified memory, `arm64`, **macOS 26.3.1**); Python `3.11.12`, PyTorch `2.14.0` (`MPS built: True`), NumPy `2.4.6`, SciPy `1.17.1`, Matplotlib `3.11.2`, Pandas `3.0.6`, PyYAML `6.0.3` ([pyproject.toml](file:///Users/Mattia/Desktop/Studies/Temp/pyproject.toml#L13-L28)). Training runs on **`mps`**; Unity PIL evaluation runs on **`cpu`** (`OMP_NUM_THREADS=2`).
-* **Standalone Phase 0 Quality ([spwm_v0_12_4_train_representation](file:///Users/Mattia/Desktop/Studies/Temp/results/spwm_v0_12_4_train_representation/metrics_spwm_v0_12_4.json)):** Best Ep `159` `val_loss = 1.281731` (`val_pos_err = 0.07430 rad`, `val_vel_err = 0.16678 rad/s`), 50-episode grounded FK MAE `2.04 cm` (`0.043 rad`, [diagnostics.json](file:///Users/Mattia/Desktop/Studies/Temp/results/spwm_v0_12_4_train_representation/diagnostics.json)).
-* **Legacy Pre-Unity Python ODE Provenance:** Historical decoupled diagonal-inertia ODE tables (`60.7 ± 2.3%` SPWM vs `76.7 ± 5.0%` Deep GRU) remain archived in [corl_final_benchmark_summary.md](file:///Users/Mattia/Desktop/Studies/Temp/results/corl_final_benchmark_summary.md) and `ssot_eval_metrics.json["corl_final_verification"]` strictly for regression provenance and are superseded by Unity PhysX 4 PIL (`v0.14.0`).
+* **Compute & Execution Stack:** Apple **M2** (`8` CPU cores, `8 GB` unified memory, `arm64`, **macOS 26.3.1**); Python `3.11.12`, PyTorch `2.14.0` (`MPS built: True`), NumPy `2.4.6`, SciPy `1.17.1`, Matplotlib `3.11.2`, Pandas `3.0.6`, PyYAML `6.0.3` ([pyproject.toml](../pyproject.toml#L13-L28)). Training runs on **`mps`**; Unity PIL evaluation runs on **`cpu`** (`OMP_NUM_THREADS=2`).
+* **Standalone Phase 0 Quality (`spwm_v0_12_4_train_representation`):** Ep `159` `val_loss = 1.281731` (`val_pos_err = 0.07430 rad`, best `0.07424 rad` at Ep `160`, `val_vel_err = 0.16678 rad/s`).
+* **Legacy Pre-Unity Python ODE Provenance:** Historical decoupled diagonal-inertia ODE tables (`60.7 ± 2.3%` SPWM vs `76.7 ± 5.0%` Deep GRU) remain archived in `ssot_eval_metrics.json["corl_final_verification"]` strictly for regression provenance and are superseded by Unity PhysX 4 PIL (`v0.14.0`).
 
 ```bash
 # 0. Verification gate: see README.md Section 4.
 # 1. Training CLIs (Phase 0, Phase 1, C6b -> F4b, ANN-Rate, Baselines): see training_curriculum_and_mppi.md Section 5.
 
 # 2. Complete Aligned Evaluation Suite (Val, Tables 1-5, Forensics & Summary)
-OMP_NUM_THREADS=2 PYTHONPATH=. .venv/bin/python scripts/run_aligned_eval_suite.py --stage all --device cpu
-PYTHONPATH=. .venv/bin/python scripts/generate_paper_tables_summary.py
+# Note: these scripts default to results/unity_pil_aligned/; canonical SSOT artifacts live in results/unity_pil/
+OMP_NUM_THREADS=2 PYTHONPATH=. .venv/bin/python scripts/eval/run_aligned_eval_suite.py --stage all --device cpu
+PYTHONPATH=. .venv/bin/python scripts/eval/generate_paper_tables_summary.py
 
-# 4. IEEE RA-L Publication Figure Suite (fig1_overview.pdf .. fig4_mechanistic.pdf)
-PYTHONPATH=. .venv/bin/python build_all_figs.py
+# 4. IEEE RA-L Publication Figure Suite (fig1_overview.pdf, fig2_recoil.pdf, fig3_mechanistic.pdf)
+PYTHONPATH=. .venv/bin/python scripts/figures/build_all_figs.py
 ```
+
+---
+
+## Supplementary Table: Open-Loop Rollout 3-Seed Standard Deviations
+
+From [table1_open_loop_metrics.json](../results/unity_pil/table1_open_loop_metrics.json) (`seeds = [42, 101, 2024]`, $N=400$; `Continuous ConvLSTM` is 1-seed deterministic):
+
+| Model Architecture | Pos $H=1$ Std | Pos $H=10$ Std | Pos $H=50$ Std | Pos $H=100$ Std | Vel $H=1$ Std | Vel $H=10$ Std | Vel $H=100$ Std | Overall L2 Std (rad) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **SPWM (`CW→SA`)** | `0.00002` | `0.00003` | `0.00008` | `0.00008` | `0.00132` | `0.00165` | `0.00019` | `0.0014` |
+| ANN-Rate (`CW→SA`) | `0.00007` | `0.00002` | `0.00005` | `0.00021` | `0.00106` | `0.00332` | `0.00017` | `0.0014` |
+| Continuous RSSM | `0.00001` | `0.00007` | `0.00002` | `0.00009` | `0.00021` | `0.00175` | `0.00046` | `0.0013` |
+| Deep GRU | `0.00001` | `0.00044` | `0.00003` | `0.00048` | `0.00019` | `0.00237` | `0.01445` | `0.0001` |

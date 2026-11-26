@@ -8,7 +8,7 @@
   "smooth_mppi": true,
   "baseline_handover_mode": "residual_gated",
   "split": "test",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/spwm_seed2024/checkpoint_phase_4.pt",
+  "checkpoint": "results/cw_sa_aligned/spwm_seed2024/checkpoint_phase_4.pt",
   "episodes_evaluated": 50,
   "total_benchmark_time_sec": 46.07277070800774,
   "overall_metrics": {

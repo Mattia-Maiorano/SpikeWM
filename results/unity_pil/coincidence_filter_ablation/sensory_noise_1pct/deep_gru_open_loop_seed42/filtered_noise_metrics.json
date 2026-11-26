@@ -8,8 +8,8 @@
   "seed": 42,
   "use_handover": false,
   "baseline_handover_mode": "open_loop",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/baselines/deep_gru/model.pt",
-  "config": "/Users/Mattia/Desktop/Studies/Temp/results/spwm_v0_12_4_train_m1/config.yaml",
+  "checkpoint": "results/baselines/deep_gru/model.pt",
+  "config": "results/spwm_v0_12_4_train_m1/config.yaml",
   "episodes_evaluated": 50,
   "total_benchmark_time_sec": 59.43549037491903,
   "overall_metrics": {

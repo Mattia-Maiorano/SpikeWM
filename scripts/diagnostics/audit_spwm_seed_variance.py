@@ -26,7 +26,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from experiments.benchmark_mppi_control import _compute_residual_handover_weight, load_trajectory_metadata
+from experiments.eval.benchmark_mppi_control import _compute_residual_handover_weight, load_trajectory_metadata
 from spwm.contracts.config import ExperimentConfig
 from spwm.data.datasets import EventWorldDataset
 from spwm.data.event_camera import EventCameraSimulator, OnlineEventCameraStream

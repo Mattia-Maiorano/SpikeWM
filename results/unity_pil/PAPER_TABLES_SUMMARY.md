@@ -110,3 +110,14 @@ Protocol: `t_contact = obs0.grasp_lock_step` (strict assert), `t == t_contact` `
 | SPWM (ALIF γ=0.18) | 99.84 | 0.0062 | 0.7005 | 0.5865 | 62.0 | 64.0 | 50.0 |
 | SPWM-LIF (γ=0.0) | 99.82 | 0.0076 | 0.9213 | 1.1393 | 56.0 | 60.0 | 34.0 |
 | ANN-Rate | 1.61 | 0.0020 | 0.2819 | 0.2894 | 50.0 | 50.0 | 34.0 |
+
+## Supplementary Table: Open-Loop Rollout 3-Seed Standard Deviations
+
+From `table1_open_loop_metrics.json` (`seeds = [42, 101, 2024]`, `N=400`; `Continuous ConvLSTM` is 1-seed deterministic):
+
+| Model | Pos H=1 Std | Pos H=10 Std | Pos H=50 Std | Pos H=100 Std | Vel H=1 Std | Vel H=10 Std | Vel H=100 Std | Overall L2 Std (rad) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| SPWM | 0.00002 | 0.00003 | 0.00008 | 0.00008 | 0.00132 | 0.00165 | 0.00019 | 0.0014 |
+| ANN-Rate | 0.00007 | 0.00002 | 0.00005 | 0.00021 | 0.00106 | 0.00332 | 0.00017 | 0.0014 |
+| Continuous RSSM | 0.00001 | 0.00007 | 0.00002 | 0.00009 | 0.00021 | 0.00175 | 0.00046 | 0.0013 |
+| Deep GRU | 0.00001 | 0.00044 | 0.00003 | 0.00048 | 0.00019 | 0.00237 | 0.01445 | 0.0001 |

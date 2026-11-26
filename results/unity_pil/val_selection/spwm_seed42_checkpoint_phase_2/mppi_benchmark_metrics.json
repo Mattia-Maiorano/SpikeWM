@@ -2,7 +2,7 @@
   "benchmark_name": "spwm Val Selection (seed 42, checkpoint_phase_2)",
   "evaluation_protocol": "unity_physx4_pil_aligned",
   "split": "val",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/spwm_seed42/checkpoint_phase_2.pt",
+  "checkpoint": "results/cw_sa_aligned/spwm_seed42/checkpoint_phase_2.pt",
   "episodes_evaluated": 25,
   "total_benchmark_time_sec": 23.683886874932796,
   "overall_metrics": {

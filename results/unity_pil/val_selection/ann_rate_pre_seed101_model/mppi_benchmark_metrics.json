@@ -2,7 +2,7 @@
   "benchmark_name": "ann_rate_pre Val Selection (seed 101, model)",
   "evaluation_protocol": "unity_physx4_pil_aligned",
   "split": "val",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/ann_ablation/backup_pre_c6b_f4b/seed_101_m1/model.pt",
+  "checkpoint": "results/ann_ablation/backup_pre_c6b_f4b/seed_101_m1/model.pt",
   "episodes_evaluated": 25,
   "total_benchmark_time_sec": 23.172685958910733,
   "overall_metrics": {

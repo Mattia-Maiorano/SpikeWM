@@ -314,7 +314,7 @@ def test_mppi_config_anisotropic_sigma_and_gamma_wiring():
 
 def test_export_mppi_episode_replans_post_grasp_full_horizon():
     """Verify export_mppi_episode executes full-horizon closed-loop control via M1 without freezing at t_grasp."""
-    from experiments.export_mppi_trajectory import export_mppi_episode
+    from experiments.export.export_mppi_trajectory import export_mppi_episode
 
     torch.manual_seed(0)
     horizon = 26

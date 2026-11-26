@@ -30,7 +30,7 @@ import chronicle
 import numpy as np
 import torch
 
-from experiments.benchmark_mppi_control import _BaselineModelWrapper, load_trajectory_metadata, run_episode
+from experiments.eval.benchmark_mppi_control import _BaselineModelWrapper, load_trajectory_metadata, run_episode
 from spwm.contracts.config import ExperimentConfig
 from spwm.data.datasets import EventWorldDataset
 from spwm.data.unity_env import UnityClosedLoopEnv

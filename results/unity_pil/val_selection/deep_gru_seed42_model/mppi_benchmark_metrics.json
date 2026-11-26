@@ -2,7 +2,7 @@
   "benchmark_name": "deep_gru Val Selection (seed 42, model)",
   "evaluation_protocol": "unity_physx4_pil_aligned",
   "split": "val",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/baselines/deep_gru/model.pt",
+  "checkpoint": "results/baselines/deep_gru/model.pt",
   "episodes_evaluated": 25,
   "total_benchmark_time_sec": 35.78221070789732,
   "overall_metrics": {

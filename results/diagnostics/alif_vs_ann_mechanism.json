@@ -5,8 +5,8 @@
     3649
   ],
   "checkpoints": {
-    "spwm_alif": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/spwm_seed42/best_model.pt",
-    "ann_rate": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/ann_rate_seed42/model.pt"
+    "spwm_alif": "results/cw_sa_aligned/spwm_seed42/best_model.pt",
+    "ann_rate": "results/cw_sa_aligned/ann_rate_seed42/model.pt"
   },
   "representation_noise_and_momentum_analysis": {
     "spwm_alif_gamma_0.18": {

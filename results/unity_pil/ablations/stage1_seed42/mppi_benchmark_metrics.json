@@ -8,7 +8,7 @@
   "smooth_mppi": false,
   "baseline_handover_mode": "open_loop",
   "split": "test",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/spwm_v0_12_4_train_m1/checkpoint_phase_1.pt",
+  "checkpoint": "results/spwm_v0_12_4_train_m1/checkpoint_phase_1.pt",
   "episodes_evaluated": 50,
   "total_benchmark_time_sec": 44.978447458008304,
   "overall_metrics": {

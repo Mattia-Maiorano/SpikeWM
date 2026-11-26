@@ -5,8 +5,8 @@
     3649
   ],
   "checkpoints": {
-    "spwm_alif": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/spwm_seed101/checkpoint_phase_4.pt",
-    "ann_rate": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/ann_rate_seed101/checkpoint_phase_3.pt"
+    "spwm_alif": "results/cw_sa_aligned/spwm_seed101/checkpoint_phase_4.pt",
+    "ann_rate": "results/cw_sa_aligned/ann_rate_seed101/checkpoint_phase_3.pt"
   },
   "representation_noise_and_momentum_analysis": {
     "spwm_alif_gamma_0.18": {

@@ -2,7 +2,7 @@
   "benchmark_name": "rssm Val Selection (seed 2024, model_pre_dagger_60ep)",
   "evaluation_protocol": "unity_physx4_pil_aligned",
   "split": "val",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/multiseed_rssm/seed_2024/continuous_rssm/model_pre_dagger_60ep.pt",
+  "checkpoint": "results/multiseed_rssm/seed_2024/continuous_rssm/model_pre_dagger_60ep.pt",
   "episodes_evaluated": 25,
   "total_benchmark_time_sec": 29.982402042020112,
   "overall_metrics": {

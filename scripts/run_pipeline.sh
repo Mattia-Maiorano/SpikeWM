@@ -178,7 +178,7 @@ export_and_render_variants() {
     mkdir -p "${out_dir}" "${traj_dir}"
 
     local export_cmd=(
-        "${PYTHON_BIN}" experiments/export_ghost_trajectory.py
+        "${PYTHON_BIN}" experiments/export/export_ghost_trajectory.py
         --checkpoint "${ckpt_a}" --config "${cfg_a}" --model-version "${ver_a}"
         --horizon "${horizon}" --variants "${variants_csv}" --output-dir "${traj_dir}"
     )
@@ -195,7 +195,7 @@ export_and_render_variants() {
         weight="${variant##*:}"
         echo ">>> Rendering ${prefix}_${height}_${weight}"
         local cmd=(
-            "${PYTHON_BIN}" "scripts/render_simulation_video.py"
+            "${PYTHON_BIN}" "scripts/video/render_simulation_video.py"
             "--json-file" "${traj_dir}/trajectory_ghost_${height}_${weight}.json"
             "--output" "${out_dir}/${prefix}_${height}_${weight}.mp4"
             "--horizon" "${horizon}"
@@ -325,7 +325,7 @@ run_train() {
             echo "======================================================================"
             echo " Resuming training autonomously from Phase ${phase_num} checkpoint..."
             echo "======================================================================"
-            local resume_cmd=("${PYTHON_BIN}" "experiments/train.py" "--mode" "train_m1" "--epochs" "${epochs}")
+            local resume_cmd=("${PYTHON_BIN}" "experiments/training/train.py" "--mode" "train_m1" "--epochs" "${epochs}")
             if [[ -n "${cfg}" ]]; then
                 resume_cmd+=("--config" "${cfg}")
             fi
@@ -341,7 +341,7 @@ run_train() {
     echo "======================================================================"
     echo " [1/2] Training Representation Phase (Phase 0)..."
     echo "======================================================================"
-    local rep_cmd=("${PYTHON_BIN}" "experiments/train.py" "--mode" "train_representation" "--epochs" "${epochs}")
+    local rep_cmd=("${PYTHON_BIN}" "experiments/training/train.py" "--mode" "train_representation" "--epochs" "${epochs}")
     if [[ -n "${cfg}" ]]; then
         rep_cmd+=("--config" "${cfg}")
     fi
@@ -350,7 +350,7 @@ run_train() {
     echo "======================================================================"
     echo " [2/2] Training M1 Latent Predictor Phase (Phase 1)..."
     echo "======================================================================"
-    local m1_cmd=("${PYTHON_BIN}" "experiments/train.py" "--mode" "train_m1" "--epochs" "${epochs}")
+    local m1_cmd=("${PYTHON_BIN}" "experiments/training/train.py" "--mode" "train_m1" "--epochs" "${epochs}")
     if [[ -n "${cfg}" ]]; then
         m1_cmd+=("--config" "${cfg}")
     fi
@@ -376,7 +376,7 @@ run_train_m1() {
     echo " Two-Tiered Validation: Tier 1 (Open-Loop MSE) + Tier 2 (Closed-Loop MPPI)"
     echo " Prerequisite: Strictly loading Phase 0 representation checkpoint"
     echo "======================================================================"
-    local m1_cmd=("${PYTHON_BIN}" "experiments/train.py" "--mode" "train_m1" "--epochs" "${epochs}")
+    local m1_cmd=("${PYTHON_BIN}" "experiments/training/train.py" "--mode" "train_m1" "--epochs" "${epochs}")
     if [[ -n "${cfg}" ]]; then
         m1_cmd+=("--config" "${cfg}")
     fi
@@ -443,7 +443,7 @@ run_export_unity() {
     echo "======================================================================"
 
     local export_cmd=(
-        "${PYTHON_BIN}" experiments/export_ghost_trajectory.py
+        "${PYTHON_BIN}" experiments/export/export_ghost_trajectory.py
         --checkpoint "${ckpt}"
         --config "${cfg}"
         --model-version "${model_ver}"
@@ -515,7 +515,7 @@ run_video() {
                 local output_video="${base_prefix}_ep${i}_${mode}.mp4"
 
                 local video_cmd=(
-                    "${PYTHON_BIN}" "scripts/render_simulation_video.py"
+                    "${PYTHON_BIN}" "scripts/video/render_simulation_video.py"
                     "--json-file" "${json_file}"
                     "--output" "${output_video}"
                     "--horizon" "${horizon}"
@@ -545,7 +545,7 @@ run_video() {
             local output_video="${OUTPUT_VIDEO}"
             mkdir -p "$(dirname "${output_video}")"
             local video_cmd=(
-                "${PYTHON_BIN}" "scripts/render_simulation_video.py"
+                "${PYTHON_BIN}" "scripts/video/render_simulation_video.py"
                 "--json-file" "${json_file}"
                 "--output" "${output_video}"
                 "--horizon" "${horizon}"
@@ -633,12 +633,12 @@ run_video_compare() {
     echo "======================================================================"
 
     if [[ -n "${OUTPUT_VIDEO}" ]]; then
-        "${PYTHON_BIN}" experiments/export_ghost_trajectory.py \
+        "${PYTHON_BIN}" experiments/export/export_ghost_trajectory.py \
             --checkpoint "${ckpt_a}" --config "${cfg_a}" --model-version "${ver_a}" \
             --checkpoint-b "${ckpt_b}" --config-b "${cfg_b}" --model-version-b "${ver_b}" \
             --horizon "${horizon}" --output "${json_file}"
         mkdir -p "$(dirname "${output_video}")"
-        "${PYTHON_BIN}" "scripts/render_simulation_video.py" \
+        "${PYTHON_BIN}" "scripts/video/render_simulation_video.py" \
             "--json-file" "${json_file}" \
             "--output" "${output_video}" \
             "--horizon" "${horizon}" \
@@ -694,7 +694,7 @@ run_video_mppi() {
     mkdir -p "$(dirname "${json_file}")"
     mkdir -p "$(dirname "${output_video}")"
 
-    "${PYTHON_BIN}" experiments/export_mppi_trajectory.py \
+    "${PYTHON_BIN}" experiments/export/export_mppi_trajectory.py \
         --checkpoint "${ckpt}" \
         --config "${cfg}" \
         --trajectory-id "${traj_id}" \
@@ -702,7 +702,7 @@ run_video_mppi() {
         --model-version "${ver}_mppi" \
         --output "${json_file}"
 
-    "${PYTHON_BIN}" scripts/render_simulation_video.py \
+    "${PYTHON_BIN}" scripts/video/render_simulation_video.py \
         --json-file "${json_file}" \
         --output "${output_video}" \
         --horizon "${horizon}"

@@ -5,7 +5,7 @@
   "seed": 42,
   "use_handover": false,
   "baseline_handover_mode": "open_loop",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/baselines/deep_gru/model.pt",
+  "checkpoint": "results/baselines/deep_gru/model.pt",
   "split": "test",
   "mppi_benchmark_time_sec": 374.4758156670723,
   "mppi_suite": [

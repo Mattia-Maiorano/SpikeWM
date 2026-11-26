@@ -340,6 +340,7 @@ namespace SPWM.Editor
             string trajJsonPath = "sim/Assets/StreamingAssets/trajectory_ghost.json";
             int width = 1280;
             int height = 720;
+            int targetFps = 20;
             bool compareModels = false;
 
             string[] args = System.Environment.GetCommandLineArgs();
@@ -349,6 +350,7 @@ namespace SPWM.Editor
                 else if (args[i] == "-trajectoryJson" && i < args.Length - 1) trajJsonPath = args[i + 1];
                 else if (args[i] == "-width" && i < args.Length - 1 && int.TryParse(args[i + 1], out int w)) width = w;
                 else if (args[i] == "-height" && i < args.Length - 1 && int.TryParse(args[i + 1], out int h)) height = h;
+                else if (args[i] == "-fps" && i < args.Length - 1 && int.TryParse(args[i + 1], out int parsedFps)) targetFps = Mathf.Max(1, parsedFps);
                 else if (args[i] == "-compareModels") compareModels = true;
             }
 
@@ -412,7 +414,10 @@ namespace SPWM.Editor
             cam.targetTexture = rt;
             Texture2D tex = new Texture2D(width, height, TextureFormat.RGB24, false);
 
-            int totalFrames = playback.FrameCount;
+            int totalSteps = playback.FrameCount;
+            float dt = playback.Data.Dt;
+            float stepIncrement = 1.0f / (targetFps * dt);
+            int renderedFrames = Mathf.Max(1, Mathf.RoundToInt((totalSteps - 1) * dt * targetFps) + 1);
             var tracker = camObj != null ? camObj.GetComponent<CinematicCameraTracker>() : null;
             var telemetry = Object.FindFirstObjectByType<TelemetryDisplay>();
             if (telemetry != null)
@@ -425,13 +430,14 @@ namespace SPWM.Editor
             var refreshMethod = typeof(TelemetryDisplay).GetMethod("Refresh", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             var applyPoseMethod = typeof(GhostPlaybackManager).GetMethod("ApplyPose", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
 
-            Debug.Log($"[SPWM.HeadlessRenderVideo] Capturing {totalFrames} frames ({width}x{height}) to {framesDir}...");
+            Debug.Log($"[SPWM.HeadlessRenderVideo] Capturing {renderedFrames} frames ({totalSteps} steps @ {targetFps} FPS, dt={dt:F3}s, {width}x{height}) to {framesDir}...");
 
-            for (int f = 0; f < totalFrames; f++)
+            for (int f = 0; f < renderedFrames; f++)
             {
+                float framePos = Mathf.Min(f * stepIncrement, (float)(totalSteps - 1));
                 if (applyPoseMethod != null)
                 {
-                    applyPoseMethod.Invoke(playback, new object[] { (float)f });
+                    applyPoseMethod.Invoke(playback, new object[] { framePos });
                 }
 
                 if (tracker != null && lateUpdateMethod != null)
@@ -466,7 +472,7 @@ namespace SPWM.Editor
             Object.DestroyImmediate(rt);
             Object.DestroyImmediate(tex);
 
-            Debug.Log($"[SPWM.HeadlessRenderVideo] Successfully rendered {totalFrames} frames to {framesDir}.");
+            Debug.Log($"[SPWM.HeadlessRenderVideo] Successfully rendered {renderedFrames} frames to {framesDir}.");
         }
 
         public static SPWM.Robotics.RoboticTelemetryLogger EnsureSimulationRig()

@@ -5,7 +5,7 @@
   "seed": 101,
   "use_handover": false,
   "baseline_handover_mode": "open_loop",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/spwm_seed101/checkpoint_phase_4.pt",
+  "checkpoint": "results/cw_sa_aligned/spwm_seed101/checkpoint_phase_4.pt",
   "split": "test",
   "mppi_benchmark_time_sec": 249.13132416596636,
   "mppi_suite": [

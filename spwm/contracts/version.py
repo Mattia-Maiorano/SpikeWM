@@ -19,17 +19,17 @@ class VersionSolver:
 
     Encapsulates version resolution based upon (version, minor, patch),
     providing strict validation and standardized representations:
-    - semver: "0.7.3"
-    - short_tag: "v0.7.3"
-    - formatted / tag: "SPWM-v0.7.3"
-    - snake_case: "spwm_v0_7_3"
+    - semver: "0.1.2"
+    - short_tag: "v0.1.2"
+    - formatted / tag: "SPWM-v0.1.2"
+    - snake_case: "spwm_v0_1_2"
     - canonical path resolvers for checkpoints, configs, and metrics across training phases.
     """
 
-    version: int = 0
-    minor: int = 12
-    patch: int = 3
-    prefix: str = "SPWM"
+    version: int
+    minor: int
+    patch: int
+    prefix: str
 
     def __post_init__(self) -> None:
         if not isinstance(self.version, int) or self.version < 0:
@@ -48,27 +48,27 @@ class VersionSolver:
 
     @property
     def semver(self) -> str:
-        """Standard semantic version string, e.g. '0.7.3'."""
+        """Standard semantic version string, e.g. '0.1.2'."""
         return f"{self.version}.{self.minor}.{self.patch}"
 
     @property
     def short_tag(self) -> str:
-        """Prefixed version tag, e.g. 'v0.7.3'."""
+        """Prefixed version tag, e.g. 'v0.1.2'."""
         return f"v{self.semver}"
 
     @property
     def tag(self) -> str:
-        """Full formatted tag, e.g. 'SPWM-v0.7.3'."""
+        """Full formatted tag, e.g. 'SPWM-v0.1.2'."""
         return f"{self.prefix}-{self.short_tag}"
 
     @property
     def formatted(self) -> str:
-        """Canonical formatted string alias for tag, e.g. 'SPWM-v0.7.3'."""
+        """Canonical formatted string alias for tag, e.g. 'SPWM-v0.1.2'."""
         return self.tag
 
     @property
     def snake_case(self) -> str:
-        """Snake-case directory tag, e.g. 'spwm_v0_7_3'."""
+        """Snake-case directory tag, e.g. 'spwm_v0_1_2'."""
         return f"{self.prefix.lower()}_v{self.version}_{self.minor}_{self.patch}"
 
     @property
@@ -82,7 +82,7 @@ class VersionSolver:
         return f"{p}{self.semver}{suffix}"
 
     def m1_dir_name(self) -> str:
-        """Directory name for M1 training phase, e.g. 'spwm_v0_7_3_train_m1'."""
+        """Directory name for M1 training phase, e.g. 'spwm_v0_1_2_train_m1'."""
         return f"{self.snake_case}_train_m1"
 
     def m1_dir(self, results_dir: Union[Path, str] = "results") -> Path:
@@ -102,7 +102,7 @@ class VersionSolver:
         return self.m1_dir(results_dir) / f"metrics_{self.snake_case}.json"
 
     def representation_dir_name(self) -> str:
-        """Directory name for representation training phase, e.g. 'spwm_v0_7_3_train_representation'."""
+        """Directory name for representation training phase, e.g. 'spwm_v0_1_2_train_representation'."""
         return f"{self.snake_case}_train_representation"
 
     def representation_dir(self, results_dir: Union[Path, str] = "results") -> Path:
@@ -122,11 +122,11 @@ class VersionSolver:
         """Strictly parse a version string into a VersionSolver instance.
 
         Supported patterns:
-        - '0.7.3'
-        - 'v0.7.3'
-        - 'SPWM-v0.7.3'
-        - 'spwm_v0_7_3'
-        - 'spwm_v0_7_3_train_m1'
+        - '0.1.2'
+        - 'v0.1.2'
+        - 'SPWM-v0.1.2'
+        - 'spwm_v0_1_2'
+        - 'spwm_v0_1_2_train_m1'
 
         Raises:
             ValueError: If the string format cannot be strictly parsed.
@@ -135,7 +135,7 @@ class VersionSolver:
             raise ValueError(f"Version string must be a non-empty string, got {version_str!r}")
         s = version_str.strip()
 
-        # Try 'spwm_v0_7_3' or 'spwm_v0_7_3_train_m1'
+        # Try 'spwm_v0_1_2' or 'spwm_v0_1_2_train_m1'
         snake_m = re.match(r"^([a-zA-Z0-9]+)_v(\d+)_(\d+)_(\d+)(?:_.*)?$", s)
         if snake_m:
             prefix = snake_m.group(1).upper()
@@ -146,7 +146,7 @@ class VersionSolver:
                 prefix=prefix,
             )
 
-        # Try 'SPWM-v0.7.3'
+        # Try 'SPWM-v0.1.2'
         tag_m = re.match(r"^([a-zA-Z0-9]+)-v(\d+)\.(\d+)\.(\d+)$", s)
         if tag_m:
             prefix = tag_m.group(1)
@@ -157,7 +157,7 @@ class VersionSolver:
                 prefix=prefix,
             )
 
-        # Try 'v0.7.3'
+        # Try 'v0.1.2'
         short_m = re.match(r"^v(\d+)\.(\d+)\.(\d+)$", s)
         if short_m:
             return cls(
@@ -167,7 +167,7 @@ class VersionSolver:
                 prefix=default_prefix,
             )
 
-        # Try '0.7.3'
+        # Try '0.1.2'
         semver_m = re.match(r"^(\d+)\.(\d+)\.(\d+)$", s)
         if semver_m:
             return cls(
@@ -178,8 +178,8 @@ class VersionSolver:
             )
 
         raise ValueError(
-            f"Cannot parse version string '{version_str}'. Expected semver (e.g. '0.7.3'), "
-            f"tagged (e.g. 'SPWM-v0.7.3', 'v0.7.3'), or snake-case (e.g. 'spwm_v0_7_3')."
+            f"Cannot parse version string '{version_str}'. Expected semver (e.g. '0.1.2'), "
+            f"tagged (e.g. 'SPWM-v0.1.2', 'v0.1.2'), or snake-case (e.g. 'spwm_v0_1_2')."
         )
 
     @classmethod
@@ -191,9 +191,19 @@ class VersionSolver:
 
 
 # Global SSOT Version Instance
-GLOBAL_VERSION = VersionSolver()
+GLOBAL_VERSION = VersionSolver(version=0, minor=15, patch=3, prefix="SPWM")
 GLOBAL_VERSION_SOLVER = GLOBAL_VERSION
 VERSION_SOLVER = GLOBAL_VERSION
+__version__ = GLOBAL_VERSION.semver
+
+__all__ = [
+    "VersionSolver",
+    "GLOBAL_VERSION",
+    "GLOBAL_VERSION_SOLVER",
+    "VERSION_SOLVER",
+    "__version__",
+    "main",
+]
 
 
 def main(argv: Optional[list[str]] = None) -> None:

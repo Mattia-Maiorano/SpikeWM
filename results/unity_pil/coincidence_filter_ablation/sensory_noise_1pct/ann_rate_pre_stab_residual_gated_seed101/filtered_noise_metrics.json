@@ -8,8 +8,8 @@
   "seed": 101,
   "use_handover": true,
   "baseline_handover_mode": "residual_gated",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/ann_ablation/backup_pre_c6b_f4b/seed_101_m1/checkpoint_phase_4.pt",
-  "config": "/Users/Mattia/Desktop/Studies/Temp/results/ann_ablation/seed_101_m1/config.yaml",
+  "checkpoint": "results/ann_ablation/backup_pre_c6b_f4b/seed_101_m1/checkpoint_phase_4.pt",
+  "config": "results/ann_ablation/seed_101_m1/config.yaml",
   "episodes_evaluated": 50,
   "total_benchmark_time_sec": 38.969360624905676,
   "overall_metrics": {

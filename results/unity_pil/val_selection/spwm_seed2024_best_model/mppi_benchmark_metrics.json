@@ -2,7 +2,7 @@
   "benchmark_name": "spwm Val Selection (seed 2024, best_model)",
   "evaluation_protocol": "unity_physx4_pil_aligned",
   "split": "val",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/spwm_seed2024/best_model.pt",
+  "checkpoint": "results/cw_sa_aligned/spwm_seed2024/best_model.pt",
   "episodes_evaluated": 25,
   "total_benchmark_time_sec": 23.304038541857153,
   "overall_metrics": {

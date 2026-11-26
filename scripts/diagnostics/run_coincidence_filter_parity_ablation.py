@@ -38,7 +38,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from experiments.benchmark_mppi_control import (
+from experiments.eval.benchmark_mppi_control import (
     _BaselineModelWrapper,
     _compute_residual_handover_weight,
     load_trajectory_metadata,
@@ -50,7 +50,7 @@ from scripts.diagnostics.compute_paired_significance import (
 )
 from scripts.diagnostics.forensic_rssm_gru_failure import load_gt_episode_metadata
 from scripts.diagnostics.forensic_unity_pil_decomposition import _decompose_episode_list_from_logs
-from scripts.run_unity_pil_val_selection import _load_model_and_adapters
+from scripts.eval.run_unity_pil_val_selection import _load_model_and_adapters
 from spwm.contracts.config import ExperimentConfig
 from spwm.data.datasets import EventWorldDataset
 from spwm.data.unity_env import UnityClosedLoopEnv

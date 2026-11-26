@@ -2,7 +2,7 @@
   "benchmark_name": "deep_gru Val Selection (seed 101, model_pre_equalized_18ep)",
   "evaluation_protocol": "unity_physx4_pil_aligned",
   "split": "val",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/multiseed_rssm/seed_101/deep_gru/model_pre_equalized_18ep.pt",
+  "checkpoint": "results/multiseed_rssm/seed_101/deep_gru/model_pre_equalized_18ep.pt",
   "episodes_evaluated": 25,
   "total_benchmark_time_sec": 35.503166458103806,
   "overall_metrics": {

@@ -2,7 +2,7 @@
   "benchmark_name": "ann_rate Val Selection (seed 101, checkpoint_phase_4)",
   "evaluation_protocol": "unity_physx4_pil_aligned",
   "split": "val",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/ann_rate_seed101/checkpoint_phase_4.pt",
+  "checkpoint": "results/cw_sa_aligned/ann_rate_seed101/checkpoint_phase_4.pt",
   "episodes_evaluated": 25,
   "total_benchmark_time_sec": 23.270526833832264,
   "overall_metrics": {

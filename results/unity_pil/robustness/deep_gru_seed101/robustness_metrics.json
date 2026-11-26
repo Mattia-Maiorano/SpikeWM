@@ -5,7 +5,7 @@
   "seed": 101,
   "use_handover": true,
   "baseline_handover_mode": "residual_gated",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/multiseed_rssm/seed_101/deep_gru/model.pt",
+  "checkpoint": "results/multiseed_rssm/seed_101/deep_gru/model.pt",
   "split": "test",
   "mppi_benchmark_time_sec": 364.3860669999849,
   "mppi_suite": [

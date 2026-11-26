@@ -4795,7 +4795,7 @@
     "seed_variance_audit": {
       "Seed 42 (best_model.pt)": {
         "label": "Seed 42 (best_model.pt)",
-        "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/spwm_v0_12_4_train_m1/best_model.pt",
+        "checkpoint": "results/spwm_v0_12_4_train_m1/best_model.pt",
         "epoch": 200,
         "best_epoch": 200,
         "action_proj_spectral_norm": 0.8593953847885132,
@@ -4855,7 +4855,7 @@
       },
       "Seed 42 (final checkpoint.pt)": {
         "label": "Seed 42 (final checkpoint.pt)",
-        "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/spwm_v0_12_4_train_m1/checkpoint.pt",
+        "checkpoint": "results/spwm_v0_12_4_train_m1/checkpoint.pt",
         "epoch": 240,
         "best_epoch": 200,
         "action_proj_spectral_norm": 0.8593952059745789,
@@ -4915,7 +4915,7 @@
       },
       "Seed 101 (best_model.pt)": {
         "label": "Seed 101 (best_model.pt)",
-        "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/multiseed/seed_101_m1/best_model.pt",
+        "checkpoint": "results/multiseed/seed_101_m1/best_model.pt",
         "epoch": 80,
         "best_epoch": 80,
         "action_proj_spectral_norm": 1.013080358505249,
@@ -4975,7 +4975,7 @@
       },
       "Seed 101 (final checkpoint.pt)": {
         "label": "Seed 101 (final checkpoint.pt)",
-        "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/multiseed/seed_101_m1/checkpoint.pt",
+        "checkpoint": "results/multiseed/seed_101_m1/checkpoint.pt",
         "epoch": 240,
         "best_epoch": 80,
         "action_proj_spectral_norm": 1.0130802392959595,
@@ -5035,7 +5035,7 @@
       },
       "Seed 2024 (best_model.pt)": {
         "label": "Seed 2024 (best_model.pt)",
-        "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/multiseed/seed_2024_m1/best_model.pt",
+        "checkpoint": "results/multiseed/seed_2024_m1/best_model.pt",
         "epoch": 130,
         "best_epoch": 130,
         "action_proj_spectral_norm": 0.818860650062561,
@@ -5095,7 +5095,7 @@
       },
       "Seed 2024 (final checkpoint.pt)": {
         "label": "Seed 2024 (final checkpoint.pt)",
-        "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/multiseed/seed_2024_m1/checkpoint.pt",
+        "checkpoint": "results/multiseed/seed_2024_m1/checkpoint.pt",
         "epoch": 260,
         "best_epoch": 130,
         "action_proj_spectral_norm": 0.8188605904579163,

@@ -8,7 +8,7 @@
   "smooth_mppi": true,
   "baseline_handover_mode": "open_loop",
   "split": "test",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/spwm_seed101/model.pt",
+  "checkpoint": "results/cw_sa_aligned/spwm_seed101/model.pt",
   "episodes_evaluated": 50,
   "total_benchmark_time_sec": 45.93089845799841,
   "overall_metrics": {

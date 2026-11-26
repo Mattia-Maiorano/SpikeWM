@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spwm"
-version = "0.7.3"
-description = "SPWM-v0.7.3: Spiking Predictive World Model for 3D Articulated Manipulation with Active Perception and 4-Layer Strict Contracts"
+dynamic = ["version"]
+description = "SPWM: Spiking Predictive World Model for 3D Articulated Manipulation with Active Perception and 4-Layer Strict Contracts"
 authors = [
-    { name = "Antigravity Research", email = "research@spwm.local" }
+    { name = "Mattia Maiorano" }
 ]
 readme = "README.md"
 requires-python = ">=3.11"
@@ -34,11 +34,13 @@ dev = [
 ]
 
 [project.scripts]
-spwm-train = "experiments.train:main"
-spwm-evaluate = "experiments.evaluate:main"
-spwm-ablation = "experiments.ablation:main"
-spwm-visualize = "experiments.generate_figures:main"
+spwm-train = "experiments.training.train:main"
+spwm-evaluate = "experiments.eval.evaluate:main"
+spwm-ablation = "experiments.eval.ablation:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["spwm*", "experiments*"]
+
+[tool.setuptools.dynamic]
+version = {attr = "spwm.contracts.version.__version__"}

@@ -8,7 +8,7 @@
   "smooth_mppi": true,
   "baseline_handover_mode": "residual_gated",
   "split": "test",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/spwm_seed42/best_model.pt",
+  "checkpoint": "results/cw_sa_aligned/spwm_seed42/best_model.pt",
   "episodes_evaluated": 50,
   "total_benchmark_time_sec": 46.89313287497498,
   "overall_metrics": {

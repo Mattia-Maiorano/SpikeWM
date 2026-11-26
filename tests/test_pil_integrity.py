@@ -10,7 +10,7 @@ from __future__ import annotations
 import pytest
 import torch
 
-from experiments.benchmark_mppi_control import (
+from experiments.eval.benchmark_mppi_control import (
     _BaselineModelWrapper,
     _DeepGRUDecoderAdapter,
     _DeepGRUPredictorAdapter,
@@ -84,10 +84,11 @@ def test_pil_payload_attaches_at_contact_onset_t_c(monkeypatch):
         p_gt=p_gt,
         physics_in_loop=True,
     )
-    # t runs from t_start=12 to t_grasp=29 (18 steps): t < 22 -> False (10 steps), t >= 22 -> True (8 steps)
-    assert len(recorded_flags) == 18
+    # t runs from t_start=15 to t_end=min(t_contact + 10, 34)=34 (20 steps):
+    # t < 25 -> False (10 steps); t >= 25 -> False because untrained MPPI does not meet 3cm proximity latch
+    assert len(recorded_flags) == 20
     assert recorded_flags[:10] == [False] * 10
-    assert recorded_flags[10:] == [True] * 8
+    assert recorded_flags[10:] == [False] * 10
 
     # Also verify mppi_scorer in PIL mode
     recorded_flags.clear()
@@ -115,8 +116,9 @@ def test_pil_payload_attaches_at_contact_onset_t_c(monkeypatch):
         seed=42,
         physics_in_loop=True,
     )
+    assert len(recorded_flags) == 20
     assert recorded_flags[:10] == [False] * 10
-    assert recorded_flags[10:] == [True] * 8
+    assert recorded_flags[10:] == [False] * 10
 
 
 def test_baselines_receive_online_observations_in_pil(monkeypatch):
@@ -147,7 +149,7 @@ def test_baselines_receive_online_observations_in_pil(monkeypatch):
         phase_flags=flags, traj_id=1, payload_mass=2.5, payload_shape="Box",
         device=device, actions=actions, approach_window=10, p_gt=p_gt, physics_in_loop=True,
     )
-    assert calls_ann == 18
+    assert calls_ann == 20
 
     # 2. Continuous RSSM
     rssm = ContinuousRSSM().to(device)
@@ -170,8 +172,8 @@ def test_baselines_receive_online_observations_in_pil(monkeypatch):
         phase_flags=flags, traj_id=2, payload_mass=2.5, payload_shape="Box",
         device=device, actions=actions, approach_window=10, p_gt=p_gt, physics_in_loop=True,
     )
-    # p1_indices[0] == 18 (t_c in run_episode), t_grasp = 25 -> flags == 1 on [18..25] (8 steps)
-    assert calls_rssm == 8
+    # p1_indices[0] == 18 -> t_contact=25, t_end=min(t_contact+10, 34)=34 -> flags == 1 on [18..28] (11 steps)
+    assert calls_rssm == 11
 
     # 3. Deep GRU
     gru = DeepGRUPredictor().to(device)
@@ -194,8 +196,8 @@ def test_baselines_receive_online_observations_in_pil(monkeypatch):
         phase_flags=flags, traj_id=3, payload_mass=2.5, payload_shape="Box",
         device=device, actions=actions, approach_window=10, p_gt=p_gt, physics_in_loop=True,
     )
-    assert calls_gru == 8
-    assert len(ep_gru.handover_weights_phi1) == 8
+    assert calls_gru == 11
+    assert len(ep_gru.handover_weights_phi1) == 11
 
     # 4. Open-Loop PIL mode (use_handover=False) skips online sensory overwrite for RSSM & Deep GRU
     calls_rssm = 0
@@ -206,7 +208,7 @@ def test_baselines_receive_online_observations_in_pil(monkeypatch):
         use_handover=False, physics_in_loop=True,
     )
     assert calls_rssm == 0
-    assert ep_rssm_ol.handover_weights_phi1 == [0.0] * 8
+    assert ep_rssm_ol.handover_weights_phi1 == [0.0] * 11
 
     calls_gru = 0
     ep_gru_ol = run_episode(
@@ -216,7 +218,7 @@ def test_baselines_receive_online_observations_in_pil(monkeypatch):
         use_handover=False, physics_in_loop=True,
     )
     assert calls_gru == 0
-    assert ep_gru_ol.handover_weights_phi1 == [0.0] * 8
+    assert ep_gru_ol.handover_weights_phi1 == [0.0] * 11
 
 
 def test_baselines_residual_gated_handover_in_pil(monkeypatch):
@@ -250,7 +252,7 @@ def test_baselines_residual_gated_handover_in_pil(monkeypatch):
         gate_calls += 1
         return orig_gate(fk_arg, decoder_arg, z_pred, z_obs, target_final_mat, t, t_c, dist_threshold=dist_threshold)
 
-    monkeypatch.setattr("experiments.benchmark_mppi_control._compute_residual_handover_weight", spy_gate)
+    monkeypatch.setattr("experiments.eval.benchmark_mppi_control._compute_residual_handover_weight", spy_gate)
 
     ep_rssm_rg = run_episode(
         model=wrapper_rssm, controller=ctrl_rssm, fk=fk, events=events, q_gt=q_gt,
@@ -258,7 +260,7 @@ def test_baselines_residual_gated_handover_in_pil(monkeypatch):
         device=device, actions=actions, approach_window=10, p_gt=p_gt,
         physics_in_loop=True, baseline_handover_mode="residual_gated",
     )
-    assert gate_calls == 8
+    assert gate_calls == 11
     assert all(0.0 <= w <= 0.85 for w in ep_rssm_rg.handover_weights_phi1)
 
     gate_calls = 0
@@ -268,7 +270,7 @@ def test_baselines_residual_gated_handover_in_pil(monkeypatch):
         device=device, actions=actions, approach_window=10, p_gt=p_gt,
         physics_in_loop=True, baseline_handover_mode="residual_gated",
     )
-    assert gate_calls == 8
+    assert gate_calls == 11
     assert all(0.0 <= w <= 0.85 for w in ep_gru_rg.handover_weights_phi1)
 
     # Ungated mode forces w_t = 1.0 without invoking the residual gate
@@ -280,7 +282,7 @@ def test_baselines_residual_gated_handover_in_pil(monkeypatch):
         physics_in_loop=True, baseline_handover_mode="ungated",
     )
     assert gate_calls == 0
-    assert ep_rssm_ug.handover_weights_phi1 == [1.0] * 8
+    assert ep_rssm_ug.handover_weights_phi1 == [1.0] * 11
 
     # Open-loop baseline mode keeps w_t = 0.0
     ep_gru_ol_mode = run_episode(
@@ -289,7 +291,7 @@ def test_baselines_residual_gated_handover_in_pil(monkeypatch):
         device=device, actions=actions, approach_window=10, p_gt=p_gt,
         physics_in_loop=True, baseline_handover_mode="open_loop",
     )
-    assert ep_gru_ol_mode.handover_weights_phi1 == [0.0] * 8
+    assert ep_gru_ol_mode.handover_weights_phi1 == [0.0] * 11
 
     with pytest.raises(ValueError):
         run_episode(

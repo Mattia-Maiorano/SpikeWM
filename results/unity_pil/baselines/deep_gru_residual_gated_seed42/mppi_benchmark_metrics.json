@@ -8,7 +8,7 @@
   "smooth_mppi": true,
   "baseline_handover_mode": "residual_gated",
   "split": "test",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/baselines/deep_gru/model.pt",
+  "checkpoint": "results/baselines/deep_gru/model.pt",
   "episodes_evaluated": 50,
   "total_benchmark_time_sec": 71.82852633297443,
   "overall_metrics": {

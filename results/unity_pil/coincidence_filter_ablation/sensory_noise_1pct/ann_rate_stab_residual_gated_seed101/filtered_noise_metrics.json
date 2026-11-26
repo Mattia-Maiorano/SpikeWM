@@ -8,8 +8,8 @@
   "seed": 101,
   "use_handover": true,
   "baseline_handover_mode": "residual_gated",
-  "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/ann_rate_seed101/checkpoint_phase_3.pt",
-  "config": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/ann_rate_seed101/config.yaml",
+  "checkpoint": "results/cw_sa_aligned/ann_rate_seed101/checkpoint_phase_3.pt",
+  "config": "results/cw_sa_aligned/ann_rate_seed101/config.yaml",
   "episodes_evaluated": 50,
   "total_benchmark_time_sec": 39.00287966709584,
   "overall_metrics": {

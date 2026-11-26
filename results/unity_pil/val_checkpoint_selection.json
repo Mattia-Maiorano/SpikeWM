@@ -57,8 +57,8 @@
     "spwm": {
       "42": {
         "selected_tag": "best_model",
-        "checkpoint_path": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/spwm_seed42/best_model.pt",
-        "config_path": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/spwm_seed42/config.yaml",
+        "checkpoint_path": "results/cw_sa_aligned/spwm_seed42/best_model.pt",
+        "config_path": "results/cw_sa_aligned/spwm_seed42/config.yaml",
         "val_success_rate_pct": 68.0,
         "val_terminal_error_cm": 1.6104346406459809,
         "val_min_error_cm": 0.3861643722653389,
@@ -98,8 +98,8 @@
       },
       "101": {
         "selected_tag": "checkpoint_phase_4",
-        "checkpoint_path": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/spwm_seed101/checkpoint_phase_4.pt",
-        "config_path": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/spwm_seed101/config.yaml",
+        "checkpoint_path": "results/cw_sa_aligned/spwm_seed101/checkpoint_phase_4.pt",
+        "config_path": "results/cw_sa_aligned/spwm_seed101/config.yaml",
         "val_success_rate_pct": 84.0,
         "val_terminal_error_cm": 1.65173654794693,
         "val_min_error_cm": 0.34224298447370527,
@@ -145,8 +145,8 @@
       },
       "2024": {
         "selected_tag": "checkpoint_phase_4",
-        "checkpoint_path": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/spwm_seed2024/checkpoint_phase_4.pt",
-        "config_path": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/spwm_seed2024/config.yaml",
+        "checkpoint_path": "results/cw_sa_aligned/spwm_seed2024/checkpoint_phase_4.pt",
+        "config_path": "results/cw_sa_aligned/spwm_seed2024/config.yaml",
         "val_success_rate_pct": 64.0,
         "val_terminal_error_cm": 1.6210577476024628,
         "val_min_error_cm": 0.38509914338588713,
@@ -194,8 +194,8 @@
     "ann_rate": {
       "42": {
         "selected_tag": "model",
-        "checkpoint_path": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/ann_rate_seed42/model.pt",
-        "config_path": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/ann_rate_seed42/config.yaml",
+        "checkpoint_path": "results/cw_sa_aligned/ann_rate_seed42/model.pt",
+        "config_path": "results/cw_sa_aligned/ann_rate_seed42/config.yaml",
         "val_success_rate_pct": 72.0,
         "val_terminal_error_cm": 2.2022315883636474,
         "val_min_error_cm": 0.5324217444658279,
@@ -241,8 +241,8 @@
       },
       "101": {
         "selected_tag": "checkpoint_phase_3",
-        "checkpoint_path": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/ann_rate_seed101/checkpoint_phase_3.pt",
-        "config_path": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/ann_rate_seed101/config.yaml",
+        "checkpoint_path": "results/cw_sa_aligned/ann_rate_seed101/checkpoint_phase_3.pt",
+        "config_path": "results/cw_sa_aligned/ann_rate_seed101/config.yaml",
         "val_success_rate_pct": 56.00000000000001,
         "val_terminal_error_cm": 2.357686734199524,
         "val_min_error_cm": 0.5405351693928242,
@@ -288,8 +288,8 @@
       },
       "2024": {
         "selected_tag": "checkpoint_phase_3",
-        "checkpoint_path": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/ann_rate_seed2024/checkpoint_phase_3.pt",
-        "config_path": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_aligned/ann_rate_seed2024/config.yaml",
+        "checkpoint_path": "results/cw_sa_aligned/ann_rate_seed2024/checkpoint_phase_3.pt",
+        "config_path": "results/cw_sa_aligned/ann_rate_seed2024/config.yaml",
         "val_success_rate_pct": 44.0,
         "val_terminal_error_cm": 3.6435785937309264,
         "val_min_error_cm": 0.6638805973529815,
@@ -337,8 +337,8 @@
     "ann_rate_pre": {
       "42": {
         "selected_tag": "checkpoint_phase_4",
-        "checkpoint_path": "/Users/Mattia/Desktop/Studies/Temp/results/ann_ablation/backup_pre_c6b_f4b/seed_42_m1/checkpoint_phase_4.pt",
-        "config_path": "/Users/Mattia/Desktop/Studies/Temp/results/ann_ablation/seed_42_m1/config.yaml",
+        "checkpoint_path": "results/ann_ablation/backup_pre_c6b_f4b/seed_42_m1/checkpoint_phase_4.pt",
+        "config_path": "results/ann_ablation/seed_42_m1/config.yaml",
         "val_success_rate_pct": 68.0,
         "val_terminal_error_cm": 1.9335052609443664,
         "val_min_error_cm": 0.7712272733449936,
@@ -378,8 +378,8 @@
       },
       "101": {
         "selected_tag": "checkpoint_phase_4",
-        "checkpoint_path": "/Users/Mattia/Desktop/Studies/Temp/results/ann_ablation/backup_pre_c6b_f4b/seed_101_m1/checkpoint_phase_4.pt",
-        "config_path": "/Users/Mattia/Desktop/Studies/Temp/results/ann_ablation/seed_101_m1/config.yaml",
+        "checkpoint_path": "results/ann_ablation/backup_pre_c6b_f4b/seed_101_m1/checkpoint_phase_4.pt",
+        "config_path": "results/ann_ablation/seed_101_m1/config.yaml",
         "val_success_rate_pct": 48.0,
         "val_terminal_error_cm": 4.241566801071167,
         "val_min_error_cm": 1.23892364859581,
@@ -419,8 +419,8 @@
       },
       "2024": {
         "selected_tag": "best_model",
-        "checkpoint_path": "/Users/Mattia/Desktop/Studies/Temp/results/ann_ablation/backup_pre_c6b_f4b/seed_2024_m1/best_model.pt",
-        "config_path": "/Users/Mattia/Desktop/Studies/Temp/results/ann_ablation/seed_2024_m1/config.yaml",
+        "checkpoint_path": "results/ann_ablation/backup_pre_c6b_f4b/seed_2024_m1/best_model.pt",
+        "config_path": "results/ann_ablation/seed_2024_m1/config.yaml",
         "val_success_rate_pct": 76.0,
         "val_terminal_error_cm": 2.7559618574380873,
         "val_min_error_cm": 0.654716803431511,
@@ -462,8 +462,8 @@
     "rssm": {
       "42": {
         "selected_tag": "model",
-        "checkpoint_path": "/Users/Mattia/Desktop/Studies/Temp/results/baselines/continuous_rssm/model.pt",
-        "config_path": "/Users/Mattia/Desktop/Studies/Temp/results/spwm_v0_12_4_train_m1/config.yaml",
+        "checkpoint_path": "results/baselines/continuous_rssm/model.pt",
+        "config_path": "results/spwm_v0_12_4_train_m1/config.yaml",
         "val_success_rate_pct": 8.0,
         "val_terminal_error_cm": 4.45857720375061,
         "val_min_error_cm": 0.7338826698064804,
@@ -485,8 +485,8 @@
       },
       "101": {
         "selected_tag": "model_pre_dagger_60ep",
-        "checkpoint_path": "/Users/Mattia/Desktop/Studies/Temp/results/multiseed_rssm/seed_101/continuous_rssm/model_pre_dagger_60ep.pt",
-        "config_path": "/Users/Mattia/Desktop/Studies/Temp/results/spwm_v0_12_4_train_m1/config.yaml",
+        "checkpoint_path": "results/multiseed_rssm/seed_101/continuous_rssm/model_pre_dagger_60ep.pt",
+        "config_path": "results/spwm_v0_12_4_train_m1/config.yaml",
         "val_success_rate_pct": 16.0,
         "val_terminal_error_cm": 4.7495533871650695,
         "val_min_error_cm": 0.7789999926090241,
@@ -508,8 +508,8 @@
       },
       "2024": {
         "selected_tag": "model_pre_dagger_60ep",
-        "checkpoint_path": "/Users/Mattia/Desktop/Studies/Temp/results/multiseed_rssm/seed_2024/continuous_rssm/model_pre_dagger_60ep.pt",
-        "config_path": "/Users/Mattia/Desktop/Studies/Temp/results/spwm_v0_12_4_train_m1/config.yaml",
+        "checkpoint_path": "results/multiseed_rssm/seed_2024/continuous_rssm/model_pre_dagger_60ep.pt",
+        "config_path": "results/spwm_v0_12_4_train_m1/config.yaml",
         "val_success_rate_pct": 20.0,
         "val_terminal_error_cm": 4.2774863839149475,
         "val_min_error_cm": 0.7734603083133698,
@@ -533,8 +533,8 @@
     "deep_gru": {
       "42": {
         "selected_tag": "model",
-        "checkpoint_path": "/Users/Mattia/Desktop/Studies/Temp/results/baselines/deep_gru/model.pt",
-        "config_path": "/Users/Mattia/Desktop/Studies/Temp/results/spwm_v0_12_4_train_m1/config.yaml",
+        "checkpoint_path": "results/baselines/deep_gru/model.pt",
+        "config_path": "results/spwm_v0_12_4_train_m1/config.yaml",
         "val_success_rate_pct": 72.0,
         "val_terminal_error_cm": 2.488904345035553,
         "val_min_error_cm": 0.4841133141517639,
@@ -556,8 +556,8 @@
       },
       "101": {
         "selected_tag": "model",
-        "checkpoint_path": "/Users/Mattia/Desktop/Studies/Temp/results/multiseed_rssm/seed_101/deep_gru/model.pt",
-        "config_path": "/Users/Mattia/Desktop/Studies/Temp/results/spwm_v0_12_4_train_m1/config.yaml",
+        "checkpoint_path": "results/multiseed_rssm/seed_101/deep_gru/model.pt",
+        "config_path": "results/spwm_v0_12_4_train_m1/config.yaml",
         "val_success_rate_pct": 36.0,
         "val_terminal_error_cm": 2.7822097396850585,
         "val_min_error_cm": 0.9411202454566956,
@@ -579,8 +579,8 @@
       },
       "2024": {
         "selected_tag": "model",
-        "checkpoint_path": "/Users/Mattia/Desktop/Studies/Temp/results/multiseed_rssm/seed_2024/deep_gru/model.pt",
-        "config_path": "/Users/Mattia/Desktop/Studies/Temp/results/spwm_v0_12_4_train_m1/config.yaml",
+        "checkpoint_path": "results/multiseed_rssm/seed_2024/deep_gru/model.pt",
+        "config_path": "results/spwm_v0_12_4_train_m1/config.yaml",
         "val_success_rate_pct": 56.00000000000001,
         "val_terminal_error_cm": 3.0780532336235047,
         "val_min_error_cm": 1.0305387377738953,
