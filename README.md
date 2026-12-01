@@ -2,7 +2,7 @@
 
 **SPWM (`v0.15.3`)** is a neuromorphic spiking predictive world model for closed-loop 3D articulated reaching, latching, and lifting (`6-DoF` robotic arm, dual-camera `32×32` event streams, and rigid payload latching) evaluated inside synchronous **Unity `6000.5.7f1` PhysX 4** closed-loop physics-in-the-loop (`--unity-pil`) simulation.
 
-All published metrics reconcile 1-to-1 against the single canonical Single Source of Truth JSON: [`results/final_paper_ssot_n300.json`](results/final_paper_ssot_n300.json). Note: `ContactStabilizationConfig.uniform()` now defaults directly to the canonical phase-space anchored `CW → SA` recipe (`canonical_v1_val_n50` on `Val [3200, 3249]`, `N = 50`, seed `42`); prior 3-seed `Test [3600, 3699]` `CW → SA` tables (Tables I–V, Figs. 2–3, Suite 5) are explicitly marked **`STALE`** pending full 3-seed canonical re-training.
+All published metrics reconcile 1-to-1 against the single canonical Single Source of Truth JSON: [`results/final_paper_ssot_n300.json`](results/final_paper_ssot_n300.json). Note: `ContactStabilizationConfig.uniform()` now defaults directly to the canonical `v0.16.0` phase-space anchored `CW → SA` recipe (`canonical_v1_val_n50` on `Val [3200, 3249]`, `N = 50`, seed `42`); prior 3-seed `Test [3600, 3699]` `CW → SA` tables (Tables I–V, Figs. 2–3, Suite 5) are explicitly marked **`STALE`** pending full 3-seed canonical re-training.
 
 ---
 
@@ -53,7 +53,7 @@ export UNITY_BIN="/Applications/Unity/Hub/Editor/6000.5.7f1/Unity.app/Contents/M
   - [`figures/fig3_mechanistic_n300.pdf`](figures/fig3_mechanistic_n300.pdf) (`3.380 × 1.774 in`, ALIF vs. trained LIF vs. ANN-Rate mechanistic probes)
 - `results/` — Canonical SSOT and raw per-episode logs:
   - [`results/final_paper_ssot_n300.json`](results/final_paper_ssot_n300.json) — **Sole canonical SSOT** covering active canonical `Val [3200, 3249]` benchmarks (`canonical_v1_val_n50`) and 3-seed `Test` tables (with prior `CW → SA` blocks tagged `STALE_PENDING_3SEED_V1_RERUN`).
-  - `results/cw_sa_uniform_v1/` — Canonical phase-space anchored Uniform `CW → SA` checkpoints (`spwm_seed42/`).
+  - `results/cw_sa_uniform_v0.16.0/` — Canonical `v0.16.0` phase-space anchored Uniform `CW → SA` checkpoints (`spwm_seed42/`).
   - `results/cw_sa_uniform/` — Superseded prior 3-seed Uniform `CW → SA` checkpoints (`STALE`) and untouched Phase-1 handoff provenance.
   - [`results/archive/suite5_diagnostics/README.md`](results/archive/suite5_diagnostics/README.md) — Archived Suite 5 exploratory diagnostics, official `Val [3200, 3249]` `N = 50` JSONs, and 5-trajectory phantom-momentum probes.
   - `results/baselines_equalized/` — 1-to-1 50-epoch `CW + S` equalized `DeepGRU` and `ContinuousRSSM` checkpoints (`model.pt`, `model_best_s.pt`).

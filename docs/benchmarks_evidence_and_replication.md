@@ -13,7 +13,7 @@ Every numerical value in this document mirrors [`results/final_paper_ssot_n300.j
 
 ## 0. Active Canonical `CW → SA` Official Validation SSOT (`Val [3200, 3249]`, `N = 50`, Seed 42)
 
-Executed strictly via [`experiments/eval/benchmark_mppi_control.py`](../experiments/eval/benchmark_mppi_control.py) (`--split val --num-episodes 50 --unity-pil --baseline-handover-mode trust_region`). Promoted checkpoint: `results/cw_sa_uniform_v1/spwm_seed42/checkpoint_phase_4.pt`; archived diagnostics index: [`results/archive/suite5_diagnostics/README.md`](../results/archive/suite5_diagnostics/README.md).
+Executed strictly via [`experiments/eval/benchmark_mppi_control.py`](../experiments/eval/benchmark_mppi_control.py) (`--split val --num-episodes 50 --unity-pil --baseline-handover-mode trust_region`). Promoted `v0.16.0` checkpoint: `results/cw_sa_uniform_v0.16.0/spwm_seed42/checkpoint_phase_4.pt`; archived diagnostics index: [`results/archive/suite5_diagnostics/README.md`](../results/archive/suite5_diagnostics/README.md).
 
 | Suite (`Val [3200, 3249]`, `N=50`, Seed 42) | Prior `CW → SA` `SPWM` *(STALE)* | **Canonical `SPWM` (`v1_spwm_sa`)** | `Deep GRU` (`50ep Eq. S`) |
 | :--- | :---: | :---: | :---: |

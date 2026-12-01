@@ -191,7 +191,7 @@ class VersionSolver:
 
 
 # Global SSOT Version Instance
-GLOBAL_VERSION = VersionSolver(version=0, minor=15, patch=3, prefix="SPWM")
+GLOBAL_VERSION = VersionSolver(version=0, minor=16, patch=0, prefix="SPWM")
 GLOBAL_VERSION_SOLVER = GLOBAL_VERSION
 VERSION_SOLVER = GLOBAL_VERSION
 __version__ = GLOBAL_VERSION.semver
