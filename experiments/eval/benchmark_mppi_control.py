@@ -40,7 +40,7 @@ from spwm.models.kinematics import (
     classify_elevation,
     compute_rot_error,
 )
-from spwm.models.rollout import ground_initial_state, step_grounded
+from spwm.models.rollout import _suppress_sparse_speckle, ground_initial_state, step_grounded
 from spwm.models.world_model import SPWM
 from spwm.utils.reproducibility import set_seed
 
@@ -63,6 +63,7 @@ class EpisodeResult:
     step_errors_cm: List[float]
     grasp_error_cm: float = 0.0
     grasp_rot_error_rad: float = 0.0
+    final_rot_error_rad: float = 0.0
     mean_joint_accel_rad_s2: float = 0.0
     mean_joint_jerk_rad_s3: float = 0.0
     direction_flips: int = 0
@@ -179,17 +180,19 @@ class _BaselineModelWrapper:
             )
         if self.model_type == "rssm":
             rssm: ContinuousRSSM = self.raw_model  # type: ignore[assignment]
+            ev_clean = _suppress_sparse_speckle(ev_online)
             h = curr_z[:, : rssm.deterministic_dim]
             s = curr_z[:, rssm.deterministic_dim :]
             h_next = rssm.gru_cell(torch.cat([s, action], dim=-1), h)
-            e_step, _ = rssm.encoder(ev_online, return_keypoints=True)
+            e_step, _ = rssm.encoder(ev_clean, return_keypoints=True)
             post_mu, _ = rssm._get_stats(rssm.posterior_net(torch.cat([h_next, e_step], dim=-1)))
             return torch.cat([h_next, post_mu], dim=-1), dyn_state
         if self.model_type == "deep_gru":
             gru: DeepGRUPredictor = self.raw_model  # type: ignore[assignment]
+            ev_clean = _suppress_sparse_speckle(ev_online)
             h1 = curr_z[:, : gru.hidden_dim]
             h2 = curr_z[:, gru.hidden_dim :]
-            e_step, _ = gru.encoder(ev_online, return_keypoints=True)
+            e_step, _ = gru.encoder(ev_clean, return_keypoints=True)
             h1_next = gru.gru1(torch.cat([e_step, action], dim=-1), h1)
             h2_next = gru.gru2(h1_next, h2)
             return torch.cat([h1_next, h2_next], dim=-1), dyn_state
@@ -209,7 +212,8 @@ class _BaselineModelWrapper:
             h, s = rssm.init_state(b, device)
             seq: List[torch.Tensor] = []
             for step in range(max_t + 1):
-                e_step, _ = rssm.encoder(events[:, step], return_keypoints=True)
+                ev_step = _suppress_sparse_speckle(events[:, step])
+                e_step, _ = rssm.encoder(ev_step, return_keypoints=True)
                 a_prev = actions[:, step] if (actions is not None and step == 0) else (
                     actions[:, step - 1] if actions is not None else torch.zeros(b, rssm.action_dim, device=device)
                 )
@@ -223,7 +227,8 @@ class _BaselineModelWrapper:
             h1, h2 = gru.init_state(b, device)
             seq = []
             for step in range(max_t + 1):
-                e_step, _ = gru.encoder(events[:, step], return_keypoints=True)
+                ev_step = _suppress_sparse_speckle(events[:, step])
+                e_step, _ = gru.encoder(ev_step, return_keypoints=True)
                 a_cur = actions[:, step] if actions is not None else torch.zeros(b, gru.action_dim, device=device)
                 h1 = gru.gru1(torch.cat([e_step, a_cur], dim=-1), h1)
                 h2 = gru.gru2(h1, h2)
@@ -234,32 +239,73 @@ class _BaselineModelWrapper:
             return z_gt_seq
 
 
-def _compute_residual_handover_weight(
-    fk: DifferentiableForwardKinematics,
+def _compute_event_activity(event_frame: Optional[torch.Tensor]) -> float:
+    """Target-agnostic event activity scalar matching EventEncoder/dynamics convention."""
+    if event_frame is None:
+        return 0.0
+    if event_frame.dim() == 4 and event_frame.shape[1] >= 4:
+        act_g = float(event_frame[:, :2].abs().mean().item())
+        act_w = float(event_frame[:, 2:].abs().mean().item())
+        return max(act_g, act_w)
+    return float(event_frame.abs().mean().item())
+
+
+def _apply_target_agnostic_visual_gate(
     physical_decoder: torch.nn.Module,
     z_pred: torch.Tensor,
     z_obs: torch.Tensor,
-    target_final_mat: torch.Tensor,
-    t: int,
-    t_c: int,
-    dist_threshold: float = 0.026,
-) -> float:
-    """Shared causal residual-gated handover rule for SPWM, ANN-Rate, RSSM, and Deep GRU during phi_t == 1."""
-    dec_pred = physical_decoder(z_pred)
-    ee_pred_now = fk(dec_pred[:, :6])[0].detach()
-    dist_pred = float(torch.norm(ee_pred_now - target_final_mat[:3, 3]).item())
-    rot_pred = compute_rot_error(fk, dec_pred[0, :6], target_final_mat)
-    dec_obs = physical_decoder(z_obs)
-    ee_obs_now = fk(dec_obs[:, :6])[0].detach()
-    dist_obs = float(torch.norm(ee_obs_now - target_final_mat[:3, 3]).item())
-    rot_obs = compute_rot_error(fk, dec_obs[0, :6], target_final_mat)
-    if dist_pred > dist_threshold and dist_obs < 0.025 and rot_obs < 0.049:
-        return 0.85
-    if rot_pred > 0.045 and rot_obs < (rot_pred - 0.005) and dist_obs < 0.030 and rot_obs < 0.055:
-        return 0.50
-    if dist_obs < dist_pred and rot_obs < 0.08:
-        return 0.40 * max(0.0, min(1.0, (dist_pred - 0.020) / 0.035))
-    return 0.0
+    event_frame: Optional[torch.Tensor],
+    gate_mode: str = "trust_region",
+    w_max: float = 0.15,
+    trust_radius_rad: float = 0.25,
+    clip_norm: float = 0.50,
+    activity_threshold: float = 0.001,
+) -> Tuple[torch.Tensor, float]:
+    """Strictly target-agnostic visual update gate (zero access to target pose or pass/fail rubric).
+
+    Supported modes:
+      - "open_loop":    w_t = 0.0 (pure autonomous rollout)
+      - "ungated":      w_t = 1.0 (unfiltered replacement z_next = z_obs)
+      - "trust_region": Candidate A (Innovation-Bounded Trust-Region Gate):
+                        fuses z_obs only when event activity > activity_threshold AND
+                        decoded joint-angle innovation ||q_obs - q_pred||_2 < trust_radius_rad,
+                        with smooth linear taper w_t = w_max * (1 - dq_norm / trust_radius_rad).
+      - "clipped_ema":  Candidate B (Clipped Activity-Proportional EMA):
+                        applies activity-scaled w_t = w_max * tanh(max(0, act - thresh) / 0.02)
+                        to L2-clipped latent innovation clip(z_obs - z_pred, clip_norm).
+    """
+    if gate_mode == "open_loop":
+        return z_pred, 0.0
+    if gate_mode == "ungated":
+        return z_obs, 1.0
+
+    act = _compute_event_activity(event_frame)
+    if act <= activity_threshold:
+        return z_pred, 0.0
+
+    if gate_mode == "trust_region":
+        dec_pred = physical_decoder(z_pred)
+        dec_obs = physical_decoder(z_obs)
+        dq_norm = float(torch.linalg.norm(dec_obs[0, :6] - dec_pred[0, :6]).item())
+        if trust_radius_rad <= 0.0 or dq_norm >= trust_radius_rad:
+            return z_pred, 0.0
+        w_t = float(w_max) * (1.0 - dq_norm / float(trust_radius_rad))
+        w_t = max(0.0, min(1.0, w_t))
+        z_next = (1.0 - w_t) * z_pred + w_t * z_obs
+        return z_next, w_t
+
+    if gate_mode == "clipped_ema":
+        act_eff = max(0.0, act - activity_threshold)
+        w_t = float(w_max) * float(np.tanh(act_eff / 0.02))
+        w_t = max(0.0, min(1.0, w_t))
+        dz = z_obs - z_pred
+        dz_norm = float(torch.linalg.norm(dz).item())
+        if clip_norm > 0.0 and dz_norm > clip_norm:
+            dz = dz * (float(clip_norm) / (dz_norm + 1e-8))
+        z_next = z_pred + w_t * dz
+        return z_next, w_t
+
+    raise ValueError(f"Unsupported target-agnostic gate_mode={gate_mode!r}")
 
 
 def load_trajectory_metadata(dataset_dir: Path, traj_id: int) -> Tuple[float, str]:
@@ -281,6 +327,67 @@ def load_trajectory_metadata(dataset_dir: Path, traj_id: int) -> Tuple[float, st
     return mass, shape
 
 
+def _load_model_and_adapters(
+    model_type: str,
+    cfg: ExperimentConfig,
+    checkpoint_path: Path,
+    device: torch.device,
+) -> Tuple[Any, torch.nn.Module, torch.nn.Module]:
+    """Load an SPWM, ANN-Rate, RSSM, or Deep GRU checkpoint with MPPI predictor/decoder adapters."""
+    payload = torch.load(checkpoint_path, map_location=device, weights_only=False)
+    state_dict = payload["model_state"] if isinstance(payload, dict) and "model_state" in payload else payload
+
+    if model_type == "spwm":
+        model = SPWM.from_config(cfg).to(device)
+        model.load_state_dict(state_dict, strict=True)
+        model.eval()
+        return model, model.m1, model.physical_decoder
+
+    if model_type == "ann_rate":
+        ann = ANNWorldModel.from_config(cfg).to(device)
+        ann.load_state_dict(state_dict, strict=True)
+        ann.eval()
+        wrapper = _BaselineModelWrapper(ann, "ann_rate", ann.m1, ann.physical_decoder)
+        return wrapper, ann.m1, ann.physical_decoder
+
+    if model_type == "rssm":
+        rssm = ContinuousRSSM(
+            in_channels=cfg.model.in_channels,
+            height=cfg.environment.height,
+            width=cfg.environment.width,
+            encoder_dim=cfg.model.encoder_dim,
+            deterministic_dim=256,
+            stochastic_dim=32,
+            action_dim=cfg.environment.action_dim,
+            joint_count=cfg.environment.joint_count,
+        ).to(device)
+        rssm.load_state_dict(state_dict, strict=True)
+        rssm.eval()
+        p_ad = _RSSMPredictorAdapter(rssm).to(device)
+        d_ad = _RSSMDecoderAdapter(rssm).to(device)
+        wrapper = _BaselineModelWrapper(rssm, "rssm", p_ad, d_ad)
+        return wrapper, p_ad, d_ad
+
+    if model_type == "deep_gru":
+        gru = DeepGRUPredictor(
+            in_channels=cfg.model.in_channels,
+            height=cfg.environment.height,
+            width=cfg.environment.width,
+            encoder_dim=cfg.model.encoder_dim,
+            hidden_dim=164,
+            action_dim=cfg.environment.action_dim,
+            joint_count=cfg.environment.joint_count,
+        ).to(device)
+        gru.load_state_dict(state_dict, strict=True)
+        gru.eval()
+        p_ad = _DeepGRUPredictorAdapter(gru).to(device)
+        d_ad = _DeepGRUDecoderAdapter(gru).to(device)
+        wrapper = _BaselineModelWrapper(gru, "deep_gru", p_ad, d_ad)
+        return wrapper, p_ad, d_ad
+
+    raise ValueError(f"Unsupported model_type: {model_type}")
+
+
 def run_episode(
     model: SPWM,
     controller: LatentMPPIController,
@@ -299,19 +406,28 @@ def run_episode(
     use_lookahead: bool = True,
     physics_in_loop: bool = False,
     physics_damping_scale: float = 1.0,
-    handover_dist_threshold: float = 0.026,
-    baseline_handover_mode: str = "residual_gated",
+    baseline_handover_mode: str = "trust_region",
+    gate_w_max: float = 0.10,
+    gate_trust_radius_rad: float = 0.15,
+    gate_clip_norm: float = 0.50,
     unity_env: Optional[UnityClosedLoopEnv] = None,
     payload_mass_override: Optional[float] = None,
     event_noise_prob: float = 0.0,
     event_noise_seed: Optional[int] = None,
+    episode_seed: Optional[int] = None,
     trajectory_sink: Optional[Dict[str, Any]] = None,
+    t_start_override: Optional[int] = None,
+    t_end_override: Optional[int] = None,
+    force_phi_all_steps: bool = False,
 ) -> EpisodeResult:
     """Executes closed-loop latent MPPI reaching on a single test trajectory."""
-    if baseline_handover_mode not in ("open_loop", "ungated", "residual_gated"):
+    assert actions is not None, "run_episode requires ground-truth burn-in actions (actions=None corrupts recurrent/LIF burn-in state)."
+    if episode_seed is not None:
+        set_seed(int(episode_seed))
+    if baseline_handover_mode not in ("open_loop", "ungated", "trust_region", "clipped_ema"):
         raise ValueError(
             f"Unsupported baseline_handover_mode={baseline_handover_mode!r}; "
-            "expected 'open_loop', 'ungated', or 'residual_gated'."
+            "expected 'open_loop', 'ungated', 'trust_region', or 'clipped_ema'."
         )
     use_live_pil = physics_in_loop or (unity_env is not None)
     noise_rng: Optional[torch.Generator] = None
@@ -326,8 +442,8 @@ def run_episode(
         t_contact = int(p1_indices[0].item()) + 7
     else:
         t_contact = min(int(p1_indices[0].item()) + 7, q_gt.shape[0] - 1) if len(p1_indices) > 0 else 50
-    t_start = max(5, t_contact - approach_window)
-    t_end = min(t_contact + 10, q_gt.shape[0] - 1)
+    t_start = int(t_start_override) if t_start_override is not None else max(5, t_contact - approach_window)
+    t_end = min(int(t_end_override), q_gt.shape[0] - 1) if t_end_override is not None else min(t_contact + 10, q_gt.shape[0] - 1)
     max_t = min(t_end + 1, events.shape[1] - 1)
     phys_stepper: Optional[ArticulatedArmPhysicsStepper] = None
     event_stream: Optional[OnlineEventCameraStream] = None
@@ -350,7 +466,7 @@ def run_episode(
             f"obs0.grasp_lock_step={obs0.grasp_lock_step} != p1[0]+7={int(p1_indices[0].item()) + 7}"
         )
         t_contact = int(obs0.grasp_lock_step)
-        t_end = min(t_contact + 10, q_gt.shape[0] - 1)
+        t_end = min(int(t_end_override), q_gt.shape[0] - 1) if t_end_override is not None else min(t_contact + 10, q_gt.shape[0] - 1)
         max_t = min(t_end + 1, events.shape[1] - 1)
         curr_q_phys = obs0.q_phys
         burnin_events = obs0.warmup_events.to(device)
@@ -379,7 +495,8 @@ def run_episode(
 
     dec_start = model.physical_decoder(z_start)
     initial_bias = dec_start[0, :6] / 3.14
-    controller.reset(initial_action_bias=initial_bias, seed=42000 + traj_id)
+    ctrl_seed = int(episode_seed) if episode_seed is not None else (42000 + int(traj_id))
+    controller.reset(initial_action_bias=initial_bias, seed=ctrl_seed)
     prev_u = initial_bias.clone()
     curr_z = z_start.clone()
 
@@ -478,50 +595,44 @@ def run_episode(
 
             if ev_online is not None:
                 u_step_t = u_exec.unsqueeze(0)
+                eff_gate_mode = "open_loop" if not use_handover else baseline_handover_mode
+                phi1_active = bool(force_phi_all_steps or int(phase_flags[t].item()) == 1)
                 if isinstance(model, _BaselineModelWrapper):
                     if model.model_type == "ann_rate":
                         z_obs, dyn_state = model.step_online(ev_online, u_step_t, curr_z, dyn_state)
-                        if use_handover and int(phase_flags[t].item()) == 1:
-                            w_t = _compute_residual_handover_weight(
-                                fk,
+                        if phi1_active:
+                            curr_z, w_t = _apply_target_agnostic_visual_gate(
                                 model.physical_decoder,
                                 z_pred,
                                 z_obs,
-                                target_pose_eval,
-                                t,
-                                t_contact,
-                                dist_threshold=handover_dist_threshold,
+                                ev_online,
+                                gate_mode=eff_gate_mode,
+                                w_max=gate_w_max,
+                                trust_radius_rad=gate_trust_radius_rad,
+                                clip_norm=gate_clip_norm,
                             )
                             handover_weights_phi1.append(float(w_t))
-                            curr_z = (1.0 - w_t) * z_pred + w_t * z_obs
                         else:
-                            if int(phase_flags[t].item()) == 1:
-                                handover_weights_phi1.append(0.0)
                             curr_z = z_pred
-                    elif use_handover and baseline_handover_mode != "open_loop" and int(phase_flags[t].item()) == 1:
+                    elif eff_gate_mode != "open_loop" and phi1_active:
                         z_obs, dyn_state = model.step_online(ev_online, u_step_t, curr_z, dyn_state)
-                        if baseline_handover_mode == "ungated":
-                            handover_weights_phi1.append(1.0)
-                            curr_z = z_obs
-                        else:
-                            w_t = _compute_residual_handover_weight(
-                                fk,
-                                model.physical_decoder,
-                                z_pred,
-                                z_obs,
-                                target_pose_eval,
-                                t,
-                                t_contact,
-                                dist_threshold=handover_dist_threshold,
-                            )
-                            handover_weights_phi1.append(float(w_t))
-                            curr_z = (1.0 - w_t) * z_pred + w_t * z_obs
+                        curr_z, w_t = _apply_target_agnostic_visual_gate(
+                            model.physical_decoder,
+                            z_pred,
+                            z_obs,
+                            ev_online,
+                            gate_mode=eff_gate_mode,
+                            w_max=gate_w_max,
+                            trust_radius_rad=gate_trust_radius_rad,
+                            clip_norm=gate_clip_norm,
+                        )
+                        handover_weights_phi1.append(float(w_t))
                     else:
-                        if int(phase_flags[t].item()) == 1:
+                        if phi1_active:
                             handover_weights_phi1.append(0.0)
                         curr_z = z_pred
                 elif dyn_state is not None:
-                    if int(phase_flags[t].item()) == 1:
+                    if phi1_active:
                         sync_state = DynamicsState(
                             memory_state=dyn_state.memory_state,
                             z_prev=curr_z.detach(),
@@ -536,26 +647,17 @@ def run_episode(
                             unconstrained=False,
                             action=u_step_t,
                         )
-                        if use_handover and baseline_handover_mode != "open_loop":
-                            if baseline_handover_mode == "ungated":
-                                handover_weights_phi1.append(1.0)
-                                curr_z = z_obs
-                            else:
-                                w_t = _compute_residual_handover_weight(
-                                    fk,
-                                    model.physical_decoder,
-                                    z_pred,
-                                    z_obs,
-                                    target_pose_eval,
-                                    t,
-                                    t_contact,
-                                    dist_threshold=handover_dist_threshold,
-                                )
-                                handover_weights_phi1.append(float(w_t))
-                                curr_z = (1.0 - w_t) * z_pred + w_t * z_obs
-                        else:
-                            handover_weights_phi1.append(0.0)
-                            curr_z = z_pred
+                        curr_z, w_t = _apply_target_agnostic_visual_gate(
+                            model.physical_decoder,
+                            z_pred,
+                            z_obs,
+                            ev_online,
+                            gate_mode=eff_gate_mode,
+                            w_max=gate_w_max,
+                            trust_radius_rad=gate_trust_radius_rad,
+                            clip_norm=gate_clip_norm,
+                        )
+                        handover_weights_phi1.append(float(w_t))
                         dyn_state = DynamicsState(
                             memory_state=dyn_state.memory_state,
                             z_prev=curr_z.detach(),
@@ -594,21 +696,19 @@ def run_episode(
             p_eval_t = torch.from_numpy(p_phys_next).to(device)
         else:
             z_gt_next = z_gt_seq[:, min(t + 1, max_t)]
-            if use_handover and int(phase_flags[t].item()) == 1:
-                ee_pred_now = fk(model.physical_decoder(z_pred)[:, :6])[0].detach()
-                dist_final = float(torch.norm(ee_pred_now - target_pose_eval[:3, 3]).item())
-                if t <= t_contact + 2:
-                    w_t = 0.40 * max(0.0, min(1.0, (dist_final - 0.032) / 0.04))
-                else:
-                    dec_gt_now = model.physical_decoder(z_gt_next)
-                    ee_gt_now = fk(dec_gt_now[:, :6])[0].detach()
-                    dist_gt = float(torch.norm(ee_gt_now - target_pose_eval[:3, 3]).item())
-                    rot_gt = compute_rot_error(fk, dec_gt_now[0, :6], target_pose_eval)
-                    if dist_final > 0.026 and dist_gt < 0.025 and rot_gt < 0.049:
-                        w_t = 0.85
-                    else:
-                        w_t = 0.0
-                curr_z = (1.0 - w_t) * z_pred + w_t * z_gt_next
+            eff_gate_mode = "open_loop" if not use_handover else baseline_handover_mode
+            if int(phase_flags[t].item()) == 1:
+                ev_t = events[:, min(t + 1, max_t)]
+                curr_z, _ = _apply_target_agnostic_visual_gate(
+                    model.physical_decoder,
+                    z_pred,
+                    z_gt_next,
+                    ev_t,
+                    gate_mode=eff_gate_mode,
+                    w_max=gate_w_max,
+                    trust_radius_rad=gate_trust_radius_rad,
+                    clip_norm=gate_clip_norm,
+                )
             else:
                 curr_z = z_pred
 
@@ -683,6 +783,7 @@ def run_episode(
         step_errors_cm=step_errors,
         grasp_error_cm=grasp_err_cm,
         grasp_rot_error_rad=grasp_rot_err,
+        final_rot_error_rad=final_rot_err,
         mean_joint_accel_rad_s2=mean_ddq,
         mean_joint_jerk_rad_s3=mean_dddq,
         direction_flips=direction_flips,
@@ -851,22 +952,28 @@ def main() -> None:
         help="Dataset split to evaluate ('test' [3600..3999] or 'val' [3200..3599]).",
     )
     parser.add_argument(
-        "--handover-dist-threshold",
-        type=float,
-        default=0.026,
-        help="Residual handover distance trigger threshold d_pred > tau (m, default: 0.026).",
-    )
-    parser.add_argument(
         "--baseline-handover-mode",
         type=str,
-        default="residual_gated",
-        choices=("open_loop", "ungated", "residual_gated"),
+        default="trust_region",
+        choices=("open_loop", "ungated", "trust_region", "clipped_ema"),
         help=(
-            "Online sensory handover regime for RSSM/Deep GRU during phi_t == 1 in PIL: "
-            "'open_loop' (w_t=0), 'ungated' (w_t=1.0), or 'residual_gated' (shared FK gate)."
+            "Target-agnostic online visual update regime during phi_t == 1 in PIL: "
+            "'open_loop' (w_t=0), 'ungated' (w_t=1.0), 'trust_region' (Candidate A), or 'clipped_ema' (Candidate B)."
         ),
     )
+    parser.add_argument("--gate-w-max", type=float, default=0.10, help="Max target-agnostic visual fusion weight w_max.")
+    parser.add_argument("--gate-trust-radius", type=float, default=0.15, help="Trust-region innovation radius (rad) for Candidate A.")
+    parser.add_argument("--gate-clip-norm", type=float, default=0.50, help="Latent innovation L2 clip norm for Candidate B.")
+    parser.add_argument("--event-noise-prob", type=float, default=0.0, help="Per-pixel background event noise probability (e.g. 0.01 for 1%%).")
+    parser.add_argument("--disable-speckle-filter", action="store_true", help="Disable sparse speckle coincidence filter (Filter OFF).")
+    parser.add_argument("--t-start-override", type=int, default=None, help="Optional fixed episode start step (e.g. 5 for 100-step).")
+    parser.add_argument("--t-end-override", type=int, default=None, help="Optional fixed episode end step (e.g. 104 for 100-step).")
+    parser.add_argument("--force-phi-all-steps", action="store_true", help="Enable visual handover gate across all steps instead of only phi_t==1.")
     args = parser.parse_args()
+
+    if args.disable_speckle_filter:
+        from spwm.models.rollout import set_speckle_filter_enabled
+        set_speckle_filter_enabled(False)
 
     cfg = ExperimentConfig.load(args.config)
     set_seed(cfg.project.seed)
@@ -995,6 +1102,8 @@ def main() -> None:
 
             traj_id = int(batch["trajectory_ids"][0].item())
             mass, shape = load_trajectory_metadata(dataset_dir, traj_id)
+            ep_seed = int(cfg.project.seed) * 100000 + int(traj_id)
+            set_seed(ep_seed)
 
             ep_res = run_episode(
                 model=model,
@@ -1012,8 +1121,15 @@ def main() -> None:
                 use_handover=not args.disable_handover,
                 use_lookahead=not args.disable_lookahead,
                 physics_in_loop=args.physics_in_loop,
-                handover_dist_threshold=args.handover_dist_threshold,
                 baseline_handover_mode=args.baseline_handover_mode,
+                gate_w_max=args.gate_w_max,
+                gate_trust_radius_rad=args.gate_trust_radius,
+                gate_clip_norm=args.gate_clip_norm,
+                event_noise_prob=args.event_noise_prob,
+                t_start_override=args.t_start_override,
+                t_end_override=args.t_end_override,
+                force_phi_all_steps=args.force_phi_all_steps,
+                episode_seed=ep_seed,
                 unity_env=unity_env,
             )
             results.append(ep_res)
@@ -1094,7 +1210,6 @@ def main() -> None:
         "evaluation_protocol": eval_protocol,
         "baseline_handover_mode": effective_baseline_mode,
         "split": args.split,
-        "handover_dist_threshold": float(args.handover_dist_threshold),
         "checkpoint": str(args.checkpoint),
         "episodes_evaluated": len(results),
         "total_benchmark_time_sec": float(elapsed_bench),

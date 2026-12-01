@@ -5,14 +5,14 @@ pipeline for `SPWM`:
   1. Stage 1 (`C6b`): Dual-stream stabilization from `checkpoint_phase_1.pt`
      (Stream A full-horizon stability with smooth active-perception fade-out +
      Stream B `H=12` mid-motion/contact-window SE(3) FK position, singularity-free
-     geodesic SO(3), wrist-weighted joint velocity, alive critic supervision with
-     zero weight decay, and action-Jacobian smoothness hinge).
+     geodesic SO(3), wrist-weighted joint velocity, and action-Jacobian
+     smoothness hinge).
   2. Stage 2 (`F4b`): OOD velocity and symplectic alignment preserving `C6b`
      contact accuracy while enforcing row/column Jacobian cosine alignment,
      MPPI-scale Jacobian & rollout symplectic consistency, wrist-pitch velocity
      bounds, and drifted-latent momentum-velocity matching (`compute_drifted_vmatch_loss`).
 
-Strictly trains ONLY `predictor` and `critic` while keeping Phase 0 (`encoder`,
+Strictly trains ONLY `predictor` while keeping Phase 0 (`encoder`,
 `dynamics`, `sensory_predictor`, `physical_decoder`) 100% frozen with zero drift
 via `EMATracker`. Zero test-set leakage, zero upward imports, zero silent fallbacks.
 """
@@ -40,7 +40,8 @@ from spwm.training.losses import (
     compute_contact_step_weights,
     compute_geodesic_so3_loss,
 )
-from spwm.training.replay_buffer import EMATracker
+from spwm.training.noise import compute_dagger_ratio, compute_mppi_noise_alpha, sample_ar1_noise
+from spwm.training.replay_buffer import ClosedLoopBuffer, ClosedLoopTrajectory, EMATracker
 from spwm.utils.reproducibility import set_seed
 
 StabilizableWorldModel = Union[SPWM, ANNWorldModel]
@@ -57,28 +58,32 @@ class ContactStabilizationConfig:
     batch_size: int = 64
     lr_predictor: float = 1.0e-4
     lr_min: float = 2.0e-5
-    lr_critic: float = 3.0e-4
     wd_predictor: float = 1.0e-4
     ema_decay: float = 0.990
     grad_clip: float = 0.8
     stream_a_weight: float = 1.0
-    stream_b_weight: float = 1.5
+    stream_b_weight: float = 0.5
     stream_a_w_start: float = 0.25
     stream_a_w_fade_epochs: int = 10
     stream_a_w_floor: float = 0.0
+    stream_a_ar1_alpha: float = 0.25
+    stream_b_ar1_match_a: bool = False
+    enable_dagger_cl: bool = False
+    dagger_start_epoch: int = 10
+    dagger_frequency: int = 5
+    dagger_horizon: int = 10
     stream_b_horizon: int = 12
-    lambda_latent: float = 0.20
+    lambda_latent: float = 1.0
     lambda_pos_lat: float = 1.0
-    lambda_vel_lat: float = 0.5
+    lambda_vel_lat: float = 1.5
     lambda_pos_kin: float = 3.0
     lambda_vel_kin: float = 5.0
-    joint_vel_weights: Tuple[float, ...] = (1.0, 1.0, 1.0, 1.5, 1.2, 2.5)
+    joint_vel_weights: Tuple[float, ...] = (1.0, 1.0, 1.0, 1.0, 1.0, 1.0)
     w_ee_mse: float = 40.0
     w_ee_l2: float = 10.0
     w_rot_geo: float = 15.0
     w_rot_frob: float = 0.0
     w_smooth: float = 1.0
-    w_critic: float = 0.25
     contact_step_weight: float = 2.0
     w_jac: float = 0.25
     jac_q_thresh: float = 0.20
@@ -103,7 +108,13 @@ class ContactStabilizationConfig:
     f4b_k_drift: int = 16
     f4b_sigma_q_drift: float = 0.30
     f4b_sigma_p_drift: float = 0.80
-    f4b_drift_joint_weights: Tuple[float, ...] = (1.0, 1.0, 1.0, 3.0, 1.0, 1.0)
+    f4b_drift_joint_weights: Tuple[float, ...] = (1.0, 1.0, 1.0, 1.0, 1.0, 1.0)
+    uniform_general: bool = True
+
+    @classmethod
+    def uniform(cls, **overrides: Any) -> "ContactStabilizationConfig":
+        """Canonical uniform CW->SA stabilization configuration (phase-space anchored, no DAgger)."""
+        return cls(**overrides)
 
 
 @dataclass
@@ -141,16 +152,14 @@ def freeze_phase0_and_verify(
     model: StabilizableWorldModel,
     reference_state: Optional[Dict[str, torch.Tensor]] = None,
 ) -> None:
-    """Freeze Phase 0 modules, unfreeze `predictor` and `critic`, and verify zero drift."""
+    """Freeze Phase 0 modules, unfreeze `predictor`, and verify zero drift."""
     for p in model.parameters():
         p.requires_grad = False
     for p in model.predictor.parameters():
         p.requires_grad = True
-    for p in model.critic.parameters():
-        p.requires_grad = True
 
     for name, p in model.named_parameters():
-        is_m1_param = name.startswith(("predictor.", "critic."))
+        is_m1_param = name.startswith("predictor.")
         if is_m1_param != p.requires_grad:
             raise AssertionError(
                 f"Gradient isolation error on '{name}': expected requires_grad={is_m1_param}, got {p.requires_grad}"
@@ -168,7 +177,7 @@ def load_phase1_for_stabilization(
     phase1_ckpt_path: Union[str, Path],
     device: torch.device,
 ) -> Tuple[Dict[str, torch.Tensor], Dict[str, Any]]:
-    """Strictly load Phase 1 checkpoint, restore predictor EMA if valid, and reset collapsed critic."""
+    """Strictly load Phase 1 checkpoint and restore predictor EMA if valid."""
     ckpt_path = Path(phase1_ckpt_path)
     if not ckpt_path.is_file():
         raise FileNotFoundError(f"Phase 1 checkpoint not found at: {ckpt_path}")
@@ -186,13 +195,6 @@ def load_phase1_for_stabilization(
             if k.startswith("predictor.") and k in sd_load:
                 sd_load[k] = v.to(device=device).clone()
         model.load_state_dict(sd_load, strict=True)
-
-    # Re-initialize collapsed critic cleanly if weight std < 1e-3
-    first_layer = model.critic.net[0]
-    if isinstance(first_layer, nn.Linear) and float(first_layer.weight.std().item()) < 1e-3:
-        for mod in model.critic.modules():
-            if isinstance(mod, nn.Linear):
-                mod.reset_parameters()
 
     freeze_phase0_and_verify(model, reference_state=ref_state)
     return ref_state, ckpt
@@ -688,11 +690,14 @@ def compute_ood_symplectic_losses(
         symp_acc = symp_acc + (dq_dt - v_cur).pow(2).mean()
 
         vb_all = F.relu(v_cur.abs() - 2.2).pow(2).mean()
-        if jc > 3:
-            vb_j3 = F.relu(v_cur[:, 3].abs() - float(cfg.f4b_v3_thresh)).pow(2).mean()
+        if cfg.uniform_general:
+            vbound_acc = vbound_acc + vb_all
         else:
-            vb_j3 = torch.zeros((), device=z0.device, dtype=z0.dtype)
-        vbound_acc = vbound_acc + (vb_all + 2.0 * vb_j3)
+            if jc > 3:
+                vb_j3 = F.relu(v_cur[:, 3].abs() - float(cfg.f4b_v3_thresh)).pow(2).mean()
+            else:
+                vb_j3 = torch.zeros((), device=z0.device, dtype=z0.dtype)
+            vbound_acc = vbound_acc + (vb_all + 2.0 * vb_j3)
         q_prev = q_cur
 
     k_float = float(max(1, k_ood))
@@ -770,7 +775,7 @@ def evaluate_offline_stabilization(
     val_feats: Phase0FeatureCache,
     device: torch.device,
 ) -> Dict[str, Any]:
-    """Compute Tier-1 multi-horizon open-loop, active-perception, contact-window, and critic metrics."""
+    """Compute Tier-1 multi-horizon open-loop, active-perception, and contact-window metrics."""
     model.eval()
     act = val_data.actions.to(device)
     kin = val_data.flat_kinematics.to(device)
@@ -826,12 +831,9 @@ def evaluate_offline_stabilization(
                 "rot_rad": float(rot_rad[:, :h].mean().item()),
             }
 
-        c_vals = model.critic(traj).squeeze(-1)
         return {
             "max_h": int(max_h),
             "cumulative": cum,
-            "critic_mean": float(c_vals.mean().item()),
-            "critic_std": float(c_vals.std().item()),
         }
 
     t2_start = min(2, max(0, t_len - 3))
@@ -870,19 +872,6 @@ def evaluate_offline_stabilization(
         t_true = fk.forward_homogeneous(tgt[..., :jc])
         ee_cm = torch.norm(t_pred[..., :3, 3] - t_true[..., :3, 3], dim=-1) * 100.0
         _, rot_rad = compute_geodesic_so3_loss(t_pred[..., :3, :3], t_true[..., :3, :3])
-        c_vals = model.critic(traj).squeeze(-1)
-
-        step_cost = (ee_cm / 100.0) + (1.0 - torch.cos(rot_rad))
-        v_tgt = torch.zeros_like(step_cost)
-        v_next = torch.zeros(n, device=device, dtype=step_cost.dtype)
-        for t in range(cw_h - 1, -1, -1):
-            v_next = step_cost[:, t] + 0.95 * v_next
-            v_tgt[:, t] = v_next
-        c_flat = c_vals.reshape(-1)
-        v_flat = v_tgt.reshape(-1)
-        c_corr = 0.0
-        if float(c_flat.std().item()) > 1e-6 and float(v_flat.std().item()) > 1e-6:
-            c_corr = float(torch.corrcoef(torch.stack([c_flat, v_flat]))[0, 1].item())
 
         q5_idx = min(5, jc - 1)
         return {
@@ -892,9 +881,6 @@ def evaluate_offline_stabilization(
             "rot_rad": float(rot_rad.mean().item()),
             "per_joint_vel_mse": [float(x) for x in vel_sq.mean(dim=(0, 1)).tolist()],
             "q5_vel_mse": float(vel_sq[..., q5_idx].mean().item()),
-            "critic_mean": float(c_vals.mean().item()),
-            "critic_std": float(c_vals.std().item()),
-            "critic_corr": c_corr,
         }
 
     t2_ol = _eval_fixed_start(t2_start, t2_max_h, 0.0)
@@ -921,21 +907,32 @@ def evaluate_offline_stabilization(
     }
 
 
-def compute_stabilization_selection_score(ev_res: Dict[str, Any]) -> float:
+def compute_stabilization_selection_score(
+    ev_res: Dict[str, Any],
+    uniform_general: bool = False,
+) -> float:
     """Tier-1 multi-horizon contact/long-horizon EMA model selection score (lower is better)."""
     t2_long_key = str(ev_res["t2_ol"]["max_h"])
     t15_mid_key = str(min(10, int(ev_res["t15_ol"]["max_h"])))
     t2_100_ee = float(ev_res["t2_ol"]["cumulative"][t2_long_key]["ee_pos_cm"])
+    cw = ev_res["cw_ol"]
+
+    if uniform_general:
+        # Exact SI-unit unweighted 4-term offline validation score (dt = 0.05 s):
+        # zero magic multipliers, zero q5_vel_mse, zero 1.85 cm cutoff.
+        return float(
+            (float(cw["ee_pos_cm"]) / 100.0)
+            + (t2_100_ee / 100.0)
+            + float(cw["rot_rad"])
+            + 0.05 * math.sqrt(max(0.0, float(cw["vel_mse"])))
+        )
+
     t15_1_vel = float(ev_res["t15_ol"]["cumulative"]["1"]["vel_mse"])
     t15_10_ee = float(ev_res["t15_ol"]["cumulative"][t15_mid_key]["ee_pos_cm"])
-    cw = ev_res["cw_ol"]
-    c_std = max(float(ev_res["t2_ol"]["critic_std"]), float(cw["critic_std"]))
 
     penalty = 0.0
     if t2_100_ee > 1.85:
         penalty += 5.0 * (t2_100_ee - 1.85)
-    if c_std < 0.02:
-        penalty += 2.0 * (0.02 - c_std) * 100.0
 
     return float(
         float(cw["ee_pos_cm"])
@@ -1050,11 +1047,6 @@ def _run_stabilization_stage(
                 "lr": float(lr_predictor),
                 "weight_decay": float(stab_cfg.wd_predictor),
             },
-            {
-                "params": list(model.critic.parameters()),
-                "lr": float(stab_cfg.lr_critic),
-                "weight_decay": 0.0,
-            },
         ]
     )
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(1, epochs), eta_min=float(lr_min))
@@ -1078,7 +1070,7 @@ def _run_stabilization_stage(
     mid_ckpt: Optional[Dict[str, Any]] = None
     last_ckpt: Optional[Dict[str, Any]] = None
     history: List[Dict[str, Any]] = []
-    train_params = list(model.predictor.parameters()) + list(model.critic.parameters())
+    train_params = list(model.predictor.parameters())
     t0_wall = time.perf_counter()
 
     eval_points = set(range(stab_cfg.eval_frequency, epochs + 1, stab_cfg.eval_frequency))
@@ -1088,10 +1080,75 @@ def _run_stabilization_stage(
     if mid_snapshot_epoch is not None and 1 <= mid_snapshot_epoch <= epochs:
         eval_points.add(mid_snapshot_epoch)
 
+    replay_buffer: Optional[ClosedLoopBuffer] = None
+    dagger_indices: List[int] = []
+    if stab_cfg.enable_dagger_cl and not use_f4b_losses:
+        replay_buffer = ClosedLoopBuffer(capacity=50_000, max_eval_generations=3)
+        n_val_d = int(val_data.events.shape[0])
+        dagger_indices = [int(round(i * (n_val_d - 1) / 5.0)) for i in range(min(6, n_val_d))]
+
     for epoch in range(1, epochs + 1):
+        dagger_ratio = 0.0
+        if replay_buffer is not None:
+            if epoch >= stab_cfg.dagger_start_epoch and ((epoch - stab_cfg.dagger_start_epoch) % max(1, stab_cfg.dagger_frequency) == 0):
+                from spwm.evaluation.mppi import LatentMPPIController
+                model.eval()
+                ctrl = LatentMPPIController(
+                    predictor=model.m1,
+                    physical_decoder=model.physical_decoder,
+                    config=cfg.mppi,
+                    forward_kinematics=fk,
+                    device=device,
+                )
+                cl_trajs: List[ClosedLoopTrajectory] = []
+                with torch.no_grad():
+                    for v_i in dagger_indices:
+                        pf_v = val_data.phase_flags[v_i]
+                        tid_v = int(val_data.trajectory_ids[v_i].item())
+                        t_c_v = int(val_data.t_c[v_i].item())
+                        t_len_v = int(val_feats.z_star.shape[1])
+                        t_grasp_v = min(t_c_v + 7, t_len_v - 1)
+                        t_start_v = max(5, t_c_v - 20)
+                        max_t_v = min(t_grasp_v + 1, t_len_v - 1)
+                        z_gt_seq = val_feats.z_star[v_i : v_i + 1, : max_t_v + 1].to(device)
+                        z_start_v = z_gt_seq[:, t_start_v]
+                        q_rg = model.physical_decoder(z_gt_seq[:, t_c_v])[..., :jc]
+                        tgt_g = fk.forward_homogeneous(q_rg)[0].detach()
+                        q_rf = model.physical_decoder(z_gt_seq[:, t_grasp_v])[..., :jc]
+                        tgt_f = fk.forward_homogeneous(q_rf)[0].detach()
+                        init_bias = model.physical_decoder(z_start_v)[0, :jc] / 3.14
+                        ctrl.reset(initial_action_bias=init_bias, seed=42000 + tid_v)
+                        prev_u = init_bias.clone()
+                        curr_z = z_start_v.clone()
+                        tz, tu, tt = [], [], []
+                        for t_s in range(t_start_v, t_grasp_v + 1):
+                            t_plan = torch.stack([tgt_g if (t_s + tau) <= t_c_v else tgt_f for tau in range(ctrl.horizon)], dim=0)
+                            u_exec = ctrl.plan_step(curr_z, t_plan, prev_action=prev_u).action
+                            prev_u = u_exec
+                            ctrl.prev_action = u_exec.clone()
+                            z_pred = model.m1(curr_z, u_exec.unsqueeze(0)).predicted_latent
+                            z_gt_next = z_gt_seq[:, min(t_s + 1, max_t_v)]
+                            z_next = 0.40 * z_pred + 0.60 * z_gt_next if int(pf_v[t_s].item()) == 1 else z_pred
+                            tz.append(curr_z[0].detach().cpu())
+                            tu.append(u_exec.detach().cpu())
+                            tt.append(z_gt_next[0].detach().cpu())
+                            curr_z = z_next
+                        cl_trajs.append(ClosedLoopTrajectory(
+                            z_init=tz[0], actions=torch.stack(tu), targets=torch.stack(tt),
+                            length=len(tu), trajectory_id=tid_v, is_expert=False, elevation_plane="0",
+                        ))
+                replay_buffer.push_trajectories(cl_trajs)
+            if len(replay_buffer) > 0:
+                dagger_ratio = compute_dagger_ratio(
+                    epoch,
+                    warmup_epochs=max(0, stab_cfg.dagger_start_epoch - 1),
+                    ramp_end_epoch=max(stab_cfg.dagger_start_epoch + 1, int(round(epochs * 0.75))),
+                    min_ratio=0.10,
+                    max_ratio=0.50,
+                )
+
         model.eval()
         model.predictor.train()
-        model.critic.train()
 
         perm = torch.multinomial(train_data.sampling_weights, num_samples=n_train, replacement=True)
         if w_a_start > 0.0 and epoch <= w_a_fade_epochs:
@@ -1105,11 +1162,33 @@ def _run_stabilization_stage(
             b_idx = perm[s_idx * b_sz : (s_idx + 1) * b_sz]
             opt.zero_grad()
 
+            ar1_alpha = (
+                compute_mppi_noise_alpha(
+                    epoch,
+                    int(cfg.training.mppi_noise_warmup_epochs),
+                    int(cfg.training.mppi_noise_ramp_epochs),
+                    float(stab_cfg.stream_a_ar1_alpha),
+                )
+                if stab_cfg.stream_a_ar1_alpha > 0.0
+                else 0.0
+            )
             # Stream A: full-horizon rollout from t_start_a
             loss_a = torch.zeros((), device=device)
             if stab_cfg.stream_a_weight > 0.0:
                 z0_a = train_feats.z_star[b_idx, t_start_a].to(device)
                 u_a = train_data.actions[b_idx, t_start_a : t_len - 1].to(device)
+                if ar1_alpha > 0.0:
+                    ar1_a = sample_ar1_noise(
+                        batch_size=u_a.shape[0],
+                        horizon=u_a.shape[1],
+                        action_dim=u_a.shape[2],
+                        device=device,
+                        beta=float(cfg.mppi.noise_beta),
+                        base_sigma=float(cfg.mppi.noise_sigma),
+                        shoulder_multiplier=float(cfg.mppi.shoulder_sigma_multiplier),
+                        elbow_multiplier=float(cfg.mppi.elbow_sigma_multiplier),
+                    )
+                    u_a = torch.clamp(u_a + ar1_alpha * ar1_a, -1.0, 1.0)
                 z_tgt_a = train_feats.z_star[b_idx, t_start_a + 1 : t_len].to(device)
                 kin_tgt_a = train_data.flat_kinematics[b_idx, t_start_a + 1 : t_len].to(device)
                 pf_a = train_data.phase_flags[b_idx, t_start_a + 1 : t_len].to(device)
@@ -1135,7 +1214,6 @@ def _run_stabilization_stage(
                     target_kin=kin_tgt_a,
                     q_dim=q_dim,
                     joint_count=jc,
-                    critic=model.critic,
                     physical_decoder=model.physical_decoder,
                     fk=fk,
                     step_weights=sw_a,
@@ -1151,8 +1229,6 @@ def _run_stabilization_stage(
                     w_rot_geo=stab_cfg.w_rot_geo,
                     w_rot_frob=stab_cfg.w_rot_frob,
                     w_smooth=stab_cfg.w_smooth,
-                    w_critic=stab_cfg.w_critic,
-                    compute_critic=False,
                 )
 
             # Stream B: H=12 mid-motion + contact-window open-loop rollout
@@ -1161,6 +1237,18 @@ def _run_stabilization_stage(
             idx_h = t_start_b[:, None] + torch.arange(h_b)[None, :]
             z0_b = train_feats.z_star[b_idx, t_start_b].to(device)
             u_b = train_data.actions[b_idx[:, None], idx_h].to(device)
+            if stab_cfg.stream_b_ar1_match_a and ar1_alpha > 0.0:
+                ar1_b = sample_ar1_noise(
+                    batch_size=u_b.shape[0],
+                    horizon=u_b.shape[1],
+                    action_dim=u_b.shape[2],
+                    device=device,
+                    beta=float(cfg.mppi.noise_beta),
+                    base_sigma=float(cfg.mppi.noise_sigma),
+                    shoulder_multiplier=float(cfg.mppi.shoulder_sigma_multiplier),
+                    elbow_multiplier=float(cfg.mppi.elbow_sigma_multiplier),
+                )
+                u_b = torch.clamp(u_b + ar1_alpha * ar1_b, -1.0, 1.0)
             z_tgt_b = train_feats.z_star[b_idx[:, None], idx_h + 1].to(device)
             kin_tgt_b = train_data.flat_kinematics[b_idx[:, None], idx_h + 1].to(device)
             pf_b = train_data.phase_flags[b_idx[:, None], idx_h + 1].to(device)
@@ -1185,7 +1273,6 @@ def _run_stabilization_stage(
                 target_kin=kin_tgt_b,
                 q_dim=q_dim,
                 joint_count=jc,
-                critic=model.critic,
                 physical_decoder=model.physical_decoder,
                 fk=fk,
                 step_weights=sw_b,
@@ -1201,8 +1288,6 @@ def _run_stabilization_stage(
                 w_rot_geo=stab_cfg.w_rot_geo,
                 w_rot_frob=stab_cfg.w_rot_frob,
                 w_smooth=stab_cfg.w_smooth,
-                w_critic=stab_cfg.w_critic,
-                compute_critic=True,
             )
             loss_jac = compute_action_jacobian_hinge(
                 model=model,
@@ -1215,6 +1300,35 @@ def _run_stabilization_stage(
             )
 
             total_loss = stab_cfg.stream_a_weight * loss_a + stab_cfg.stream_b_weight * (loss_b + loss_jac)
+
+            if replay_buffer is not None and dagger_ratio > 0.0 and len(replay_buffer) > 0:
+                cl_batch = replay_buffer.sample_trajectories(
+                    batch_size=min(16, b_sz),
+                    horizon=stab_cfg.dagger_horizon,
+                    device=device,
+                )
+                curr_cl_z = cl_batch["z_init"]
+                cl_acts = cl_batch["actions"]
+                cl_preds: List[torch.Tensor] = []
+                for h_idx in range(cl_acts.shape[1]):
+                    curr_cl_z = model.m1(curr_cl_z, cl_acts[:, h_idx]).predicted_latent
+                    cl_preds.append(curr_cl_z)
+                cl_pred = torch.stack(cl_preds, dim=1)
+                cl_target = cl_batch["targets"]
+                cl_lat_loss = F.mse_loss(cl_pred, cl_target)
+                cl_kin = model.physical_decoder(cl_pred)
+                with torch.no_grad():
+                    tgt_kin = model.physical_decoder(cl_target)
+                cl_pos, tgt_pos = cl_kin[..., :jc], tgt_kin[..., :jc]
+                cl_vel, tgt_vel = cl_kin[..., jc : 2 * jc], tgt_kin[..., jc : 2 * jc]
+                l_pos = F.mse_loss(cl_pos, tgt_pos, reduction="none").sum(dim=-1).mean()
+                l_vel = F.mse_loss(cl_vel, tgt_vel, reduction="none").sum(dim=-1).mean()
+                t_pred_fk = fk.forward_homogeneous(cl_pos)
+                t_gt_fk = fk.forward_homogeneous(tgt_pos)
+                l_ee_p = F.mse_loss(t_pred_fk[..., :3, 3], t_gt_fk[..., :3, 3], reduction="none").sum(dim=-1).mean()
+                l_ee_r = F.mse_loss(t_pred_fk[..., :3, :3], t_gt_fk[..., :3, :3], reduction="none").sum(dim=(-2, -1)).mean()
+                cl_kin_loss = l_pos + l_vel + 40.0 * (l_ee_p + 0.5 * l_ee_r)
+                total_loss = total_loss + float(dagger_ratio) * (cl_lat_loss + 0.5 * cl_kin_loss)
 
             if use_f4b_losses:
                 n_jac = min(16, b_sz)
@@ -1266,7 +1380,7 @@ def _run_stabilization_stage(
             freeze_phase0_and_verify(model, reference_state=ref_state)
 
             ev_res = evaluate_offline_stabilization(model, fk, val_data, val_feats, device=device)
-            score = compute_stabilization_selection_score(ev_res)
+            score = compute_stabilization_selection_score(ev_res, uniform_general=stab_cfg.uniform_general)
             is_best = score < best_score
             if is_best:
                 best_score = score
@@ -1313,8 +1427,7 @@ def _run_stabilization_stage(
                     f"sc={score:.3f}{'*' if is_best else ' '} | tot={ep_acc['loss']:.3f} | "
                     f"t2_H{t2_key}=({t2_long['ee_pos_cm']:.2f}cm,r={t2_long['rot_rad']:.4f}) "
                     f"t15_H1_v={t15_1['vel_mse']:.5f} | "
-                    f"cw=({cw['ee_pos_cm']:.2f}cm,r={cw['rot_rad']:.4f},v={cw['vel_mse']:.4f}) "
-                    f"cstd={cw['critic_std']:.3f}(r={cw['critic_corr']:.2f})",
+                    f"cw=({cw['ee_pos_cm']:.2f}cm,r={cw['rot_rad']:.4f},v={cw['vel_mse']:.4f})",
                     flush=True,
                 )
 

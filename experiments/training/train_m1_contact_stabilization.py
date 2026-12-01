@@ -1,6 +1,6 @@
 """Production CLI for Track C (C6b) + F4b Contact Stabilization & OOD Symplectic Alignment.
 
-Trains ONLY `predictor` and `critic` starting strictly from each seed's untouched
+Trains ONLY `predictor` starting strictly from each seed's untouched
 Phase 1 checkpoint (`checkpoint_phase_1.pt`), while keeping Phase 0 (`encoder`,
 `dynamics`, `sensory_predictor`, `physical_decoder`) 100% frozen with zero drift.
 
@@ -51,15 +51,15 @@ from spwm.utils.reproducibility import set_seed
 
 
 DEFAULT_SEED_DIRS: Dict[int, Path] = {
-    42: Path("results/spwm_v0_12_4_train_m1"),
-    101: Path("results/multiseed/seed_101_m1"),
-    2024: Path("results/multiseed/seed_2024_m1"),
+    42: Path("results/cw_sa_uniform/spwm_seed42"),
+    101: Path("results/cw_sa_uniform/spwm_seed101"),
+    2024: Path("results/cw_sa_uniform/spwm_seed2024"),
 }
 
 DEFAULT_ANN_SEED_DIRS: Dict[int, Path] = {
-    42: Path("results/ann_ablation/seed_42_m1"),
-    101: Path("results/ann_ablation/seed_101_m1"),
-    2024: Path("results/ann_ablation/seed_2024_m1"),
+    42: Path("results/cw_sa_uniform/ann_rate_seed42"),
+    101: Path("results/cw_sa_uniform/ann_rate_seed101"),
+    2024: Path("results/cw_sa_uniform/ann_rate_seed2024"),
 }
 
 
@@ -105,7 +105,7 @@ def _measure_phase0_diff_and_spike_rate(
 
     max_phase0_diff = 0.0
     for name, p in model.named_parameters():
-        if not name.startswith(("predictor.", "critic.")):
+        if not name.startswith("predictor."):
             diff = float((p.detach().cpu().float() - ref_state[name].cpu().float()).abs().max().item())
             if diff > max_phase0_diff:
                 max_phase0_diff = diff
@@ -121,7 +121,6 @@ def _measure_phase0_diff_and_spike_rate(
     frozen_params = total_params - trainable_params
     active_params = int(
         total_params
-        - sum(p.numel() for p in model.critic.parameters())
         - sum(p.numel() for p in model.dynamics.W_vel.parameters())
     )
     return {
@@ -199,7 +198,7 @@ def main() -> None:
         raise FileNotFoundError(f"Unity trajectory dataset directory not found: {dataset_dir}")
 
     stab_cfg = replace(
-        ContactStabilizationConfig(),
+        ContactStabilizationConfig.uniform(),
         c6b_epochs=int(args.c6b_epochs),
         mid_snapshot_epoch=min(25, int(args.c6b_epochs)),
         f4b_epochs=int(args.f4b_epochs),
@@ -345,8 +344,7 @@ def main() -> None:
             f"{rate_label}={parity['mean_alif_firing_rate'] * 100:.2f}% | "
             f"t2_H{offline_val['t2_ol']['max_h']}=({t2_long['ee_pos_cm']:.2f}cm, r={t2_long['rot_rad']:.4f}) | "
             f"t15_H1_v={t15_1['vel_mse']:.5f} | "
-            f"CW_OL=({cw['ee_pos_cm']:.2f}cm, r={cw['rot_rad']:.4f}, v={cw['vel_mse']:.4f}) | "
-            f"c_std={cw['critic_std']:.3f} (r={cw['critic_corr']:.3f})"
+            f"CW_OL=({cw['ee_pos_cm']:.2f}cm, r={cw['rot_rad']:.4f}, v={cw['vel_mse']:.4f})"
         )
 
     if args.summary_json is not None:

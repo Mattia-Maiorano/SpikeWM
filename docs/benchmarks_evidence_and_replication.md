@@ -1,198 +1,231 @@
-# 03 — Benchmarks, Verified Evidence & Replication Runbook (`v0.15.0`)
+# 03 — Verified Benchmarks, Evidence & Replication (SSOT Mirror, `N = 300`)
 
-All primary closed-loop control metrics (`v0.15.0`) execute inside live synchronous **Unity `6000.5.7f1` PhysX 4 Featherstone + 3D `EventCameraLogDiff.compute` Physics-in-the-Loop (`--unity-pil`)** ([UnityClosedLoopBridge.cs](../sim/Assets/Scripts/UnityClosedLoopBridge.cs), [unity_env.py](../spwm/data/unity_env.py)), under the aligned protocol: `t_contact = obs0.grasp_lock_step` (strict assert `== p1[0] + 7`), `t == t_contact` `< 3.0 cm` proximity-gated latching + mandatory `payload_attached == True`, `[t_contact - 20, t_contact + 10]` loaded heft, `u_exec` parity, synchronized `step_grounded` (`dyn_state.z_prev = curr_z.detach()`), 3-branch residual-gated handover (`HO2` RGH), density-gated `_suppress_sparse_speckle`, identical `CW→SA` M1 contact-stabilization training applied to both `SPWM` and `ANN-Rate` (`results/cw_sa_aligned/`), and identical `N=25` validation-split (`[3200, 3224]`) checkpoint selection across all models prior to unseen test evaluation (`[3600, 3649]`).
-
-An episode's grasp success follows the strict 4-criterion definition in [training_curriculum_and_mppi.md](../docs/training_curriculum_and_mppi.md) Section 4.
-
-**SSOT Evidence:** [PAPER_TABLES_SUMMARY.md](../results/unity_pil/PAPER_TABLES_SUMMARY.md), [table1_open_loop_metrics.json](../results/unity_pil/table1_open_loop_metrics.json), [table2_table3_summary.json](../results/unity_pil/table2_table3_summary.json), [table4_robustness_summary.json](../results/unity_pil/table4_robustness_summary.json), [val_checkpoint_selection.json](../results/unity_pil/val_checkpoint_selection.json), [paired_significance_tests.json](../results/unity_pil/paired_significance_tests.json), [coincidence_filter_ablation_summary.json](../results/unity_pil/coincidence_filter_ablation/coincidence_filter_ablation_summary.json), [forensics_and_fig2_fig4.json](../results/unity_pil/forensics_and_fig2_fig4.json), [energy_profiling_metrics.json](../results/energy_profiling/energy_profiling_metrics.json), and [audit_summary.json](../results/ann_ablation/tuning_audit_seed42/audit_summary.json).
-
-> **Dataset Generation:** To regenerate `sim/ExportedTrajectories/` (`4,000` `.json.gz` episodes via Unity headless batchmode), run `./scripts/run_pipeline.sh sim-data`.
+Every numerical value in this document mirrors [`results/final_paper_ssot_n300.json`](../results/final_paper_ssot_n300.json) 1-to-1. All closed-loop benchmarks run in synchronous **Unity `6000.5.7f1` PhysX 4** with Guardrail 2 deterministic seeding (`model_seed * 100000 + traj_id`), universal coincidence filtering ON, `final_rot_error_rad`, and zero Unity PIL checkpoint screening. Statistical significance uses paired Exact McNemar (`p_McN`) for binary task success and two-sided Wilcoxon signed-rank (`p_W`) with 10,000-bootstrap 95% CIs for continuous errors.
 
 ---
 
-## 1. Contact Stabilization Parity (`SPWM` vs. `ANN-Rate`) & Equalized `N=25` Validation Selection
+## 1. Table I — Nominal Closed-Loop Reaching, Latching & Lifting (`Test [3600, 3699]`, `N = 300` Pooled)
 
-### 1.1 Two-Stage `C6b -> F4b` Contact Stabilization Parity (`[3200, 3399]` Offline Val, `--val-end 3400` Default)
-Both `SPWM` ([s42](../results/cw_sa_aligned/spwm_seed42/contact_stabilization_metrics.json), [s101](../results/cw_sa_aligned/spwm_seed101/contact_stabilization_metrics.json), [s2024](../results/cw_sa_aligned/spwm_seed2024/contact_stabilization_metrics.json)) and `ANN-Rate` ([s42](../results/cw_sa_aligned/ann_rate_seed42/contact_stabilization_metrics.json), [s101](../results/cw_sa_aligned/ann_rate_seed101/contact_stabilization_metrics.json), [s2024](../results/cw_sa_aligned/ann_rate_seed2024/contact_stabilization_metrics.json)) are trained from their untouched Phase 1 checkpoints (`checkpoint_phase_1.pt`) using the exact same `C6b` (50 ep) $\to$ `F4b` (30 ep) objective (`392,141` total / `317,900` active inference params: `224,993` trainable `predictor + critic`, `167,148` frozen Phase 0):
+Universal coincidence filter clean-frame false-activation rate across all `159,476` Nominal frames: **`0.097%`** (`154 / 159,476`).
 
-| Model / Seed | Phase 0 Max Diff | ALIF / Mean Rate | `C6b` Best Ep / Score | `F4b` Best Ep / Score | `t2 H=100` EE / Vel | `t15 H=1` Vel MSE | `cw_ol` EE / Vel / `q5` Vel | Critic Std (`Corr`) | Wall-Clock (`MPS`) |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`SPWM` (`42`)** | **`0.00e+00`** | `12.26%` | `50` / `4.456` | `30` / `4.505` | `1.09 cm` / `0.00796` | `0.01778` | `1.53 cm` / `0.01176` / `0.00742` | `0.0405` (`0.320`) | `—` |
-| **`SPWM` (`101`)** | **`0.00e+00`** | `12.23%` | `50` / `4.569` | `30` / `4.530` | `1.12 cm` / `0.00778` | `0.01709` | `1.54 cm` / `0.01135` / `0.01020` | `0.0412` (`0.328`) | `458.2 s` |
-| **`SPWM` (`2024`)** | **`0.00e+00`** | `11.91%` | `50` / `4.469` | `30` / `4.487` | `1.10 cm` / `0.00787` | `0.01583` | `1.56 cm` / `0.01150` / `0.00820` | `0.0350` (`0.314`) | `458.7 s` |
-| `ANN-Rate` (`42`) | **`0.00e+00`** | `49.45%` | `50` / `4.327` | `30` / `4.360` | `1.10 cm` / `0.00834` | `0.01812` | `1.41 cm` / `0.01140` / `0.00512` | `0.0478` (`0.304`) | `456.3 s` |
-| `ANN-Rate` (`101`) | **`0.00e+00`** | `49.90%` | `50` / `4.588` | `30` / `4.472` | `1.12 cm` / `0.00829` | `0.02054` | `1.45 cm` / `0.01222` / `0.00495` | `0.0503` (`0.279`) | `455.5 s` |
-| `ANN-Rate` (`2024`) | **`0.00e+00`** | `49.50%` | `50` / `4.383` | `30` / `4.513` | `1.08 cm` / `0.00830` | `0.02358` | `1.41 cm` / `0.01164` / `0.00603` | `0.0390` (`0.297`) | `457.7 s` |
-
-*(Additional scalars: `SPWM` `t2 H=100` rotation errors `0.0403 / 0.0405 / 0.0403 rad`, `cw_ol` rotation errors `0.0489 / 0.0481 / 0.0484 rad`, `pred_norm = 8.55 / 15.83 / 16.32`, `diss_b_mean = -0.208 / -0.881 / -0.900`. `ANN-Rate` `t2 H=100` rotation errors `0.0407 / 0.0405 / 0.0408 rad`, `cw_ol` rotation errors `0.0462 / 0.0456 / 0.0463 rad`, `pred_norm = 18.01 / 18.21 / 19.65`, `diss_b_mean = -1.027 / -1.045 / -1.137`.)*
-
-### 1.2 Equalized Unity PhysX 4 `N=25` Validation Selection (`[3200, 3224]`)
-Before any test evaluation on `[3600, 3649]`, all candidate checkpoints were evaluated identically inside synchronous Unity PhysX 4 on `[3200, 3224]` ([val_checkpoint_selection.json](../results/unity_pil/val_checkpoint_selection.json)):
-
-| Model | Selected Checkpoints (`42 / 101 / 2024`) | Val `Succ%` (`[3200, 3224]`) | Val Mean ± Std (`%`) |
-| :--- | :--- | :---: | :---: |
-| **`SPWM (CW→SA)`** | `best_model` / `checkpoint_phase_4` / `checkpoint_phase_4` | `68.0 / 84.0 / 64.0` | **`72.0 ± 10.6`** |
-| `ANN-Rate (Pre-CW→SA)` | `checkpoint_phase_4` / `checkpoint_phase_4` / `best_model` | `68.0 / 48.0 / 76.0` | `64.0 ± 14.4` |
-| `ANN-Rate (CW→SA)` | `model` / `checkpoint_phase_3` / `checkpoint_phase_3` | `72.0 / 56.0 / 44.0` | `57.3 ± 14.0` |
-| `Deep GRU` | `model` / `model` / `model` | `72.0 / 36.0 / 56.0` | `54.7 ± 18.0` |
-| `Continuous RSSM` | `model` / `model_pre_dagger_60ep` / `model_pre_dagger_60ep` | `8.0 / 16.0 / 20.0` | `14.7 ± 6.1` |
-
----
-
-## 2. Table 1 — Open-Loop SSOT Rollout ($N=400$ Test `[3600, 3999]`, $t_{\text{start}}=4$)
-
-From [table1_open_loop_metrics.json](../results/unity_pil/table1_open_loop_metrics.json):
-
-| Model Architecture | Params (Active) | Seeds | Pos $H=1$ | Pos $H=10$ | Pos $H=50$ | Pos $H=100$ | Vel $H=1$ | Vel $H=10$ | Vel $H=100$ | Overall L2 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Continuous ConvLSTM | `296,892` | `42` | `0.00002 ± 0.00001` | **`0.00012 ± 0.00014`** | **`0.00150 ± 0.00675`** | `0.00707 ± 0.00428` | `0.00147 ± 0.00040` | **`0.00553 ± 0.00845`** | `0.33696 ± 0.28924` | `0.0660` |
-| Deep GRU | `338,868` | `3` | `0.00003 ± 0.00002` | `0.00147 ± 0.00243` | `0.00195 ± 0.00649` | `0.00469 ± 0.00439` | `0.00203 ± 0.00166` | `0.01852 ± 0.02041` | `0.08716 ± 0.04571` | `0.0890` |
-| Continuous RSSM | `380,460` | `3` | **`0.00001 ± 0.00000`** | `0.00029 ± 0.00046` | `0.00168 ± 0.00685` | `0.00145 ± 0.00283` | **`0.00037 ± 0.00015`** | `0.01699 ± 0.03169` | `0.02103 ± 0.02476` | `0.0621` |
-| ANN-Rate (`CW→SA`) | `392,141 (317,900)` | `3` | `0.00015 ± 0.00007` | `0.00034 ± 0.00054` | `0.00166 ± 0.00713` | `0.00124 ± 0.00264` | `0.00105 ± 0.00010` | `0.01187 ± 0.02360` | `0.00552 ± 0.01820` | `0.0622` |
-| **SPWM (`CW→SA`)** | `392,141 (317,900)` | `3` | `0.00009 ± 0.00008` | `0.00045 ± 0.00082` | `0.00154 ± 0.00700` | **`0.00106 ± 0.00261`** | `0.00175 ± 0.00061` | `0.00794 ± 0.01602` | **`0.00522 ± 0.01765`** | **`0.0593`** |
-
----
-
-## 3. Table 2 & Table 3 — Unity PhysX 4 Closed-Loop PIL Nominal Control & Ablations (`[3600, 3649]`)
-
-### 3.1 Table 2 — 3-Seed Closed-Loop PIL Across Models & Operating Regimes (`N=50` × `3` Seeds)
-From [table2_table3_summary.json](../results/unity_pil/table2_table3_summary.json):
-
-| Method (`50` Test Episodes `[3600, 3649]`) | Regime | Prox. Attach (%) | PIL Succ (%) | Min Err (cm) | Term Err (cm) | Final Rot (rad) | $\|\Delta^2 q\|$ | Flips | Latency (ms) | $w>0$ Ep / Step (%) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| *Privileged Jacobian-IK + PD (Oracle)* | *Classical* | *`100.0`* | *`26.0`* | *`0.56`* | *`2.49`* | *—* | *`0.00479`* | *`13.0`* | *`5.15`* | *—* |
-| Reactive BC (`322,210` params, Seed 42) | `1-seed` | `60.0` | `8.0` | `1.38` | `4.71` | — | `0.00634` | `28.9` | `3.23` | — |
-| Continuous RSSM | OL | `74.7 ± 4.6` | `9.3 ± 1.2` | `0.87 ± 0.01` | `3.56 ± 0.15` | `0.0685 ± 0.0002` | `0.02920` | `64.8` | `31.48` | `0.0 / 0.0` |
-| Continuous RSSM | Un-gated | `79.3 ± 3.1` | `10.0 ± 4.0` | `0.84 ± 0.01` | `3.52 ± 0.44` | `0.0652 ± 0.0013` | `0.02914` | `64.3` | `31.58` | `100.0 / 100.0` |
-| Continuous RSSM | RGH | `76.0 ± 3.5` | `10.7 ± 4.2` | `0.86 ± 0.03` | `3.49 ± 0.23` | `0.0652 ± 0.0034` | `0.02910` | `64.9` | `31.50` | `95.3 / 34.1` |
-| Deep GRU | OL | `83.3 ± 14.0` | `47.3 ± 11.0` | `0.92 ± 0.30` | `2.57 ± 0.26` | `0.0494 ± 0.0081` | **`0.00445`** | **`15.7`** | `38.82` | `0.0 / 0.0` |
-| Deep GRU | Un-gated | `72.0 ± 18.3` | `24.7 ± 16.0` | `1.03 ± 0.21` | `3.36 ± 0.39` | `0.0693 ± 0.0170` | `0.00657` | `24.8` | `38.88` | `100.0 / 100.0` |
-| Deep GRU | RGH | `83.3 ± 15.0` | `50.0 ± 14.4` | `0.92 ± 0.30` | `2.51 ± 0.31` | `0.0495 ± 0.0087` | `0.00453` | **`15.7`** | `38.90` | `38.0 / 8.4` |
-| ANN-Rate (`CW→SA`) | OL | **`93.3 ± 3.1`** | `40.7 ± 12.9` | `0.59 ± 0.11` | `2.41 ± 0.48` | `0.0435 ± 0.0081` | `0.00886` | `30.2` | **`22.37`** | `0.0 / 0.0` |
-| ANN-Rate (`CW→SA`) | RGH | `91.3 ± 4.6` | `38.0 ± 12.2` | `0.63 ± 0.10` | `2.60 ± 0.57` | `0.0423 ± 0.0082` | `0.00903` | `31.0` | **`22.36`** | `6.0 / 1.2` |
-| *ANN-Rate (Pre-`CW→SA`)* | *RGH* | *`80.7 ± 6.4`* | *`50.0 ± 14.4`* | *`0.91 ± 0.25`* | *`2.57 ± 0.70`* | *`0.0598 ± 0.0137`* | *`0.00764`* | *`27.6`* | *`22.41`* | *`8.0 / 1.3`* |
-| SPWM (`CW→SA`) | OL | `90.7 ± 1.2` | **`62.0 ± 7.2`** | `0.44 ± 0.09` | **`1.53 ± 0.08`** | **`0.0351 ± 0.0055`** | `0.00704` | `29.2` | **`22.37`** | `0.0 / 0.0` |
-| **SPWM (`CW→SA`)** | **RGH** | **`93.3 ± 3.1`** | **`62.0 ± 12.5`** | **`0.43 ± 0.03`** | `1.54 ± 0.04` | **`0.0351 ± 0.0052`** | `0.00705` | `29.1` | **`22.37`** | `26.0 / 6.2` |
-
-### 3.2 Table 3 — 3-Seed 6-Stage Disentangled SPWM Ablation Progression (`[3600, 3649]`)
-From [table2_table3_summary.json](../results/unity_pil/table2_table3_summary.json):
-
-| Ablation Stage (Seeds `42 / 101 / 2024`) | Prox. Attach (%) | PIL Succ (%) | Min Err (cm) | Term Err (cm) | Final Rot (rad) | $\|\Delta^2 q\|$ | Flips | $w>0$ Ep / Step (%) |
+| Model (Mode) | Task Success (%) `[42/101/2024]` | Latch (%) | Min EE (cm) | Term EE (cm) | Final Rot (rad) | Mean $|\ddot{q}|$ | Dir. Flips | Latency (ms) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| 1. Phase 1 Base (Unsmoothed) | `74.0 ± 7.2` | `0.7 ± 1.2` | `0.91 ± 0.09` | `5.52 ± 0.64` | `0.0516` | `0.00898` | `33.6` | `0.0 / 0.0` |
-| 2. + Smooth MPPI Controls | `76.0 ± 9.2` | `2.0 ± 2.0` | `1.03 ± 0.07` | `5.86 ± 0.55` | `0.0488` | `0.00852` | `30.5` | `0.0 / 0.0` |
-| 3. + Aligned `CW→SA` Stabilization | `90.7 ± 1.2` | `5.3 ± 1.2` | `0.63 ± 0.06` | `4.09 ± 0.60` | `0.0283` | **`0.00682`** | `31.8` | `0.0 / 0.0` |
-| 4. + $N=25$ Val Selection | `92.7 ± 3.1` | `6.7 ± 4.2` | `0.61 ± 0.00` | `4.17 ± 0.69` | **`0.0268`** | `0.00685` | `31.2` | `0.0 / 0.0` |
-| 5. + 2-Stage SE(3) Lookahead (OL) | `90.7 ± 1.2` | **`62.0 ± 7.2`** | `0.44 ± 0.09` | **`1.53 ± 0.08`** | `0.0351` | `0.00704` | `29.2` | `0.0 / 0.0` |
-| **6. + 3-Branch RGH (Full SPWM)** | **`93.3 ± 3.1`** | **`62.0 ± 12.5`** | **`0.43 ± 0.03`** | `1.54 ± 0.04` | `0.0351` | `0.00705` | **`29.1`** | `26.0 / 6.2` |
+| *Priv. Jac-IK + PD (Oracle, 3.0×/1.0× native drives, `N = 100`)* | *99.0* | *100.0* | *0.12* | *0.20* | *0.0144* | *0.0256* | *57.1* | *5.59* |
+| Reactive BC (`N = 100`) | `8.0` | `50.0` | `1.48` | `4.99` | `0.1499` | `0.0063` | `29.1` | `3.58` |
+| Cont. RSSM (`pre_dagger_60ep`, `TR`) | `10.3 ± 2.1` `[12/8/11]` | `81.3` | `0.80` | `3.31` | `0.0747` | `0.0285` | `63.9` | `31.72` |
+| Cont. RSSM (`pre_dagger_60ep`, `OL`) | `11.3 ± 3.2` `[10/9/15]` | `79.3` | `0.82` | `3.36` | `0.0746` | `0.0286` | `63.8` | `31.81` |
+| Cont. RSSM (`pre_dagger_60ep`, `Un-Gated`) | `8.7 ± 2.5` `[9/6/11]` | `85.3` | `0.77` | `3.53` | `0.0773` | `0.0285` | `63.1` | `31.73` |
+| Deep GRU (`TR`) | `53.0 ± 8.5` `[61/44/54]` | `84.0` | `0.92` | `2.51` | `0.0574` | `0.0044` | `16.8` | `39.20` |
+| Deep GRU (`OL`) | `48.0 ± 8.9` `[58/41/45]` | `84.7` | `0.88` | `2.46` | `0.0585` | `0.0045` | `16.6` | `39.17` |
+| Deep GRU (`Un-Gated`) | `25.3 ± 17.2` `[45/13/18]` | `74.7` | `1.01` | `3.21` | `0.0751` | `0.0066` | `25.4` | `39.13` |
+| Cont. RSSM (`50ep Eq. S`, `TR`) | `6.3 ± 3.5` `[6/3/10]` | `79.3` | `0.82` | `3.27` | `0.0741` | `0.0316` | `64.4` | `31.72` |
+| Cont. RSSM (`50ep Eq. S`, `OL`) | `8.7 ± 4.9` `[11/3/12]` | `78.0` | `0.84` | `3.27` | `0.0779` | `0.0315` | `64.4` | `31.68` |
+| Cont. RSSM (`50ep Eq. S`, `Un-Gated`) | `5.3 ± 2.1` `[7/3/6]` | `81.3` | `0.86` | `3.44` | `0.0861` | `0.0317` | `63.5` | `31.71` |
+| Deep GRU (`50ep Eq. val_loss`, `TR`) | `66.3 ± 9.9` `[73/55/71]` | `95.3` | `0.63` | `1.89` | `0.0452` | `0.0045` | `17.4` | `39.13` |
+| Deep GRU (`50ep Eq. val_loss`, `OL`) | `61.7 ± 17.0` `[72/42/71]` | `95.3` | `0.64` | `1.93` | `0.0484` | `0.0046` | `16.9` | `39.22` |
+| Deep GRU (`50ep Eq. val_loss`, `Un-Gated`) | `47.7 ± 19.7` `[70/40/33]` | `82.3` | `0.77` | `2.32` | `0.0655` | `0.0059` | `24.3` | `39.22` |
+| Deep GRU (`50ep Eq. S`, `TR`) | **`68.3 ± 12.7`** `[78/54/73]` | `94.0` | `0.65` | `1.89` | `0.0461` | `0.0045` | `17.5` | `39.16` |
+| Deep GRU (`50ep Eq. S`, `OL`) | `64.7 ± 17.9` `[76/44/74]` | `95.0` | `0.63` | `1.88` | `0.0475` | `0.0046` | `17.0` | `39.03` |
+| Deep GRU (`50ep Eq. S`, `Un-Gated`) | `43.0 ± 17.3` `[63/34/32]` | `81.7` | `0.79` | `2.45` | `0.0647` | `0.0060` | `24.7` | `39.04` |
+| ANN-Rate (`Pre-CW`, `TR`) | `20.7 ± 14.5` `[30/4/28]` | `71.7` | `1.06` | `4.57` | `0.0548` | `0.0107` | `35.1` | `22.65` |
+| ANN-Rate (`Pre-CW`, `OL`) | `19.7 ± 12.7` `[27/5/27]` | `72.3` | `1.04` | `4.70` | `0.0570` | `0.0106` | `34.4` | `22.67` |
+| ANN-Rate (`Uniform SA`, `TR`) | `46.3 ± 23.1` `[68/49/22]` | `97.3` | `0.54` | `2.50` | `0.0506` | `0.0062` | `23.4` | `22.65` |
+| ANN-Rate (`Uniform SA`, `OL`) | `47.3 ± 19.5` `[67/47/28]` | `94.7` | `0.55` | `2.56` | `0.0511` | `0.0062` | `23.0` | `22.47` |
+| ANN-Rate (`Uniform SA`, `Un-Gated`) | `0.7 ± 0.6` `[1/1/0]` | `28.3` | `0.79` | `5.79` | `0.1136` | `0.0119` | `29.1` | `22.28` |
+| **SPWM (`Uniform SA`, `OL`)** | `58.7 ± 7.1` `[65/60/51]` | `92.7` | **`0.45`** | **`1.45`** | `0.0470` | `0.0071` | `29.6` | `22.47` |
+| SPWM (`Uniform SA`, `Un-Gated`) | `7.3 ± 6.1` `[2/14/6]` | `57.3` | `0.72` | `5.17` | `0.1590` | `0.0075` | `31.3` | `22.48` |
+| **SPWM (`Uniform SA`, `TR` — Primary)** | **`63.0 ± 15.6`** `[72/72/45]` | `93.3` | **`0.45`** | `1.56` | **`0.0456`** | `0.0070` | `30.1` | `22.43` |
+
+*Note on ANN-Rate recovery:* Uniform `CW → SA` lifts `ANN-Rate (TR)` by **`+25.6 pp`** (`20.7% → 46.3%`). However, under active perception (`t2_ap_100`), `ANN-Rate` drifts to `4.28 / 5.73 / 16.44 cm` across seeds `42 / 101 / 2024` vs. SPWM's `3.83 / 2.89 / 2.53 cm`, despite `ANN-Rate` achieving slightly lower offline open-loop `cw_ol` (`1.37–1.45 cm`).
+
+### Paired Significance Tests vs. `SPWM (Uniform SA, TR)` (`N = 300`)
+
+| Comparison | `Δ Success` (`p_McN`) | `Δ Min EE` (cm) `[95% CI]` (`p_W`) | `Δ Term EE` (cm) `[95% CI]` (`p_W`) |
+| :--- | :---: | :---: | :---: |
+| vs. `Deep GRU (TR)` | **`+10.0 pp`** (`0.0120`) | **`−0.47`** `[-0.56, -0.38]` (`1.36e-25`) | **`−0.95`** `[-1.19, -0.72]` (`3.25e-15`) |
+| vs. `Deep GRU (50ep Eq. S, TR)` | `−5.3 pp` (`0.171`, NS) | **`−0.20`** `[-0.27, -0.13]` (`3.33e-09`) | `−0.33` `[-0.54, -0.13]` (`0.143`) |
+| vs. `Deep GRU (50ep Eq. val_loss, TR)` | `−3.3 pp` (`0.403`, NS) | **`−0.18`** `[-0.25, -0.12]` (`2.85e-08`) | `−0.33` `[-0.54, -0.14]` (`0.128`) |
+| vs. `ANN-Rate (Uniform SA, TR)` | **`+16.7 pp`** (`2.02e-06`) | **`−0.09`** `[-0.13, -0.05]` (`4.19e-06`) | **`−0.94`** `[-1.15, -0.73]` (`2.59e-19`) |
+| vs. `Cont. RSSM (TR)` | **`+52.7 pp`** (`9.14e-36`) | **`−0.34`** `[-0.40, -0.28]` (`1.26e-24`) | **`−1.75`** `[-1.99, -1.54]` (`2.48e-35`) |
+| vs. `Cont. RSSM (50ep Eq. S, TR)` | **`+56.7 pp`** (`6.51e-43`) | **`−0.36`** `[-0.42, -0.31]` (`6.11e-30`) | **`−1.71`** `[-1.93, -1.49]` (`5.17e-35`) |
+| vs. `SPWM (Un-Gated)` | **`+55.7 pp`** (`2.47e-41`) | **`−0.27`** `[-0.32, -0.22]` (`1.69e-25`) | **`−3.62`** `[-3.94, -3.29]` (`1.02e-46`) |
+| vs. `SPWM (OL)` | `+4.3 pp` (`0.177`) | `+0.003` `[-0.02, +0.03]` (`0.809`) | `+0.11` `[-0.02, +0.23]` (`7.15e-03`) |
 
 ---
 
-## 4. Table 4 — Zero-Shot OOD Robustness (`5` Conditions × `N=150`, Pooled `N=750`) & Statistical Significance
+## 2. Table II — Multi-Horizon Open-Loop Rollout Fidelity (`Test [3600, 4000)`, `N = 400`, 3-Seed Mean ± Std)
 
-### 4.1 Table 4 — 5-Condition Unity PhysX 4 OOD Robustness Suite (`[3600, 3649]`)
-From [table4_robustness_summary.json](../results/unity_pil/table4_robustness_summary.json) (cell format: `Succ ± Std (%)` / `Min cm` / `Term cm`):
+| Architecture (Seeds) | `H = 1` Pos MSE | `H = 10` Pos MSE | `H = 50` Pos MSE | `H = 100` Pos MSE | `H = 1` Vel MSE | `H = 10` Vel MSE | `H = 100` Vel MSE | Overall L2 (rad) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **SPWM** (`3`) | `0.00009 ± 0.00001` | `0.00048 ± 0.00002` | `0.00154 ± 0.00010` | **`0.00106 ± 0.00006`** | `0.00220 ± 0.00182` | `0.00792 ± 0.00215` | **`0.00558 ± 0.00022`** | **`0.05987 ± 0.00258`** |
+| ANN-Rate (`3`) | `0.00016 ± 0.00007` | `0.00041 ± 0.00004` | `0.00169 ± 0.00009` | `0.00118 ± 0.00016` | `0.00094 ± 0.00095` | `0.01288 ± 0.00237` | `0.00621 ± 0.00066` | `0.06312 ± 0.00128` |
+| Cont. RSSM (`3`) | `0.00001 ± 0.00001` | `0.00029 ± 0.00006` | `0.00166 ± 0.00002` | `0.00145 ± 0.00009` | `0.00033 ± 0.00017` | `0.01659 ± 0.00244` | `0.02101 ± 0.00044` | `0.06072 ± 0.00136` |
+| Deep GRU (`3`) | `0.00003 ± 0.00001` | `0.00147 ± 0.00044` | `0.00195 ± 0.00003` | `0.00469 ± 0.00048` | `0.00203 ± 0.00019` | `0.01852 ± 0.00237` | `0.08716 ± 0.01445` | `0.08903 ± 0.00010` |
+| Cont. RSSM (`50ep Eq. S`, `3`) | `0.00001 ± 0.00000` | `0.00016 ± 0.00004` | `0.00158 ± 0.00003` | `0.00153 ± 0.00018` | `0.00035 ± 0.00018` | `0.01659 ± 0.00392` | `0.02585 ± 0.00083` | `0.05597 ± 0.00061` |
+| Deep GRU (`50ep Eq. S`, `3`) | `0.00003 ± 0.00001` | `0.00114 ± 0.00024` | `0.00179 ± 0.00004` | `0.00499 ± 0.00028` | `0.00279 ± 0.00035` | `0.01921 ± 0.00233` | `0.09814 ± 0.01176` | `0.08036 ± 0.00061` |
+| ConvLSTM (`1`) | `0.00002` | `0.00012` | `0.00150` | `0.00707` | `0.00147` | `0.00553` | `0.33696` | `0.06597` |
 
-| Condition | SPWM (RGH) | SPWM (OL) | ANN-Rate (`CW→SA`, RGH) | ANN-Rate (`Pre-CW→SA`, RGH) | Deep GRU (RGH) | Deep GRU (OL) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Nominal Baseline** | `59.3 ± 6.4%` / **`0.45 / 1.51`** | **`60.7 ± 6.4%`** / `0.45 / 1.58` | `36.0 ± 8.7%` / `0.62 / 2.41` | `52.7 ± 15.5%` / `0.92 / 2.41` | `49.3 ± 13.3%` / `0.91 / 2.56` | `46.0 ± 10.4%` / `0.92 / 2.58` |
-| **Sensory Noise (`1.0%`)** | **`60.7 ± 7.6%`** / **`0.46 / 1.59`** | **`60.7 ± 6.1%`** / `0.47 / 1.68` | `37.3 ± 8.1%` / `0.62 / 2.49` | `47.3 ± 17.2%` / `0.92 / 2.45` | `28.0 ± 14.0%` / `1.40 / 3.51` | `26.7 ± 20.2%` / `1.47 / 3.54` |
-| **Payload Extrap. (`4.80 kg`)** | **`46.7 ± 16.8%`** / `0.52 / 1.71` | `45.3 ± 6.1%` / **`0.51 / 1.67`** | `26.0 ± 11.1%` / `0.63 / 2.51` | `24.7 ± 12.9%` / `1.02 / 2.96` | `34.0 ± 5.3%` / `1.04 / 2.94` | `34.0 ± 15.9%` / `1.04 / 2.97` |
-| **Actuator Drift (`0.80× Fric`)** | **`70.0 ± 6.0%`** / **`0.42 / 1.43`** | `62.7 ± 4.6%` / `0.46 / 1.52` | `44.0 ± 12.2%` / `0.64 / 2.45` | `52.0 ± 14.4%` / `0.89 / 2.42` | `50.7 ± 11.0%` / `0.86 / 2.50` | `50.0 ± 12.0%` / `0.85 / 2.49` |
-| **Actuator Drift (`1.20× Fric`)** | `50.0 ± 4.0%` / **`0.47`** / `1.59` | **`52.0 ± 5.3%`** / `0.48` / **`1.57`** | `39.3 ± 2.3%` / `0.62 / 2.45` | `39.3 ± 14.0%` / `0.96 / 2.59` | `43.3 ± 14.0%` / `0.91 / 2.57` | `44.0 ± 15.1%` / `0.90 / 2.59` |
-| **Pooled (`N=750`)** | **`57.3%`** / **`0.47 / 1.56`** | `56.3%` / `0.47 / 1.60` | `36.5%` / `0.63 / 2.46` | `43.2%` / `0.94 / 2.57` | `41.1%` / `1.03 / 2.82` | `40.1%` / `1.04 / 2.83` |
+---
 
-### 4.2 Exact McNemar & 10,000-Bootstrap Wilcoxon Paired Significance Tests
-From [paired_significance_tests.json](../results/unity_pil/paired_significance_tests.json):
+## 3. Table III — Six-Stage SPWM Component Ablation (`Test [3600, 3699]`, `N = 300`)
 
-| Scope (`N`) | Comparison (`A vs. B`) | `A vs. B Succ%` ($\Delta$ pp) | Exact McNemar $p$ | Min Err Diff `A - B` (`95% Boot CI`, cm) | Wilcoxon Min $p$ | Term Err Diff `A - B` (`95% Boot CI`, cm) | Wilcoxon Term $p$ |
+| Stage | Configuration | Task Success (%) | Latch (%) | Min EE (cm) | Term EE (cm) | Final Rot (rad) | Mean $|\ddot{q}|$ | Dir. Flips |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 1 | Phase 1 (`M1`, unsmooth MPPI, no lookahead, `OL`) | `1.3 ± 1.5` | `76.3` | `0.89` | `5.65` | `0.0752` | `0.0090` | `34.3` |
+| 2 | `+` Smooth MPPI (`max_action_delta=0.10`, accel/jerk/limit) | `0.0 ± 0.0` | `79.0` | `0.89` | `5.94` | `0.0814` | `0.0086` | `31.5` |
+| 3 | `+` Uniform `CW` (`checkpoint_phase_3.pt`) | `9.7 ± 5.9` | `92.3` | `0.61` | `3.88` | `0.0656` | `0.0103` | `42.3` |
+| 4 | `+` Uniform `SA` (`checkpoint_phase_4.pt`) | `4.3 ± 2.3` | `94.0` | `0.57` | `4.22` | `0.0772` | `0.0069` | `32.0` |
+| 5 | `+` 2-Stage SE(3) Lookahead (`OL`) | `58.7 ± 7.1` | `92.7` | `0.45` | **`1.45`** | `0.0470` | `0.0071` | `29.6` |
+| 6 | **`+` Target-Agnostic Trust-Region Gate (`TR`, Primary)** | **`63.0 ± 15.6`** | `93.3` | **`0.45`** | `1.56` | **`0.0456`** | `0.0070` | `30.1` |
+
+---
+
+## 4. Table IV — 5-Regime Zero-Shot OOD Stress Suite (`N = 300`/Regime, `N = 1,500` Pooled, Universal Filter ON)
+
+Universal coincidence filter trigger rates per regime: `Nominal = 0.097%` (`154 / 159,476`), `1.0% Noise = 99.343%` (`82,661 / 83,208`), `4.80 kg = 0.082%` (`68 / 83,208`), `0.80× Drift = 0.060%` (`50 / 83,208`), `1.20× Drift = 0.041%` (`34 / 83,208`).
+
+| Model (Mode) | Nominal (%) | 1.0% Noise (%) | 4.80 kg Payload (%) | 0.80× Drift (%) | 1.20× Drift (%) | **Pooled `N=1,500` (%)** | Pooled Term EE (cm) | Paired vs. SPWM `TR` (`p_McN` / `Δ Term EE [95% CI]`, `p_W`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **SPWM (`TR`)** | **`63.0 ± 15.6`** | `64.3 ± 17.2` | `46.3 ± 12.7` | **`70.0 ± 5.6`** | `49.7 ± 13.8` | **`58.7`** | `1.55` | — |
+| **SPWM (`OL`)** | `58.7 ± 7.1` | **`65.3 ± 5.1`** | **`47.0 ± 7.9`** | `69.0 ± 6.0` | **`53.3 ± 6.4`** | **`58.7`** | **`1.44`** | `+0.0 pp` (`1.00`) / `+0.11 [+0.07, +0.16] cm` (`2.05e-10`) |
+| Deep GRU (`TR`) | `53.0 ± 8.5` | `44.3 ± 6.4` | `36.7 ± 10.0` | `55.0 ± 6.1` | `46.7 ± 11.5` | `47.1` | `2.64` | **`+11.5 pp`** (`1.11e-11`) / **`−1.09 [-1.19, -0.98] cm`** (`1.44e-85`) |
+| Deep GRU (`OL`) | `48.0 ± 8.9` | `39.0 ± 11.5` | `37.7 ± 11.6` | `50.7 ± 6.5` | `40.0 ± 10.8` | `43.1` | `2.57` | **`+15.6 pp`** (`4.80e-19`) / **`−1.02 [-1.12, -0.91] cm`** (`7.49e-74`) |
+| Deep GRU (`50ep Eq. S`, `TR`) | **`68.3 ± 12.7`** | `53.3 ± 10.2` | `45.0 ± 14.2` | **`72.7 ± 10.2`** | **`59.7 ± 16.3`** | **`59.8`** | `2.05` | vs. `SPWM TR`: `Noise +11.0 pp (4.65e-3)`, `Drift1.2 −10.0 pp (7.85e-3)`; `MinErr p≤3.08e-8` all 5 |
+| Deep GRU (`50ep Eq. S`, `OL`) | `64.7` | `48.3` | `44.3` | `72.3` | `56.7` | `57.3` | `2.08` | `+14.2 pp` over `Deep GRU (OL)` |
+| ANN-Rate (`TR`) | `46.3 ± 23.1` | `48.7 ± 17.0` | `30.7 ± 20.6` | `51.7 ± 17.6` | `42.3 ± 23.0` | `43.9` | `2.48` | **`+14.7 pp`** (`9.99e-22`) / **`−0.93 [-1.02, -0.84] cm`** (`5.83e-81`) |
+| ANN-Rate (`OL`) | `47.3 ± 19.5` | `48.7 ± 17.2` | `25.3 ± 16.2` | `49.0 ± 17.5` | `41.7 ± 20.5` | `42.4` | `2.54` | **`+16.3 pp`** (`1.32e-25`) / **`−0.99 [-1.08, -0.89] cm`** (`4.82e-90`) |
+
+---
+
+## 5. Table V — Universal Coincidence-Filter Ablation (`1.0%` Noise, `N = 300`, `TR` Mode)
+
+| Architecture (`TR`) | Filter OFF (%) | Filter ON (%) | `Δ` ON vs. OFF (`p_McN`) | Filter OFF: SPWM Lead (`p_McN` / `Δ Term EE`, `p_W`) | Filter ON: SPWM Lead (`p_McN` / `Δ Term EE`, `p_W`) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **SPWM (`Uniform SA`)** | **`64.0 ± 18.2`** (`1.62 cm`) | **`64.3 ± 17.2`** (`1.47 cm`) | `+0.3 pp` (`1.000`) | — | — |
+| ANN-Rate (`Uniform SA`) | `43.0 ± 20.7` (`2.56 cm`) | `48.7 ± 17.0` (`2.49 cm`) | `+5.7 pp` (`0.0893`) | **`+21.0 pp`** (`4.16e-10`) / **`−0.95 cm`** (`2.26e-16`) | **`+15.7 pp`** (`9.45e-06`) / **`−1.02 cm`** (`1.67e-19`) |
+| Deep GRU | `33.0 ± 14.9` (`3.37 cm`) | `44.3 ± 6.4` (`2.75 cm`) | **`+11.3 pp`** (`9.87e-04`) | **`+31.0 pp`** (`2.24e-14`) / **`−1.75 cm`** (`3.15e-33`) | **`+20.0 pp`** (`3.37e-07`) / **`−1.28 cm`** (`1.66e-22`) |
+| Deep GRU (`50ep Eq. S`) | `29.0 ± 14.5` (`3.42 cm`) | `53.3 ± 10.2` (`2.34 cm`) | **`+24.3 pp`** | **`+35.0 pp`** / **`−1.80 cm`** | **`+11.0 pp`** (`4.65e-03`) / **`−0.87 cm`** (`2.38e-10`) |
+
+---
+
+## 6. Table VI — Strict Per-Layer Three-Regime 20 Hz Energy Accounting (Corrected `μW` Standby vs. `mW` Active)
+
+Profiled on locked 3-seed `SPWM Uniform SA` (`12.15 ± 0.19%` firing rate; Loihi-2 `1.5 pJ/SOP` applied **exclusively** to binary presynaptic spike projection `fuse_spikes(s_t)` = `24,576 × r_spk` → **`2,986.2 ± 47.4` SOPs/step** = `4.48 nJ/step`; Orin GPU `0.9 pJ/MAC` applied to all continuous dense projections: `input_proj` `32,768` + `recurrent_proj` `24,576` + `q_proj` `8,192` + `action_proj` `1,536` + `fuse_mems(tanh(V_t))` `24,576` = **`91,648` MACs/step** = `82.48 nJ/step`). Shared `EventEncoder` CNN = `882,688` MACs (`794.42 nJ/step` = **`15.89 μW`** at 20 Hz); because `98.88%` of active-episode steps exceed `activity_threshold = 0.001`, active-episode CNN power-gating is **not** claimed.
+
+| Architecture | Params | Core Ops (`MACs` \| `SOPs`) | **1. Core-Only Idle Standby** (`nJ/step` \| `μW` @ 20 Hz \| Rel.) | **2. Full Un-Gated Standby** (`nJ/step` \| `μW` @ 20 Hz \| Rel.) | **3. Active 20 Hz MPPI E2E** (`mJ/step` \| `mW` @ 20 Hz \| Rel.) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **SPWM (Hybrid Core)** | `326,092` | `91,648` \| `2,986.2` | `86.96` \| `1.739 μW` \| **`1.00×`** | `881.38` \| `17.63 μW` \| **`1.00×`** | `1.098` \| `21.96 mW` \| **`1.00×`** |
+| ANN-Rate | `326,092` | `116,224` \| `0` | `104.60` \| `2.092 μW` \| `1.20×` | `899.02` \| `17.98 μW` \| `1.02×` | `1.098` \| `21.96 mW` \| `1.00×` |
+| Deep GRU | `338,868` | `319,256` \| `0` | `287.33` \| `5.747 μW` \| `3.30×` | `1081.75` \| `21.63 μW` \| `1.23×` | `2.218` \| `44.37 mW` \| `2.02×` |
+| Cont. RSSM | `380,460` | `321,536` \| `0` | `289.38` \| `5.788 μW` \| `3.33×` | `1083.80` \| `21.68 μW` \| `1.23×` | `2.110` \| `42.21 mW` \| `1.92×` |
+| ConvLSTM | `296,892` | `15,498,080` \| `0` | `13948.27` \| `278.965 μW` \| `160.39×` | `14742.69` \| `294.85 μW` \| `16.73×` | `117.839` \| `2356.78 mW` \| `107.33×` |
+
+*(Regime 1 applies strictly to inter-episode static idle when the dense CNN is bypassed; Regime 3 includes `7,680` MPPI rollout steps/cycle + full pipeline.)*
+
+---
+
+## 7. True `N = 300` Failure-Mode Forensics (Figure 2, `SPWM SA TR`)
+
+Evaluated strictly with `final_rot_error_rad` across the `111 / 300` failed Nominal episodes (overlap permitted):
+* **Final $\mathrm{SO}(3) \ge 0.05\text{ rad}$:** **`91 / 111`** (**`73 = 65.8%`** fail $\mathrm{SO}(3)$ *only*, passing position, latch, and velocity).
+* **Settling Position $\ge 3.0\text{ cm}$:** `21 / 111`
+* **No Latch @ $t_c$:** `20 / 111`
+* **Terminal Velocity $\ge \tau_{\text{vel}}$:** `5 / 111`
+
+---
+
+## 8. Genuine Trained-From-Scratch `SPWM-LIF` ($\gamma = 0.0$) Mechanistic & Multi-Step 1% Noise-Propagation Probe (Figure 3, `N = 300`)
+
+Evaluated across all 3 locked seeds (`42, 101, 2024`, `Test [3600, 3699]`, `N = 300` paired rollouts) under `1.0%` background-activity sensory noise with both universal coincidence filter **OFF** and **ON**, replacing the single-step exact-equality spike mask metric with apples-to-apples decoded joint-angle drift $\|\hat{\mathbf{q}}_{\text{noisy}}(t) - \hat{\mathbf{q}}_{\text{clean}}(t)\|_2$ (rad) and Cartesian end-effector drift $\|\mathrm{FK}(\hat{\mathbf{q}}_{\text{noisy}}(t)) - \mathrm{FK}(\hat{\mathbf{q}}_{\text{clean}}(t))\|_2$ (cm).
+
+| Model (`Uniform SA, TR`) | 1% Joint / EE Drift, Filter OFF (`rad` \| `cm`) | 1% Joint / EE Drift, Filter ON (`rad` \| `cm`) | Firing / Act. Rate | Pre→Post-$t_c$ Latent Disp. (`Δ%`) | Nominal (`N=300`) `[42/101/2024]` | 1.0% Noise (`N=300`) `[42/101/2024]` | 4.80 kg OOD (`N=300`) `[42/101/2024]` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **SPWM-ALIF ($\gamma=0.18$)** | `0.1213 ± 0.0258` \| `2.28 ± 0.53` | `0.0606 ± 0.0136` \| `1.23 ± 0.29` | `0.121 ± 0.002` | `0.58 → 0.56` (**`−3.4%`**) | **`63.0 ± 15.6%`** `[72/72/45]` | **`64.3 ± 17.2%`** `[70/78/45]` | **`46.3 ± 12.7%`** `[56/51/32]` |
+| **SPWM-LIF Trained ($\gamma=0.00$)** | `0.1331 ± 0.0286` \| `2.44 ± 0.81` | `0.0675 ± 0.0181` \| `1.42 ± 0.50` | `0.125 ± 0.001` | `0.64 → 0.80` (`+25.8%`) | `58.0 ± 24.5%` `[82/59/33]` | `55.3 ± 23.5%` `[74/63/29]` | `41.7 ± 18.1%` `[55/49/21]` |
+| **ANN-Rate** | `0.0684 ± 0.0034` \| `1.42 ± 0.20` | `0.0481 ± 0.0037` \| `0.88 ± 0.08` | `0.496 ± 0.003` | `0.24 → 0.20` (`−16.1%`) | `46.3 ± 23.1%` `[68/49/22]` | `48.7 ± 17.0%` `[66/48/32]` | `30.7 ± 20.6%` `[50/33/9]` |
+
+* **Paired Multi-Step 1% Noise Drift (`N = 300`, two-sided Wilcoxon `p_W`):**
+  * **ALIF vs. Trained LIF (Filter OFF):** Joint drift **`−0.0119 rad`** `[-0.0152, -0.0087]` (`p_W = 2.68e-13`), EE drift **`−0.161 cm`** `[-0.246, -0.076]` (`p_W = 2.65e-04`).
+  * **ALIF vs. Trained LIF (Filter ON):** Joint drift **`−0.0069 rad`** `[-0.0102, -0.0038]` (`p_W = 1.44e-04`), EE drift **`−0.187 cm`** `[-0.283, -0.100]` (`p_W = 1.42e-02`).
+  * **ALIF vs. ANN-Rate:** Filter OFF `+0.0528 rad` (`p_W = 3.64e-50`) / `+0.856 cm` (`p_W = 1.03e-46`); Filter ON `+0.0125 rad` (`p_W = 4.24e-20`) / `+0.346 cm` (`p_W = 4.60e-29`). `ANN-Rate`'s leaky integrator (`(1 - β) g I_t`) yields lower open-loop sensory-filter noise gain than both spiking cores, yet `SPWM-ALIF` achieves higher closed-loop PIL success across all three regimes (below) due to superior active-perception and phase-space rollout stability.
+* **Paired Closed-Loop PIL — ALIF vs. Trained LIF (`N = 300`):** Nominal `+5.0 pp` (`p_McN = 0.167`), **1.0% Noise `+9.0 pp` (`p_McN = 0.00796`, Min EE `−0.076 cm`, `p_W = 0.00745`, Final Rot `−0.0058 rad`, `p_W = 0.0185`)**, 4.80 kg OOD `+4.7 pp` (`p_McN = 0.141`, **Min EE `−0.061 cm`, `p_W = 0.00600`**).
+* **Paired Closed-Loop PIL — ALIF vs. ANN-Rate (`N = 300`):** Nominal **`+16.7 pp`** (`p_McN = 2.02e-06`, Term EE `−0.936 cm`, `p_W = 2.59e-19`), 1.0% Noise **`+15.7 pp`** (`p_McN = 9.45e-06`, Term EE `−1.021 cm`, `p_W = 1.67e-19`), 4.80 kg OOD **`+15.7 pp`** (`p_McN = 1.15e-05`, Term EE `−0.828 cm`, `p_W = 1.96e-13`).
+
+---
+
+## 9. Full-Horizon 100-Step (`[5, 104]`, `5.0 s`) Articulated Visual-Gating Diagnostic (`N = 300`, Live Unity PIL)
+
+Ground-truth post-contact motion on `Test [3600, 3699]`: median `t_c = 42` (`[20, 64]`), post-contact span `62` steps (`[40, 84]`), EE path `25.31 cm` (`16.41 cm` after `t_c + 10`), cumulative $\mathrm{SO}(3)$ excursion `2.64 rad` (`2.31 rad ≈ 132°` after `t_c + 10`).
+
+| Regime & Mode (`[5, 104]`, `N=300`) | Succ @ `104` (%) | Latch @ `t_c` (%) | EE @ `t_c+10` (cm) | EE @ `104` (cm) | Mean Post EE (cm) | Final Rot @ `104` (rad) | Mean Post Rot (rad) | $\phi_1$ Triggered | Mean $w_t$ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Nominal** — `open_loop` ($w_t = 0$) | `0.7 ± 0.6` | `78.7` | `2.51` | `22.50` | `8.12` | `0.8165` | `0.2296` | `0.0%` | `0.000` |
+| **Nominal** — `TR 14-step` (`[t_c-7, t_c+6]`) | `0.0 ± 0.0` | `79.3` | `2.63` | `20.39` | `7.08` | `0.7533` | `0.1991` | `99.95%` | `0.0689` |
+| **Nominal — `TR all-100-step` ($\phi_t \equiv 1$)** | `0.0 ± 0.0` | **`87.0`** | **`2.47`** | **`7.69`** | **`3.70`** | **`0.4308`** | **`0.1109`** | `99.26%` | `0.0709` |
+| **4.80 kg OOD** — `open_loop` ($w_t = 0$) | `0.3 ± 0.6` | `80.0` | `2.58` | `22.52` | `8.28` | `0.8160` | `0.2343` | `0.0%` | `0.000` |
+| **4.80 kg OOD** — `TR 14-step` (`[t_c-7, t_c+6]`) | `0.3 ± 0.6` | `78.3` | `2.84` | `20.10` | `7.18` | `0.7492` | `0.2060` | `99.95%` | `0.0690` |
+| **4.80 kg OOD — `TR all-100-step` ($\phi_t \equiv 1$)** | `0.0 ± 0.0` | **`86.0`** | **`2.61`** | **`7.56`** | **`3.88`** | **`0.4233`** | **`0.1174`** | `99.25%` | `0.0710` |
+
+* **Nominal Paired `TR all-100-step`:** vs. `open_loop`: `Δ EE@104 = −14.80 cm` (`[-16.05, -13.53]`, `p_W = 1.18e-49`), `Δ Mean Post EE = −4.42 cm` (`p_W = 3.37e-49`), `Δ Final Rot = −0.386 rad` (`p_W = 2.37e-48`); vs. `TR 14-step`: `Δ EE@104 = −12.69 cm` (`[-13.92, -11.51]`, `p_W = 3.41e-49`), `Δ Mean Post EE = −3.38 cm` (`p_W = 8.25e-49`), `Δ Final Rot = −0.323 rad` (`p_W = 6.84e-46`).
+* **4.80 kg OOD Paired `TR all-100-step`:** vs. `open_loop`: `Δ EE@104 = −14.96 cm` (`[-16.19, -13.74]`, `p_W = 1.22e-49`), `Δ Mean Post EE = −4.41 cm` (`p_W = 1.36e-49`), `Δ Final Rot = −0.393 rad` (`p_W = 2.19e-48`); vs. `TR 14-step`: `Δ EE@104 = −12.54 cm` (`[-13.80, -11.36]`, `p_W = 3.27e-49`), `Δ Mean Post EE = −3.30 cm` (`p_W = 8.17e-49`), `Δ Final Rot = −0.326 rad` (`p_W = 3.98e-45`).
+
+### Suite 5 (`[5, 104]`, `N = 300`): `Deep GRU (50ep Eq. S)` vs. `SPWM (Uniform SA)`
+
+| Regime & Mode (`[5, 104]`, `N=300`) | `SPWM` Succ@104 (%) | `Deep GRU (Eq. S)` Succ@104 (%) `[42/101/2024]` | `Deep GRU` Latch (`%`) | `SPWM` vs `GRU` `EE@104` (cm) | `SPWM` vs `GRU` `PostEE` (cm) | `SPWM` vs `GRU` `Rot@104` (rad) | Paired McNemar (`SPWM − GRU`, `p_McN`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Nominal** — `open_loop` | `0.7 ± 0.6` | **`30.0 ± 20.0`** `[10/30/50]` | `86.7` | `22.50` vs. **`2.30`** | `8.12` vs. **`2.03`** | `0.8165` vs. **`0.0560`** | **`−29.3 pp`** (`1.47e-25`) |
+| **Nominal** — `trust_region` | `0.0 ± 0.0` | **`27.3 ± 23.2`** `[6/24/52]` | `84.7` | `20.39` vs. **`2.30`** | `7.08` vs. **`2.06`** | `0.7533` vs. **`0.0559`** | **`−27.3 pp`** (`4.14e-25`) |
+| **Nominal** — `ungated` | `0.0 ± 0.0` | **`13.0 ± 13.7`** `[10/1/28]` | `36.0` | `17.36` vs. **`3.52`** | `8.24` vs. **`3.52`** | `0.7095` vs. **`0.0952`** | **`−13.0 pp`** (`3.64e-12`) |
+| **4.80 kg** — `open_loop` | `0.3 ± 0.6` | **`12.0 ± 10.5`** `[1/13/22]` | `83.3` | `22.52` vs. **`2.60`** | `8.28` vs. **`2.41`** | `0.8160` vs. **`0.0715`** | **`−11.7 pp`** (`5.82e-11`) |
+| **4.80 kg** — `trust_region` | `0.3 ± 0.6` | **`10.3 ± 10.0`** `[0/11/20]` | `82.7` | `20.10` vs. **`2.51`** | `7.18` vs. **`2.39`** | `0.7492` vs. **`0.0682`** | **`−10.0 pp`** (`1.86e-09`) |
+| **4.80 kg** — `ungated` | `0.0 ± 0.0` | **`4.7 ± 5.5`** `[2/1/11]` | `32.3` | `17.43` vs. **`3.60`** | `8.45` vs. **`3.90`** | `0.7113` vs. **`0.0993`** | **`−4.7 pp`** (`1.22e-04`) |
+
+### `t = 104` Error Distribution & Relaxed-Threshold Breakdown (`N = 300`, Nominal & `4.80 kg`)
+
+| Regime & Mode (`[5, 104]`, `N=300`) | EE @ `104` `p25 / p50 / p75` (cm) | Rot @ `104` `p25 / p50 / p75` (rad) | EE `< 3 / < 5 / < 10 cm` (%) | Rot `< 0.05 / < 0.15 / < 0.30 rad` (%) | Joint (`EE<5 & Rot<0.15` \| `EE<10 & Rot<0.30`) (%) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Nominal** — `open_loop` ($w_t = 0$) | `12.06 / 19.38 / 32.45` | `0.5408 / 0.7611 / 0.9503` | `6.7 / 9.3 / 19.3` | `0.7 / 3.7 / 10.0` | `3.7` \| `10.0` |
+| **Nominal** — `TR 14-step` | `9.12 / 17.18 / 31.35` | `0.4147 / 0.7127 / 0.9151` | `6.3 / 11.7 / 27.0` | `0.0 / 4.7 / 14.7` | `4.7` \| `14.3` |
+| **Nominal — `TR all-100-step` ($\phi_t \equiv 1$)** | **`3.55 / 5.37 / 9.11`** | **`0.2767 / 0.3832 / 0.5182`** | **`16.7 / 45.0 / 77.3`** | `0.0 / 0.3 / 28.3` | `0.3` \| **`28.3`** |
+| **4.80 kg** — `open_loop` ($w_t = 0$) | `12.04 / 19.70 / 33.30` | `0.5488 / 0.7808 / 0.9425` | `6.7 / 10.3 / 18.0` | `0.3 / 4.3 / 11.0` | `4.3` \| `10.3` |
+| **4.80 kg** — `TR 14-step` | `9.39 / 16.24 / 31.12` | `0.4299 / 0.7020 / 0.9543` | `7.0 / 13.7 / 27.3` | `0.3 / 5.7 / 15.3` | `5.7` \| `15.0` |
+| **4.80 kg — `TR all-100-step` ($\phi_t \equiv 1$)** | **`3.42 / 5.38 / 9.01`** | **`0.2808 / 0.3798 / 0.4988`** | **`18.7 / 45.3 / 77.3`** | `0.0 / 1.0 / 29.0` | `1.0` \| **`29.0`** |
+
+### Representative Nominal Episode Checkpoints (Seed `42`)
+
+| `traj_id` (`t_c`) | Mode | `@ t_c` (cm) | `@ t_c+10` (cm \| rad) | `@ t_c+25` (cm) | `@ t_c+40` (cm) | `@ 104` (cm \| rad) | Latch |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Table 2 (`150`)** | `SPWM (RGH)` vs `SPWM (OL)` | `62.0 vs 62.0` (`+0.0`) | `1.0` | `-0.013 [-0.049, +0.022]` | `0.6818` | `+0.011 [-0.135, +0.152]` | `0.6777` |
-| **Table 2 (`150`)** | `SPWM (RGH)` vs `Deep GRU (RGH)` | `62.0 vs 50.0` (**`+12.0`**) | **`0.04139`** | **`-0.494 [-0.640, -0.363]`** | **`1.43e-13`** | **`-0.968 [-1.305, -0.643]`** | **`6.71e-08`** |
-| **Table 2 (`150`)** | `SPWM (RGH)` vs `Deep GRU (OL)` | `62.0 vs 47.3` (**`+14.7`**) | **`0.01034`** | **`-0.498 [-0.641, -0.368]`** | **`2.64e-14`** | **`-1.028 [-1.369, -0.693]`** | **`3.03e-08`** |
-| **Table 2 (`150`)** | `SPWM (RGH)` vs `ANN-Rate (CW→SA, RGH)` | `62.0 vs 38.0` (**`+24.0`**) | **`1.41e-05`** | **`-0.207 [-0.276, -0.140]`** | **`7.82e-09`** | **`-1.054 [-1.312, -0.793]`** | **`3.85e-14`** |
-| **Table 2 (`150`)** | `SPWM (RGH)` vs `ANN-Rate (CW→SA, OL)` | `62.0 vs 40.7` (**`+21.3`**) | **`5.78e-05`** | **`-0.161 [-0.225, -0.099]`** | **`1.01e-06`** | **`-0.872 [-1.125, -0.618]`** | **`4.98e-11`** |
-| **Table 2 (`150`)** | `SPWM (RGH)` vs `Continuous RSSM (RGH)` | `62.0 vs 10.7` (**`+51.3`**) | **`7.12e-18`** | **`-0.430 [-0.513, -0.345]`** | **`5.28e-17`** | **`-1.945 [-2.257, -1.634]`** | **`2.19e-20`** |
-| **T4 Pooled (`750`)** | `SPWM (RGH)` vs `SPWM (OL)` | `57.3 vs 56.3` (`+1.1`) | `0.5999` | `-0.008 [-0.029, +0.012]` | `0.5457` | `-0.039 [-0.108, +0.028]` | `0.2443` |
-| **T4 Pooled (`750`)** | `SPWM (RGH)` vs `Deep GRU (RGH)` | `57.3 vs 41.1` (**`+16.3`**) | **`2.82e-12`** | **`-0.559 [-0.623, -0.497]`** | **`2.03e-68`** | **`-1.253 [-1.411, -1.098]`** | **`1.04e-50`** |
-| **T4 Pooled (`750`)** | `SPWM (RGH)` vs `Deep GRU (OL)` | `57.3 vs 40.1` (**`+17.2`**) | **`2.13e-13`** | **`-0.571 [-0.636, -0.508]`** | **`5.83e-67`** | **`-1.269 [-1.431, -1.112]`** | **`2.15e-50`** |
-| **T4 Pooled (`750`)** | `SPWM (RGH)` vs `ANN-Rate (CW→SA, RGH)` | `57.3 vs 36.5` (**`+20.8`**) | **`3.53e-20`** | **`-0.159 [-0.190, -0.127]`** | **`1.21e-24`** | **`-0.900 [-1.008, -0.791]`** | **`1.41e-57`** |
-
-### 4.3 Table 5 — Coincidence-Filter Parity Ablation Under `1.0%` Sensory Noise (`N=150` Pooled, `[3600, 3649]`)
-From [coincidence_filter_ablation_summary.json](../results/unity_pil/coincidence_filter_ablation/coincidence_filter_ablation_summary.json) evaluating frozen `N=25` validation-selected `Deep GRU` and `ANN-Rate` checkpoints **with `SPWM`'s density-gated spatial coincidence filter (`_suppress_sparse_speckle`, $\theta_{\text{dens}}=0.005$) enabled** prior to `EventEncoder` (`1.0%` noise filter trigger rate: `99.30–99.71%` across models — `Deep GRU OL = 99.69%`, `Deep GRU RGH = 99.71%`, `ANN-Rate Stab = 99.31%`, `ANN-Rate Pre-Stab = 99.30%`):
-
-| Model + Front-End (`1.0%` Noise, $N=150$) | Unfilt Succ (%) | Filt Succ (%) | Gain (pp) | Unfilt `Min/Term` (cm) | Filt `Min/Term` (cm) | McNemar $p$ (Gain) | McNemar $p$ (vs SPWM) | Wilcoxon $p$ (vs SPWM Min / Term) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`SPWM (RGH, Native ALIF)`** | **`60.7 ± 7.6`** | — | — | **`0.46 / 1.59`** | — | — | — | — |
-| `Deep GRU (OL)` + Filter | `26.7 ± 20.2` | `51.3 ± 13.3` | `+24.7` | `1.47 / 3.54` | `1.41 / 2.13` | **`6.46e-06`** | `0.0759` | **`5.02e-23`** / **`5.25e-05`** |
-| `Deep GRU (RGH)` + Filter | `28.0 ± 14.0` | `50.7 ± 14.5` | `+22.7` | `1.40 / 3.51` | `1.38 / 2.10` | **`3.39e-06`** | `0.0534` | **`8.47e-23`** / **`8.37e-05`** |
-| `ANN-Rate (Stab, RGH)` + Filter | `37.3 ± 8.1` | `41.3 ± 9.5` | `+4.0` | `0.62 / 2.49` | `0.84 / 2.00` | `0.5044` | **`2.04e-04`** | **`4.86e-11`** / **`2.16e-04`** |
-| `ANN-Rate (Pre-Stab, RGH)` + Filter | `47.3 ± 17.2` | `47.3 ± 1.2` | `+0.0` | `0.92 / 2.45` | `1.02 / 2.21` | `1.0` | **`0.0187`** | **`7.48e-15`** / **`3.94e-09`** |
+| `3600` (`55`) | `open_loop` | `1.42` | `2.80` \| `0.0482` | `4.51` | `19.17` | `18.61` \| `0.8046` | `True` |
+| `3600` (`55`) | `tr_all100` | `0.65` | `3.23` \| `0.0462` | `2.26` | `6.12` | `4.97` \| `0.4127` | `True` |
+| `3608` (`39`) | `open_loop` | `1.76` | `0.91` \| `0.0385` | `3.01` | `5.40` | `37.97` \| `0.8693` | `True` |
+| `3608` (`39`) | `tr_all100` | `0.69` | `1.69` \| `0.0571` | `2.54` | `5.34` | `15.15` \| `0.4418` | `True` |
+| `3610` (`46`) | `open_loop` | `0.81` | `2.08` \| `0.0530` | `3.26` | `13.40` | `19.31` \| `0.8662` | `True` |
+| `3610` (`46`) | `tr_all100` | `0.53` | `2.74` \| `0.0453` | `4.26` | `4.62` | `6.83` \| `0.4186` | `True` |
 
 ---
 
-## 5. Mechanistic ALIF vs. `ANN-Rate`, Forensic Resolution, Energy (`Table 6`) & Audits
+## 10. Supplementary Video Provenance (`results/videos/spwm_ral_supplementary.mp4`)
 
-### 5.1 Mechanistic ALIF vs. `LIF` vs. `ANN-Rate (CW→SA)` (`Seed 42`, `[3600, 3649]`)
-From [forensics_and_fig2_fig4.json](../results/unity_pil/forensics_and_fig2_fig4.json):
+Rendered in live synchronous **Unity `6000.5.7f1` PhysX 4** by [scripts/video/compose_ral_video.py](../scripts/video/compose_ral_video.py) (`2026-11-28T16:22:23Z`, `3.79 MB`, QA contact sheet [qa_contact_sheet.png](../results/videos/qa_contact_sheet.png), full manifest [video_provenance.json](../results/videos/video_provenance.json), mirrored in `final_paper_ssot_n300.json["supplementary_video_provenance"]`) with universal coincidence filtering ON, Guardrail 2 deterministic seeding (`model_seed * 100000 + traj_id`), and `trust_region (w_max=0.10, τ=0.15 rad)`:
 
-| Variant | $\|\partial p / \partial E\|_F$ (`Mean / Med / P95`) | $\|\partial s / \partial E\|$ | Zero-Delta Frac (`1%` Noise) | $\|p_t\|_2$ (`Clean / 1%`) | $z$ Disp (`Pre -> Post`) | Mean Act | Unity PIL `Succ%` (`Nom / 1% / 4.80kg`) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **SPWM (`ALIF`, $\gamma=0.18$)** | `0.0062 / 0.0030 / 0.0162` | `0.0564` | **`99.84%`** (`0.9984`) | `8.067 / 8.062` | `0.7005 -> 0.5865` | **`0.1226`** | **`62.0 / 64.0 / 50.0%`** |
-| SPWM-LIF ($\gamma=0.00$) | `0.0076 / — / —` | — | `99.82%` (`0.9982`) | — | `0.9213 -> 1.1393` | `0.2120` | `56.0 / 60.0 / 34.0%` |
-| ANN-Rate (`CW→SA`, Continuous) | **`0.0020 / — / —`** | — | `1.61%` (`0.0161`) | — | `0.2819 -> 0.2894` | `0.4945` | `50.0 / 50.0 / 34.0%` |
-
-* **`ALIF` Isolates Noise & Heavy Payload:** `ALIF` (`gamma=0.18`) preserves **`99.84%`** single-step spike-memory masking under `1.0%` noise (`1.61%` for saturated `ANN-Rate`), contracts pre-to-post-contact latent dispersion (`0.7005 -> 0.5865`, whereas unadapted `LIF` expands `0.9213 -> 1.1393`), and outperforms `LIF` (`results/cw_sa_aligned/spwm_lif_seed42/model.pt`) across Nominal (`62.0% vs 56.0%`), `1.0%` noise (`64.0% vs 60.0%`), and `4.80 kg` payload extrapolation (`50.0% vs 34.0%`) on Seed 42 aligned Unity PIL.
-* **`ANN-Rate` 3×3 Tuning Audit (`Seed 42`, [audit_summary.json](../results/ann_ablation/tuning_audit_seed42/audit_summary.json)):** Higher-LR short-budget tuning (`lr=3e-4, wd=5e-4`, `20+30` ep) only reaches `best_phase1_val_loss_m1 = 1.0539` (`PosErr = 0.2931 rad`) and `8.0%` Unity-PIL vs `0.2648` ([metrics_spwm_v0_12_4.json](../results/ann_ablation/seed_42_m1/metrics_spwm_v0_12_4.json)) and `40.0%` under canonical `160+240` epochs (`lr=1e-4, wd=5e-4`).
-
-### 5.2 Table 6 — 3-Seed Standby Neuromorphic Core vs. End-to-End Closed-Loop Energy
-From [energy_profiling_metrics.json](../results/energy_profiling/energy_profiling_metrics.json), [seed_101](../results/multiseed/seed_101_energy/energy_profiling_metrics.json), [seed_2024](../results/multiseed/seed_2024_energy/energy_profiling_metrics.json), and `ssot_eval_metrics.json["corl_final_verification"]["energy_summary"]` *(Loihi-2 `1.5 pJ/SOP` excluding passive leak, Orin GPU `0.9 pJ/MAC`, shared `EventEncoder` `882,688` MACs = `794.4 nJ`, `7,680` MPPI transition steps/step across `768` rollouts)*:
-
-| Architecture | Core Ops / Step | Core Energy (nJ) | Core Power @ 20 Hz | Core vs. GPU | MPPI MACs | E2E Energy (mJ) | E2E Power @ 20 Hz |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **SPWM (3 Seeds `42 / 101 / 2024`)** | **`8,150 ± 129 SOPs`** (`12.15 ± 0.19%`) | **`12.22 ± 0.19`** | **`0.244 ± 0.004 mW`** | **`4.94 ± 0.08×`** | **`1.219 G`** | **`1.0979`** | **`21.96 mW`** |
-| ANN-Rate (Orin GPU) | `67,072 MACs` (`134,144` FLOPs) | `60.36` | `1.207 mW` | `1.00×` | `1.219 G` | `1.0979` | `21.96 mW` |
-| Deep GRU (Orin GPU) | `299,520 MACs` (`599,040` FLOPs) | `269.57` | `5.391 mW` | `1.00×` | `1.942 G` | `1.7490` | `34.98 mW` |
-| Continuous RSSM (Orin GPU) | `365,056 MACs` (`730,112` FLOPs) | `328.55` | `6.571 mW` | `1.00×` | `2.358 G` | `2.1236` | `42.47 mW` |
-| Continuous ConvLSTM (Orin GPU) | `2,359,296 MACs` | `2,123.37` | `42.467 mW` | `1.00×` | `111.312 G` | `100.1833` | `2,003.67 mW` |
-
-*(Per-seed SPWM values: Seed 42 `12.27%` / `8,229 SOPs` / `12.34 nJ` / `4.89×`; Seed 101 `12.26%` / `8,220 SOPs` / `12.33 nJ` / `4.90×`; Seed 2024 `11.93%` / `8,001 SOPs` / `12.00 nJ` / `5.03×`. Re-verified unchanged on the `v0.15.0` `CW→SA` selected checkpoints across both `[3600, 3649]` [`12.26 / 12.26 / 11.92%`, mean `12.15 ± 0.19%`] and `[3600, 3999]` [`12.27 / 12.26 / 11.93%`, mean `12.15 ± 0.19%`]. Standby `4.94×` saving applies specifically during always-on sensory monitoring when MPPI rollouts are dormant; E2E step energy `1.0979 mJ` matches `ANN-Rate` while delivering `1.59×` and `1.93×` E2E reductions vs `Deep GRU` and `RSSM` from `M1`'s compact MLP.)*
-
-### 5.3 Post-Hoc Table 2 Forensic Decomposition (`v0.15.0`, `N=150` Pooled)
-Computed across `results/unity_pil/ablations/stage4b_seed*/mppi_benchmark_metrics.json` (`SPWM (RGH)`) and `results/unity_pil/baselines/ann_rate_pre_residual_gated_seed*/mppi_benchmark_metrics.json` (`ANN-Rate (Pre-CW→SA, RGH)`, evaluated under the same 2-Stage $\mathrm{SE}(3)$ Lookahead + `[t_contact - 20, t_contact + 10]` loaded-heft protocol) in [forensics_and_fig2_fig4.json](../results/unity_pil/forensics_and_fig2_fig4.json):
-* **Post-Contact & Loaded-Heft Trajectory (`[t_contact - 3 .. t_contact + 10]`, `N=150` at every offset, zero `NaN`s):** Mean EE error for `SPWM (RGH)` transitions `1.31 -> 1.38 -> 1.46 -> 1.68 (t_contact) -> 1.93 (t_contact+1) -> 1.92 -> 1.77 -> 1.62 -> 1.54 -> 1.51 -> 1.54 -> 1.57 -> 1.55 -> 1.54 cm` (`t_end`), vs. `ANN-Rate (Pre-CW→SA, RGH)` `2.01 -> 2.01 -> 2.00 -> 2.06 (t_contact) -> 2.09 (t_contact+1) -> 2.15 -> 2.16 -> 2.11 -> 2.08 -> 2.12 -> 2.25 -> 2.40 -> 2.51 -> 2.57 cm` (`-0.16 cm` at `t_contact+1`, `-1.03 cm` terminal reduction at `t_contact+10`).
-* **Failure-Mode Breakdown (`93/150` pass, `57/150` fail):** `10/150` missed latch (`payload_attached == False`), `12/150` terminal `pos >= 3 cm`, `10/150` `rot >= 0.05 rad` (`8/150` exclusive `SO(3)`-only), and `29/150` terminal velocity `>= tau_vel`. By plane: `Low 50.0%`, `Mid 72.2%`, `High 73.8%`. By mass: `Light 77.8%`, `Med 61.4%`, `Heavy 47.9%`.
+| Segment | Test Episode | Models & Seeds | Mode / `force_phi_all_steps` | Verified Live Unity PIL Outcome |
+| :---: | :---: | :--- | :---: | :--- |
+| **1** | `3607` (`3.34 kg` Sphere) | `SPWM`, `Deep GRU`, `ANN-Rate` (Seed `101`) | `TR` / `False` | `SPWM PASS (1.13 cm, 0.039 rad)` vs. `GRU FAIL (3.11 cm, 0.075 rad)` vs. `ANN FAIL (9.24 cm, 0.146 rad)` |
+| **2** | `3652` (`3.97 kg` Sphere) | `SPWM` (Seed `42`) | `Un-Gated` vs. `TR` / `False` | `Un-Gated COLLAPSE (14.50 cm, 0.564 rad, no latch)` vs. `TR PASS (2.03 cm, 0.038 rad)` |
+| **3A** | `3626` (`4.80 kg` override) | `SPWM`, `Deep GRU` (Seed `42`) | `TR` / `False` | `SPWM PASS (1.48 cm, 0.036 rad)` vs. `GRU FAIL (4.08 cm, 0.054 rad)` |
+| **3B** | `3637` (`1.0%` Noise) | `SPWM` (Seed `42`) | `TR` / `False` | `SPWM PASS (0.82 cm, 0.036 rad)` (universal coincidence filter ON) |
+| **4** | `3628` (`4.07 kg` Sphere) | `SPWM` (Seed `42`) | `TR` / `False` | `FAIL (2.37 cm, 0.077 rad)` — latched position OK, signature `SO(3)-only` failure |
+| **5** | `3602` (`[5, 104]`, `5.0 s`) | `SPWM` (`s101`), `Deep GRU` (`s42`), `ANN-Rate` (`s42`) | `TR (φ_t=1)` / **`True`** | `SPWM 8.65 cm (0.51 rad)` \| `GRU 5.60 cm (0.10 rad)` \| `ANN 17.01 cm (0.37 rad)` |
 
 ---
 
-## 6. Compute Hardware, Standalone Phase 0 & Replication Runbook
+## 11. Canonical Phase-Space Anchored `CW → SA` (`v1`) Validation Benchmark (`Val [3200, 3249]`, Seed 42)
 
-* **Compute & Execution Stack:** Apple **M2** (`8` CPU cores, `8 GB` unified memory, `arm64`, **macOS 26.3.1**); Python `3.11.12`, PyTorch `2.14.0` (`MPS built: True`), NumPy `2.4.6`, SciPy `1.17.1`, Matplotlib `3.11.2`, Pandas `3.0.6`, PyYAML `6.0.3` ([pyproject.toml](../pyproject.toml#L13-L28)). Training runs on **`mps`**; Unity PIL evaluation runs on **`cpu`** (`OMP_NUM_THREADS=2`).
-* **Standalone Phase 0 Quality (`spwm_v0_12_4_train_representation`):** Ep `159` `val_loss = 1.281731` (`val_pos_err = 0.07430 rad`, best `0.07424 rad` at Ep `160`, `val_vel_err = 0.16678 rad/s`).
-* **Legacy Pre-Unity Python ODE Provenance:** Historical decoupled diagonal-inertia ODE tables (`60.7 ± 2.3%` SPWM vs `76.7 ± 5.0%` Deep GRU) remain archived in `ssot_eval_metrics.json["corl_final_verification"]` strictly for regression provenance and are superseded by Unity PhysX 4 PIL (`v0.14.0`).
+All runs below were executed strictly through the canonical [benchmark_mppi_control.py](../experiments/eval/benchmark_mppi_control.py) CLI (`N = 50`, `Val [3200, 3249]`, seed `42`, `trust_region`, `--unity-pil`, `assert actions is not None` enforced). `Test [3600, 3699]` remains untouched pending full 3-seed training. Promoted seed-42 checkpoint: `results/cw_sa_uniform_v1/spwm_seed42/checkpoint_phase_4.pt`; full archived JSONs and 5-trajectory phantom-momentum probes: [results/archive/suite5_diagnostics/README.md](../results/archive/suite5_diagnostics/README.md).
 
-```bash
-# 0. Verification gate: see README.md Section 4.
-# 1. Training CLIs (Phase 0, Phase 1, C6b -> F4b, ANN-Rate, Baselines): see training_curriculum_and_mppi.md Section 5.
-
-# 2. Complete Aligned Evaluation Suite (Val, Tables 1-5, Forensics & Summary)
-# Note: these scripts default to results/unity_pil_aligned/; canonical SSOT artifacts live in results/unity_pil/
-OMP_NUM_THREADS=2 PYTHONPATH=. .venv/bin/python scripts/eval/run_aligned_eval_suite.py --stage all --device cpu
-PYTHONPATH=. .venv/bin/python scripts/eval/generate_paper_tables_summary.py
-
-# 4. IEEE RA-L Publication Figure Suite (fig1_overview.pdf, fig2_recoil.pdf, fig3_mechanistic.pdf)
-PYTHONPATH=. .venv/bin/python scripts/figures/build_all_figs.py
-```
-
----
-
-## Supplementary Table: Open-Loop Rollout 3-Seed Standard Deviations
-
-From [table1_open_loop_metrics.json](../results/unity_pil/table1_open_loop_metrics.json) (`seeds = [42, 101, 2024]`, $N=400$; `Continuous ConvLSTM` is 1-seed deterministic):
-
-| Model Architecture | Pos $H=1$ Std | Pos $H=10$ Std | Pos $H=50$ Std | Pos $H=100$ Std | Vel $H=1$ Std | Vel $H=10$ Std | Vel $H=100$ Std | Overall L2 Std (rad) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **SPWM (`CW→SA`)** | `0.00002` | `0.00003` | `0.00008` | `0.00008` | `0.00132` | `0.00165` | `0.00019` | `0.0014` |
-| ANN-Rate (`CW→SA`) | `0.00007` | `0.00002` | `0.00005` | `0.00021` | `0.00106` | `0.00332` | `0.00017` | `0.0014` |
-| Continuous RSSM | `0.00001` | `0.00007` | `0.00002` | `0.00009` | `0.00021` | `0.00175` | `0.00046` | `0.0013` |
-| Deep GRU | `0.00001` | `0.00044` | `0.00003` | `0.00048` | `0.00019` | `0.00237` | `0.01445` | `0.0001` |
+| Suite (`Val [3200, 3249]`, `N=50`) | Prior Uniform `SPWM` (`old_spwm_sa`) | Canonical `SPWM` (`v1_spwm_sa`) | `Deep GRU` (`deep_gru_eq_s`) |
+| :--- | :---: | :---: | :---: |
+| **31-step Nominal (`TR`)** | `56.0%` (`1.59 cm`, `0.0471 rad`) | **`68.0%`** (`1.53 cm`, `0.0412 rad`) | `80.0%` (`1.73 cm`, `0.0433 rad`) |
+| **31-step `1.0%` Noise (Filter OFF, `TR`)** | `54.0%` (`2.01 cm`, `0.0539 rad`) | **`68.0%`** (`1.91 cm`, `0.0452 rad`) | `44.0%` (`3.26 cm`, `0.0857 rad`) |
+| **100-step Windowed `TR` (`[5, 104]`)** | `21.47 cm` (`0.7280 rad`, `96%` latch) | **`6.50 cm`** (`0.3069 rad`, `96%` latch) | `2.80 cm` (`0.0651 rad`, `80%` latch) |
+| **100-step Continuous `TR` (`--force-phi-all-steps`)** | `9.94 cm` (`0.4273 rad`, `96%` latch) | **`6.91 cm`** (`0.1914 rad`, `100%` latch) | `2.42 cm` (`0.0686 rad`, `86%` latch) |
