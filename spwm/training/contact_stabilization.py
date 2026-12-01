@@ -40,8 +40,8 @@ from spwm.training.losses import (
     compute_contact_step_weights,
     compute_geodesic_so3_loss,
 )
-from spwm.training.noise import compute_dagger_ratio, compute_mppi_noise_alpha, sample_ar1_noise
-from spwm.training.replay_buffer import ClosedLoopBuffer, ClosedLoopTrajectory, EMATracker
+from spwm.training.noise import compute_mppi_noise_alpha, sample_ar1_noise
+from spwm.training.replay_buffer import EMATracker
 from spwm.utils.reproducibility import set_seed
 
 StabilizableWorldModel = Union[SPWM, ANNWorldModel]
@@ -1080,73 +1080,7 @@ def _run_stabilization_stage(
     if mid_snapshot_epoch is not None and 1 <= mid_snapshot_epoch <= epochs:
         eval_points.add(mid_snapshot_epoch)
 
-    replay_buffer: Optional[ClosedLoopBuffer] = None
-    dagger_indices: List[int] = []
-    if stab_cfg.enable_dagger_cl and not use_f4b_losses:
-        replay_buffer = ClosedLoopBuffer(capacity=50_000, max_eval_generations=3)
-        n_val_d = int(val_data.events.shape[0])
-        dagger_indices = [int(round(i * (n_val_d - 1) / 5.0)) for i in range(min(6, n_val_d))]
-
     for epoch in range(1, epochs + 1):
-        dagger_ratio = 0.0
-        if replay_buffer is not None:
-            if epoch >= stab_cfg.dagger_start_epoch and ((epoch - stab_cfg.dagger_start_epoch) % max(1, stab_cfg.dagger_frequency) == 0):
-                from spwm.evaluation.mppi import LatentMPPIController
-                model.eval()
-                ctrl = LatentMPPIController(
-                    predictor=model.m1,
-                    physical_decoder=model.physical_decoder,
-                    config=cfg.mppi,
-                    forward_kinematics=fk,
-                    device=device,
-                )
-                cl_trajs: List[ClosedLoopTrajectory] = []
-                with torch.no_grad():
-                    for v_i in dagger_indices:
-                        pf_v = val_data.phase_flags[v_i]
-                        tid_v = int(val_data.trajectory_ids[v_i].item())
-                        t_c_v = int(val_data.t_c[v_i].item())
-                        t_len_v = int(val_feats.z_star.shape[1])
-                        t_grasp_v = min(t_c_v + 7, t_len_v - 1)
-                        t_start_v = max(5, t_c_v - 20)
-                        max_t_v = min(t_grasp_v + 1, t_len_v - 1)
-                        z_gt_seq = val_feats.z_star[v_i : v_i + 1, : max_t_v + 1].to(device)
-                        z_start_v = z_gt_seq[:, t_start_v]
-                        q_rg = model.physical_decoder(z_gt_seq[:, t_c_v])[..., :jc]
-                        tgt_g = fk.forward_homogeneous(q_rg)[0].detach()
-                        q_rf = model.physical_decoder(z_gt_seq[:, t_grasp_v])[..., :jc]
-                        tgt_f = fk.forward_homogeneous(q_rf)[0].detach()
-                        init_bias = model.physical_decoder(z_start_v)[0, :jc] / 3.14
-                        ctrl.reset(initial_action_bias=init_bias, seed=42000 + tid_v)
-                        prev_u = init_bias.clone()
-                        curr_z = z_start_v.clone()
-                        tz, tu, tt = [], [], []
-                        for t_s in range(t_start_v, t_grasp_v + 1):
-                            t_plan = torch.stack([tgt_g if (t_s + tau) <= t_c_v else tgt_f for tau in range(ctrl.horizon)], dim=0)
-                            u_exec = ctrl.plan_step(curr_z, t_plan, prev_action=prev_u).action
-                            prev_u = u_exec
-                            ctrl.prev_action = u_exec.clone()
-                            z_pred = model.m1(curr_z, u_exec.unsqueeze(0)).predicted_latent
-                            z_gt_next = z_gt_seq[:, min(t_s + 1, max_t_v)]
-                            z_next = 0.40 * z_pred + 0.60 * z_gt_next if int(pf_v[t_s].item()) == 1 else z_pred
-                            tz.append(curr_z[0].detach().cpu())
-                            tu.append(u_exec.detach().cpu())
-                            tt.append(z_gt_next[0].detach().cpu())
-                            curr_z = z_next
-                        cl_trajs.append(ClosedLoopTrajectory(
-                            z_init=tz[0], actions=torch.stack(tu), targets=torch.stack(tt),
-                            length=len(tu), trajectory_id=tid_v, is_expert=False, elevation_plane="0",
-                        ))
-                replay_buffer.push_trajectories(cl_trajs)
-            if len(replay_buffer) > 0:
-                dagger_ratio = compute_dagger_ratio(
-                    epoch,
-                    warmup_epochs=max(0, stab_cfg.dagger_start_epoch - 1),
-                    ramp_end_epoch=max(stab_cfg.dagger_start_epoch + 1, int(round(epochs * 0.75))),
-                    min_ratio=0.10,
-                    max_ratio=0.50,
-                )
-
         model.eval()
         model.predictor.train()
 
@@ -1300,35 +1234,6 @@ def _run_stabilization_stage(
             )
 
             total_loss = stab_cfg.stream_a_weight * loss_a + stab_cfg.stream_b_weight * (loss_b + loss_jac)
-
-            if replay_buffer is not None and dagger_ratio > 0.0 and len(replay_buffer) > 0:
-                cl_batch = replay_buffer.sample_trajectories(
-                    batch_size=min(16, b_sz),
-                    horizon=stab_cfg.dagger_horizon,
-                    device=device,
-                )
-                curr_cl_z = cl_batch["z_init"]
-                cl_acts = cl_batch["actions"]
-                cl_preds: List[torch.Tensor] = []
-                for h_idx in range(cl_acts.shape[1]):
-                    curr_cl_z = model.m1(curr_cl_z, cl_acts[:, h_idx]).predicted_latent
-                    cl_preds.append(curr_cl_z)
-                cl_pred = torch.stack(cl_preds, dim=1)
-                cl_target = cl_batch["targets"]
-                cl_lat_loss = F.mse_loss(cl_pred, cl_target)
-                cl_kin = model.physical_decoder(cl_pred)
-                with torch.no_grad():
-                    tgt_kin = model.physical_decoder(cl_target)
-                cl_pos, tgt_pos = cl_kin[..., :jc], tgt_kin[..., :jc]
-                cl_vel, tgt_vel = cl_kin[..., jc : 2 * jc], tgt_kin[..., jc : 2 * jc]
-                l_pos = F.mse_loss(cl_pos, tgt_pos, reduction="none").sum(dim=-1).mean()
-                l_vel = F.mse_loss(cl_vel, tgt_vel, reduction="none").sum(dim=-1).mean()
-                t_pred_fk = fk.forward_homogeneous(cl_pos)
-                t_gt_fk = fk.forward_homogeneous(tgt_pos)
-                l_ee_p = F.mse_loss(t_pred_fk[..., :3, 3], t_gt_fk[..., :3, 3], reduction="none").sum(dim=-1).mean()
-                l_ee_r = F.mse_loss(t_pred_fk[..., :3, :3], t_gt_fk[..., :3, :3], reduction="none").sum(dim=(-2, -1)).mean()
-                cl_kin_loss = l_pos + l_vel + 40.0 * (l_ee_p + 0.5 * l_ee_r)
-                total_loss = total_loss + float(dagger_ratio) * (cl_lat_loss + 0.5 * cl_kin_loss)
 
             if use_f4b_losses:
                 n_jac = min(16, b_sz)

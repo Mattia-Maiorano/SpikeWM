@@ -1,0 +1,522 @@
+"""
+Wide Anti-Stale-Value, SSOT Reconciliation, and Repository Hygiene Contract Suite.
+
+Guards against regressions to any pre-audit behavior, stale number, wrong unit,
+hidden default, rubric-leaking visual gate, or orphaned legacy artifact discovered
+during the forensic audit for TMLR submission.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import re
+from typing import Any, Dict, List
+
+import pytest
+import yaml
+
+from spwm.contracts.config import ExperimentConfig
+from spwm.models.world_model import SPWM
+from spwm.training.contact_stabilization import ContactStabilizationConfig
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SSOT_PATH = REPO_ROOT / "results" / "final_paper_ssot_n300.json"
+PHASE5A_SUMMARY_PATH = REPO_ROOT / "results" / "unity_pil" / "phase5a_lif_trained_n300" / "phase5a_summary.json"
+LIF_PROVENANCE_PATH = REPO_ROOT / "results" / "cw_sa_uniform" / "spwm_lif_trained_provenance.json"
+
+CANONICAL_MD_FILES = [
+    REPO_ROOT / "README.md",
+    REPO_ROOT / "docs" / "system_and_architecture.md",
+    REPO_ROOT / "docs" / "training_curriculum_and_mppi.md",
+    REPO_ROOT / "docs" / "benchmarks_evidence_and_replication.md",
+]
+
+
+def _load_ssot() -> Dict[str, Any]:
+    assert SSOT_PATH.is_file(), f"Sole canonical SSOT missing: {SSOT_PATH}"
+    with open(SSOT_PATH, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _load_raw_yaml(path: Path) -> Dict[str, Any]:
+    class _TupleLoader(yaml.SafeLoader):
+        pass
+
+    _TupleLoader.add_constructor(
+        "tag:yaml.org,2002:python/tuple",
+        lambda loader, node: tuple(loader.construct_sequence(node)),
+    )
+    with open(path, "r", encoding="utf-8") as f:
+        return yaml.load(f, Loader=_TupleLoader)
+
+
+# ---------------------------------------------------------------------------
+# 1. Documentation, Venue (TMLR), Links, and Banned Stale Tokens
+# ---------------------------------------------------------------------------
+
+
+def test_docs_and_figure_scripts_target_tmlr_not_ieee_ral() -> None:
+    """Repository docs and figure/video scripts must reference TMLR, never IEEE RA-L or PaperCept."""
+    targets = CANONICAL_MD_FILES + [
+        REPO_ROOT / "scripts" / "figures" / "build_all_figs.py",
+        REPO_ROOT / "scripts" / "figures" / "make_fig1_architecture.py",
+        REPO_ROOT / "scripts" / "figures" / "plot_style.py",
+        REPO_ROOT / "scripts" / "video" / "compose_ral_video.py",
+    ]
+    banned = re.compile(r"IEEE\s*RA-L|\bRA-L\b|PaperCept", re.IGNORECASE)
+    violations: List[str] = []
+    for path in targets:
+        text = path.read_text(encoding="utf-8")
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            if banned.search(line):
+                violations.append(f"{path.relative_to(REPO_ROOT)}:{lineno}: {line.strip()}")
+    assert not violations, "Stale IEEE RA-L venue references found:\n" + "\n".join(violations)
+
+
+def test_docs_zero_broken_markdown_links() -> None:
+    """Every relative markdown link in README.md and docs/ must resolve to an existing file."""
+    broken: List[str] = []
+    for mf in CANONICAL_MD_FILES:
+        text = mf.read_text(encoding="utf-8")
+        for m in re.finditer(r"\[[^\]]+\]\(([^)]+)\)", text):
+            href = m.group(1)
+            if href.startswith(("http://", "https://", "#", "mailto:")):
+                continue
+            clean = href.split("#")[0]
+            target = (mf.parent / clean).resolve()
+            if not target.exists():
+                broken.append(f"{mf.relative_to(REPO_ROOT)} -> {href}")
+    assert not broken, "Broken markdown links detected:\n" + "\n".join(broken)
+
+
+def test_docs_zero_stale_pre_audit_tokens() -> None:
+    """Canonical markdown docs must contain zero pre-audit RGH, old N=150, mW-standby, or watcher traces."""
+    banned_patterns = [
+        # Removed rubric-leaking RGH & thresholds
+        r"\bRGH\b",
+        r"Residual-Gated",
+        r"residual_handover",
+        r"target_final_mat",
+        r"\b0\.026\b",
+        r"\b0\.049\b",
+        # Old pre-audit / pre-resumed-LIF numbers
+        r"72\.7\s+±\s+(?!10\.2)",
+        r"\b61\.0\b",
+        r"58\.7\s*±\s*20\.8",
+        r"39\.0\s*±\s*19\.7",
+        r"\+7\.3\s*pp",
+        r"0\.0230",
+        r"19\.3\s*±",
+        # Old 1000x standby energy unit bugs (mW instead of uW) and old CNN power-gating claim
+        r"16\.09\s*mW",
+        r"15\.89\s*mW",
+        r"16\.13\s*mW",
+        r"0\.24\s*mW",
+        r"0\.244\s*mW",
+        r"1\.207\s*mW",
+        r"5\.39\s*mW",
+        r"42\.5\s*mW",
+        r"49,400",
+        r"53\.2%",
+        # Deleted legacy artifacts & paths
+        r"fig1_overview",
+        r"fig2_recoil",
+        r"fig3_mechanistic\.",
+        r"ssot_eval_metrics",
+        r"PAPER_TABLES_SUMMARY",
+        r"energy_profiling_table",
+        r"cw_sa_aligned",
+        # Removed premature Epoch-25 LIF watcher traces
+        r"\bwatcher\b",
+        r"\bpremature\b",
+        r"store_conclusion_metrics",
+        r"ep\s*25\s*\(best\s*25\)",
+        # Old asymmetric CW->SA joint weights
+        r"\(1,\s*1,\s*1,\s*1,\s*5,\s*1\)",
+    ]
+    combined = re.compile("|".join(banned_patterns))
+    violations: List[str] = []
+    for mf in CANONICAL_MD_FILES:
+        text = mf.read_text(encoding="utf-8")
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            m = combined.search(line)
+            if m:
+                violations.append(f"{mf.relative_to(REPO_ROOT)}:{lineno} matched '{m.group(0)}': {line.strip()}")
+    assert not violations, "Stale pre-audit tokens found in docs:\n" + "\n".join(violations)
+
+
+# ---------------------------------------------------------------------------
+# 2. Repository & Artifact Hygiene Contracts
+# ---------------------------------------------------------------------------
+
+
+def test_no_stale_pre_audit_results_figures_or_legacy_scripts_exist() -> None:
+    """Deleted pre-audit result files, legacy figures, and superseded scripts must stay deleted."""
+    forbidden_paths = [
+        REPO_ROOT / "results" / "cw_sa_aligned",
+        REPO_ROOT / "results" / "ssot_eval_metrics.json",
+        REPO_ROOT / "results" / "diagnostics",
+        REPO_ROOT / "results" / "energy_profiling" / "energy_profiling_metrics.json",
+        REPO_ROOT / "results" / "energy_profiling" / "energy_breakdown_comparison.png",
+        REPO_ROOT / "results" / "energy_profiling" / "energy_profiling_table.md",
+        REPO_ROOT / "results" / "unity_pil" / "PAPER_TABLES_SUMMARY.md",
+        REPO_ROOT / "results" / "unity_pil" / "table1_open_loop_metrics.json",
+        REPO_ROOT / "results" / "unity_pil" / "table2_table3_summary.json",
+        REPO_ROOT / "results" / "unity_pil" / "table4_robustness_summary.json",
+        REPO_ROOT / "results" / "unity_pil" / "forensics_and_fig2_fig4.json",
+        REPO_ROOT / "results" / "unity_pil" / "paired_significance_tests.json",
+        REPO_ROOT / "results" / "unity_pil" / "val_checkpoint_selection.json",
+        REPO_ROOT / "results" / "unity_pil" / "ablations",
+        REPO_ROOT / "results" / "unity_pil" / "baselines",
+        REPO_ROOT / "results" / "unity_pil" / "classical_and_bc",
+        REPO_ROOT / "results" / "unity_pil" / "robustness",
+        REPO_ROOT / "results" / "unity_pil" / "val_selection",
+        REPO_ROOT / "results" / "unity_pil" / "coincidence_filter_ablation",
+        REPO_ROOT / "figures" / "fig1_overview.pdf",
+        REPO_ROOT / "figures" / "fig2_recoil.pdf",
+        REPO_ROOT / "figures" / "fig3_mechanistic.pdf",
+        REPO_ROOT / "scripts" / "figures" / "make_fig1.py",
+        REPO_ROOT / "scripts" / "figures" / "make_fig2.py",
+        REPO_ROOT / "scripts" / "figures" / "make_fig3.py",
+        REPO_ROOT / "scripts" / "eval" / "run_aligned_eval_suite.py",
+        REPO_ROOT / "scripts" / "eval" / "generate_paper_tables_summary.py",
+        REPO_ROOT / "scripts" / "eval" / "run_unity_pil_benchmarks.py",
+    ]
+    present = [str(p.relative_to(REPO_ROOT)) for p in forbidden_paths if p.exists()]
+    assert not present, "Forbidden stale legacy paths exist:\n" + "\n".join(present)
+
+
+def test_canonical_figures_exist_and_embed_truetype_only() -> None:
+    """All 3 canonical publication figures must exist (.pdf + .png) and contain zero Type 3 fonts."""
+    for stem in ("fig1_architecture", "fig2_forensics_n300", "fig3_mechanistic_n300"):
+        pdf_p = REPO_ROOT / "figures" / f"{stem}.pdf"
+        png_p = REPO_ROOT / "figures" / f"{stem}.png"
+        assert pdf_p.is_file() and pdf_p.stat().st_size > 10_000, f"Missing/tiny canonical PDF: {pdf_p}"
+        assert png_p.is_file() and png_p.stat().st_size > 10_000, f"Missing/tiny canonical PNG: {png_p}"
+        raw = pdf_p.read_bytes()
+        assert re.search(rb"/Subtype\s*/Type3\b", raw) is None, f"Type 3 font found in {pdf_p.name}"
+
+
+def test_provenance_handoffs_exist_and_zero_cw_sa_aligned_source_refs() -> None:
+    """All 6 frozen Phase-1 handoffs must live in results/cw_sa_uniform/provenance/ with zero cw_sa_aligned refs."""
+    prov_dir = REPO_ROOT / "results" / "cw_sa_uniform" / "provenance"
+    for model in ("spwm", "ann_rate"):
+        for seed in (42, 101, 2024):
+            ckpt = prov_dir / f"{model}_seed{seed}_phase1_handoff.pt"
+            assert ckpt.is_file() and ckpt.stat().st_size > 1_000_000, f"Missing Phase-1 handoff: {ckpt}"
+
+    scan_roots = [
+        REPO_ROOT / "spwm",
+        REPO_ROOT / "experiments",
+        REPO_ROOT / "scripts",
+        REPO_ROOT / "docs",
+        REPO_ROOT / "configs",
+        REPO_ROOT / "README.md",
+    ]
+    hits: List[str] = []
+    for root in scan_roots:
+        files = [root] if root.is_file() else [
+            p for p in root.rglob("*")
+            if p.is_file() and p.suffix in (".py", ".sh", ".md", ".yaml", ".yml") and "__pycache__" not in p.parts
+        ]
+        for fpath in files:
+            text = fpath.read_text(encoding="utf-8", errors="ignore")
+            if "cw_sa_aligned" in text:
+                hits.append(str(fpath.relative_to(REPO_ROOT)))
+    assert not hits, "Stale 'cw_sa_aligned' references found in source/docs:\n" + "\n".join(hits)
+
+
+# ---------------------------------------------------------------------------
+# 3. Config Parity & Uniform Contact Stabilization Contracts
+# ---------------------------------------------------------------------------
+
+
+def test_alif_and_lif_m1_configs_strict_structural_parity() -> None:
+    """configs/train_m1.yaml and configs/train_m1_lif.yaml must differ ONLY in name, gamma, and rep_ckpt."""
+    alif_raw = _load_raw_yaml(REPO_ROOT / "configs" / "train_m1.yaml")
+    lif_raw = _load_raw_yaml(REPO_ROOT / "configs" / "train_m1_lif.yaml")
+
+    assert alif_raw["neuron"]["gamma"] == pytest.approx(0.18)
+    assert lif_raw["neuron"]["gamma"] == pytest.approx(0.0)
+    assert alif_raw["training"]["target_end_phase"] == 1
+    assert lif_raw["training"]["target_end_phase"] == 1
+
+    # Normalize the 3 intentionally differing fields and require exact dict equality
+    alif_norm = json.loads(json.dumps(alif_raw))
+    lif_norm = json.loads(json.dumps(lif_raw))
+    for d in (alif_norm, lif_norm):
+        d["project"].pop("name")
+        d["neuron"].pop("gamma")
+        d["training"].pop("representation_checkpoint")
+    assert alif_norm == lif_norm, "Structural or curriculum asymmetry detected between train_m1.yaml and train_m1_lif.yaml!"
+
+
+def test_alif_and_lif_rep_configs_strict_structural_parity() -> None:
+    """configs/train_representation.yaml and configs/train_representation_lif.yaml must differ ONLY in name and gamma."""
+    alif_raw = _load_raw_yaml(REPO_ROOT / "configs" / "train_representation.yaml")
+    lif_raw = _load_raw_yaml(REPO_ROOT / "configs" / "train_representation_lif.yaml")
+
+    assert alif_raw["neuron"]["gamma"] == pytest.approx(0.18)
+    assert lif_raw["neuron"]["gamma"] == pytest.approx(0.0)
+    assert alif_raw["training"]["target_end_phase"] == 0
+    assert lif_raw["training"]["target_end_phase"] == 0
+
+    alif_norm = json.loads(json.dumps(alif_raw))
+    lif_norm = json.loads(json.dumps(lif_raw))
+    for d in (alif_norm, lif_norm):
+        d["project"].pop("name")
+        d["neuron"].pop("gamma")
+    assert alif_norm == lif_norm, "Structural asymmetry detected between train_representation*.yaml configs!"
+
+
+def test_uniform_contact_stabilization_zero_asymmetric_weights() -> None:
+    """ContactStabilizationConfig.uniform() must enforce strictly uniform (1,1,1,1,1,1) joint weights."""
+    cfg = ContactStabilizationConfig.uniform()
+    assert cfg.uniform_general is True
+    assert tuple(cfg.joint_vel_weights) == (1.0, 1.0, 1.0, 1.0, 1.0, 1.0)
+    assert tuple(cfg.f4b_drift_joint_weights) == (1.0, 1.0, 1.0, 1.0, 1.0, 1.0)
+
+
+# ---------------------------------------------------------------------------
+# 4. Live Code Behavioral Anti-Regression Contracts
+# ---------------------------------------------------------------------------
+
+
+def test_no_rubric_leaking_rgh_in_live_control_code() -> None:
+    """benchmark_mppi_control.py and mppi_scorer.py must have zero RGH / rubric-mirroring gating code."""
+    for rel in ("experiments/eval/benchmark_mppi_control.py", "spwm/evaluation/mppi_scorer.py"):
+        text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        assert "_compute_residual_handover_weight" not in text, f"Legacy RGH helper found in {rel}"
+        assert "residual_gated" not in text, f"Legacy 'residual_gated' mode found in {rel}"
+        assert "0.026" not in text and "0.049" not in text, f"Rubric-mirroring threshold found in {rel}"
+
+    bench_text = (REPO_ROOT / "experiments" / "eval" / "benchmark_mppi_control.py").read_text(encoding="utf-8")
+    assert "_apply_target_agnostic_visual_gate" in bench_text
+    assert "final_rot_error_rad" in bench_text
+    assert "set_seed(" in bench_text
+
+
+def test_universal_coincidence_filter_not_restricted_to_spiking_models() -> None:
+    """_suppress_sparse_speckle in spwm/models/rollout.py must run universally across all models."""
+    rollout_text = (REPO_ROOT / "spwm" / "models" / "rollout.py").read_text(encoding="utf-8")
+    assert "_suppress_sparse_speckle" in rollout_text
+    assert "isinstance(model.dynamics, SpikingLatentDynamics)" not in rollout_text, (
+        "Coincidence filter must NOT be gated to SpikingLatentDynamics only!"
+    )
+
+
+def test_spwm_exact_parameter_count_matches_ssot() -> None:
+    """Instantiated SPWM parameter split must match final_paper_ssot_n300.json exactly."""
+    ssot = _load_ssot()
+    pb = ssot["spwm_parameter_breakdown"]
+    cfg = ExperimentConfig.load(REPO_ROOT / "configs" / "train_m1.yaml")
+    model = SPWM.from_config(cfg)
+
+    total = sum(p.numel() for p in model.parameters())
+    w_vel_params = model.dynamics.W_vel.weight.numel()
+    inactive = w_vel_params
+    active = total - inactive
+
+    assert total == 326_092 == pb["total_params"]
+    assert active == 317_900 == pb["active_inference_params"]
+    assert inactive == 8_192 == pb["inactive_params"]
+    assert w_vel_params == 8_192 == pb["inactive_legacy_W_vel_weight"]
+
+
+# ---------------------------------------------------------------------------
+# 5. SSOT Mathematical Reconciliation & Doc-to-SSOT Parity Contracts
+# ---------------------------------------------------------------------------
+
+
+def test_ssot_cross_table_reconciliation_n300_and_n1500() -> None:
+    """Tables I, IV, and V in final_paper_ssot_n300.json must reconcile identically to 1e-6."""
+    ssot = _load_ssot()
+    t1 = ssot["table1_nominal_n300"]
+    t4 = ssot["table4_ood_n1500"]
+    t5 = ssot["table5_filter_ablation_n300"]
+
+    # Table I Nominal == Table IV Nominal
+    for t1_model, mode, t4_key in (
+        ("spwm_sa", "trust_region", "spwm_sa_tr"),
+        ("spwm_sa", "open_loop", "spwm_sa_ol"),
+        ("ann_rate_sa", "trust_region", "ann_rate_sa_tr"),
+        ("ann_rate_sa", "open_loop", "ann_rate_sa_ol"),
+        ("deep_gru", "trust_region", "deep_gru_tr"),
+        ("deep_gru", "open_loop", "deep_gru_ol"),
+    ):
+        assert t1[t1_model][mode]["mean_succ_pct"] == pytest.approx(
+            t4[t4_key]["nominal"]["mean_succ_pct"], abs=1e-6
+        )
+
+    # Table IV pooled_n1500 == exact arithmetic mean of the 5 regimes
+    regimes = ("nominal", "noise_1pct", "payload_4_80kg", "drift_0_80x", "drift_1_20x")
+    for t4_key in t4:
+        mean_5 = sum(t4[t4_key][r]["mean_succ_pct"] for r in regimes) / 5.0
+        assert t4[t4_key]["pooled_n1500"]["success_pct"] == pytest.approx(mean_5, abs=1e-6)
+
+    # Table V 1% Noise Filter ON == Table IV 1% Noise
+    for t5_key, t4_key in (
+        ("spwm_sa", "spwm_sa_tr"),
+        ("ann_rate_sa", "ann_rate_sa_tr"),
+        ("deep_gru", "deep_gru_tr"),
+    ):
+        assert t5[t5_key]["filter_on"]["mean_succ_pct"] == pytest.approx(
+            t4[t4_key]["noise_1pct"]["mean_succ_pct"], abs=1e-6
+        )
+
+
+def test_ssot_table6_three_regime_energy_unit_sanity() -> None:
+    """Table VI standby powers must satisfy nJ/step * 20 Hz / 1000 == uW (never 1000x mW bug)."""
+    ssot = _load_ssot()
+    t6 = ssot["table6_energy_three_regimes"]
+    ec = t6["energy_constants"]
+    hz = float(ec["control_hz"])
+
+    assert hz == pytest.approx(20.0)
+    assert ec["encoder_macs"] == 882_688
+    assert ec["encoder_energy_nj"] == pytest.approx(882_688 * 0.9 / 1000.0, rel=1e-6)
+    assert ec["encoder_power_20hz_mw"] == pytest.approx(ec["encoder_energy_nj"] * hz / 1e6, rel=1e-6)
+
+    firing = t6["spwm_3seed_firing"]
+    assert len(firing["per_seed_spike_rate"]) == 3
+    assert 10.0 < firing["mean_spike_rate_pct"] < 15.0
+
+    rows = t6["table6_three_regimes"]
+    assert len(rows) == 5
+    for row in rows:
+        # Core-idle standby: nJ * 20 Hz = nW -> / 1e3 = uW, / 1e6 = mW
+        assert row["core_idle_standby_uw_20hz"] == pytest.approx(row["core_idle_standby_nj"] * hz / 1e3, rel=1e-6)
+        assert row["core_idle_standby_mw_20hz"] == pytest.approx(row["core_idle_standby_uw_20hz"] / 1e3, rel=1e-6)
+        # Full un-gated standby = core-idle + shared CNN encoder
+        assert row["full_ungated_standby_nj"] == pytest.approx(
+            row["core_idle_standby_nj"] + ec["encoder_energy_nj"], rel=1e-5
+        )
+        assert row["full_ungated_standby_uw_20hz"] == pytest.approx(row["full_ungated_standby_nj"] * hz / 1e3, rel=1e-6)
+        # Active E2E: mJ * 20 Hz = mW
+        assert row["active_e2e_mw_20hz"] == pytest.approx(row["active_e2e_mj"] * hz, rel=1e-6)
+
+
+def test_ssot_lif_trained_provenance_and_fig3_parity() -> None:
+    """All 3 SPWM-LIF seeds must show natural Phase-1 convergence (never ep 25) and match phase5a_summary.json."""
+    ssot = _load_ssot()
+    fig3 = ssot["fig3_alif_lif_ann_probe_n300"]
+    with open(PHASE5A_SUMMARY_PATH, "r", encoding="utf-8") as f:
+        p5a = json.load(f)
+    with open(LIF_PROVENANCE_PATH, "r", encoding="utf-8") as f:
+        prov = json.load(f)
+
+    assert fig3["unity_pil_n300"] == p5a["unity_pil_n300"]
+    assert fig3["paired_tests_n300"] == p5a["paired_tests_n300"]
+    assert fig3["lif_training_provenance"]["seeds"] == prov["seeds"]
+
+    for seed_str in ("42", "101", "2024"):
+        s = prov["seeds"][seed_str]
+        assert s["gamma_locked"] == 0.0
+        assert s["max_phase0_diff_p1"] == 0.0
+        assert s["max_phase0_diff_sa"] == 0.0
+        assert int(s["phase1_epoch"]) >= 70, (
+            f"SPWM-LIF seed {seed_str} stopped prematurely at ep {s['phase1_epoch']} (expected >= 70)!"
+        )
+
+    pil = fig3["unity_pil_n300"]
+    assert pil["nominal"]["spwm_alif"]["mean_succ_pct"] == pytest.approx(63.0, abs=1e-6)
+    assert pil["nominal"]["spwm_lif"]["mean_succ_pct"] == pytest.approx(58.0, abs=1e-6)
+    assert pil["noise_1pct"]["spwm_alif"]["mean_succ_pct"] == pytest.approx(64.33333333333333, abs=1e-6)
+    assert pil["noise_1pct"]["spwm_lif"]["mean_succ_pct"] == pytest.approx(55.333333333333336, abs=1e-6)
+    assert pil["payload_4_80kg"]["spwm_alif"]["mean_succ_pct"] == pytest.approx(46.333333333333336, abs=1e-6)
+    assert pil["payload_4_80kg"]["spwm_lif"]["mean_succ_pct"] == pytest.approx(41.666666666666664, abs=1e-6)
+
+
+def test_ssot_failure_forensics_and_100step_diagnostic_consistency() -> None:
+    """Verify N=300 failure breakdown sums cleanly and 100-step TR all-100 beats OL & TR-14."""
+    ssot = _load_ssot()
+    f2 = ssot["fig2_spwm_sa_tr_failure_breakdown_n300"]
+    assert f2["total"] == 300
+    assert f2["passed"] + f2["failed"] == 300
+    assert f2["passed"] == 189 and f2["failed"] == 111
+    assert f2["so3_only"] == 73
+    assert f2["so3_only"] <= f2["final_rot_ge_005rad"] <= f2["failed"]
+
+    d100 = ssot["diag_long_horizon_100step_tr_all100"]["modes"]
+    ol_ee = float(d100["open_loop"]["ee_err_104_cm"])
+    tr14_ee = float(d100["tr_14step"]["ee_err_104_cm"])
+    tr100_ee = float(d100["tr_all100"]["ee_err_104_cm"])
+    assert tr100_ee < tr14_ee < ol_ee
+    assert (ol_ee - tr100_ee) > 12.0
+
+
+def test_docs_mirror_exact_ssot_headline_numbers() -> None:
+    """Key headline SSOT numbers must appear verbatim in docs/ so docs never drift from JSON."""
+    bench_md = (REPO_ROOT / "docs" / "benchmarks_evidence_and_replication.md").read_text(encoding="utf-8")
+    sys_md = (REPO_ROOT / "docs" / "system_and_architecture.md").read_text(encoding="utf-8")
+
+    for token in (
+        "63.0 ± 15.6",
+        "58.0 ± 24.5",
+        "55.3 ± 23.5",
+        "41.7 ± 18.1",
+        "17.63",
+        "1.739",
+        "21.96",
+        "7.69",
+    ):
+        assert token in bench_md, f"Expected SSOT token '{token}' missing from benchmarks_evidence_and_replication.md"
+
+    for token in ("326,092", "317,900", "8,192"):
+        assert token in sys_md, f"Expected SPWM param breakdown '{token}' missing from system_and_architecture.md"
+
+
+def test_ssot_all_11_audit_completeness_blocks_present() -> None:
+    """Verify every completeness block from the 11-item audit is persisted in final_paper_ssot_n300.json."""
+    ssot = _load_ssot()
+    assert "rssm_dagger_val_divergence" in ssot
+    assert set(ssot["table4_filter_trigger_rates_per_regime"].keys()) == {
+        "nominal", "noise_1pct", "payload_4_80kg", "drift_0_80x", "drift_1_20x"
+    }
+    assert ssot["table6_energy_three_regimes"]["energy_constants"]["active_episode_steps_gt_0001_pct"] == pytest.approx(98.88)
+    assert "phase2_offline_ap_diagnosis" in ssot
+    for s in ("42", "101", "2024"):
+        assert "phase1_resume_provenance" in ssot["fig3_alif_lif_ann_probe_n300"]["lif_training_provenance"]["seeds"][s]
+    assert "forensic_percentiles_and_relaxed" in ssot["diag_long_horizon_100step_tr_all100"]
+    assert "forensic_percentiles_and_relaxed" in ssot["diag_long_horizon_100step_tr_all100_480kg"]
+    assert ssot["diag_long_horizon_100step_tr_all100_480kg"]["protocol"]["use_live_pil"] is True
+    vprov = ssot["supplementary_video_provenance"]
+    assert vprov["universal_coincidence_filter"] is True
+    assert all(seg["force_phi_all_steps"] is True for seg in vprov["segment_5_full100"])
+
+
+def test_canonical_v1_sole_path_and_zero_pilot_leaks() -> None:
+    """Enforce canonical phase-space anchored CW->SA as sole path, STALE tagging, and zero pilot leaks."""
+    cfg_default = ContactStabilizationConfig()
+    cfg_uniform = ContactStabilizationConfig.uniform()
+    assert cfg_default == cfg_uniform
+    assert cfg_default.lambda_latent == pytest.approx(1.0)
+    assert cfg_default.lambda_pos_lat == pytest.approx(1.0)
+    assert cfg_default.lambda_vel_lat == pytest.approx(1.5)
+    assert cfg_default.stream_a_weight == pytest.approx(1.0)
+    assert cfg_default.stream_b_weight == pytest.approx(0.5)
+    assert cfg_default.stream_a_ar1_alpha == pytest.approx(0.25)
+    assert cfg_default.enable_dagger_cl is False
+    assert cfg_default.uniform_general is True
+    assert not hasattr(ContactStabilizationConfig, "uniform_v1")
+    assert not hasattr(cfg_default, "post_contact_b_frac")
+
+    ssot = _load_ssot()
+    assert ssot["protocol"]["cw_sa_status"] == "STALE_PENDING_3SEED_V1_RERUN"
+    val_ssot = ssot["canonical_v1_val_n50"]
+    assert val_ssot["31_nominal"]["v1_spwm_sa"]["succ"] == pytest.approx(68.0)
+    assert val_ssot["31_noise1pct_foff"]["v1_spwm_sa"]["succ"] == pytest.approx(68.0)
+    assert val_ssot["100_all"]["v1_spwm_sa"]["ee_all_mean"] == pytest.approx(6.91, abs=0.02)
+
+    banned_tokens = ("cw_sa_uniform_pilot", "ContactStabilizationConfig.uniform_v1", "post_contact_b_frac")
+    for path in CANONICAL_MD_FILES + [
+        REPO_ROOT / "spwm" / "training" / "contact_stabilization.py",
+        REPO_ROOT / "experiments" / "training" / "train_m1_contact_stabilization.py",
+        REPO_ROOT / "experiments" / "eval" / "benchmark_mppi_control.py",
+    ]:
+        text = path.read_text(encoding="utf-8")
+        for tok in banned_tokens:
+            assert tok not in text, f"Stale pilot token '{tok}' leaked into {path.relative_to(REPO_ROOT)}"
+
+

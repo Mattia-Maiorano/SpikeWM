@@ -1,10 +1,37 @@
-# 03 — Verified Benchmarks, Evidence & Replication (SSOT Mirror, `N = 300`)
+# 03 — Verified Benchmarks, Evidence & Replication (SSOT Mirror)
 
-Every numerical value in this document mirrors [`results/final_paper_ssot_n300.json`](../results/final_paper_ssot_n300.json) 1-to-1. All closed-loop benchmarks run in synchronous **Unity `6000.5.7f1` PhysX 4** with Guardrail 2 deterministic seeding (`model_seed * 100000 + traj_id`), universal coincidence filtering ON, `final_rot_error_rad`, and zero Unity PIL checkpoint screening. Statistical significance uses paired Exact McNemar (`p_McN`) for binary task success and two-sided Wilcoxon signed-rank (`p_W`) with 10,000-bootstrap 95% CIs for continuous errors.
+Every numerical value in this document mirrors [`results/final_paper_ssot_n300.json`](../results/final_paper_ssot_n300.json) 1-to-1. All closed-loop benchmarks run in synchronous **Unity `6000.5.7f1` PhysX 4** with Guardrail 2 deterministic seeding (`model_seed * 100000 + traj_id`), `assert actions is not None` burn-in conditioning enforced, universal coincidence filtering ON (unless explicitly ablated), `final_rot_error_rad`, and zero Unity PIL checkpoint screening.
+
+> [!WARNING]
+> **SSOT Status (`cw_sa_status = STALE_PENDING_3SEED_V1_RERUN`):**
+> `ContactStabilizationConfig.uniform()` has been updated to the sole canonical phase-space anchored `CW → SA` recipe (`λ_lat=1.0`, `λ_q=1.0`, `λ_p=1.5`, `w_B=0.5`, `α_AR1=0.25`, `enable_dagger_cl=False`).
+> - **Section 0 (below)** is the **active canonical SSOT** on `Val [3200, 3249]` (`N = 50`, seed `42`, `canonical_v1_val_n50`).
+> - **Sections 1–5 & 7–10** (`Test [3600, 3699]`, `N = 300`) are marked **`[STALE]`** for `CW → SA` models (`SPWM`, `SPWM-LIF`, `ANN-Rate`) because they reflect the superseded `CW → SA` config (`λ_lat=0.20, w_B=1.5, α_AR1=0.0`) and are pending full 3-seed canonical re-training (`Test [3600, 3699]` remains strictly untouched until 3-seed training completes). **No `Val` numbers are blended into `Test` tables.**
+> - Non-`CW → SA` baselines (`Deep GRU`, `Cont. RSSM`, `Reactive BC`, `Priv. Jac-IK`) and **Table VI** (layer MAC/SOP energy accounting) are unaffected.
 
 ---
 
-## 1. Table I — Nominal Closed-Loop Reaching, Latching & Lifting (`Test [3600, 3699]`, `N = 300` Pooled)
+## 0. Active Canonical `CW → SA` Official Validation SSOT (`Val [3200, 3249]`, `N = 50`, Seed 42)
+
+Executed strictly via [`experiments/eval/benchmark_mppi_control.py`](../experiments/eval/benchmark_mppi_control.py) (`--split val --num-episodes 50 --unity-pil --baseline-handover-mode trust_region`). Promoted checkpoint: `results/cw_sa_uniform_v1/spwm_seed42/checkpoint_phase_4.pt`; archived diagnostics index: [`results/archive/suite5_diagnostics/README.md`](../results/archive/suite5_diagnostics/README.md).
+
+| Suite (`Val [3200, 3249]`, `N=50`, Seed 42) | Prior `CW → SA` `SPWM` *(STALE)* | **Canonical `SPWM` (`v1_spwm_sa`)** | `Deep GRU` (`50ep Eq. S`) |
+| :--- | :---: | :---: | :---: |
+| **31-step Nominal (`TR`)** | `56.0%` (`1.59 cm`, `0.0471 rad`, `98%` latch) | **`68.0%`** (`1.53 cm`, `0.0412 rad`, `98%` latch) | `80.0%` (`1.73 cm`, `0.0433 rad`, `98%` latch) |
+| **31-step `1.0%` Noise (Filter OFF, `TR`)** | `54.0%` (`2.01 cm`, `0.0539 rad`, `96%` latch) | **`68.0%`** (`1.91 cm`, `0.0452 rad`, `98%` latch) | `44.0%` (`3.26 cm`, `0.0857 rad`, `72%` latch) |
+| **100-step Windowed `TR` (`[5, 104]`)** | `21.47 cm` (`0.7280 rad`, `96%` latch) | **`6.50 cm`** (`0.3069 rad`, `96%` latch) | `2.80 cm` (`0.0651 rad`, `80%` latch) |
+| **100-step Continuous `TR` (`--force-phi-all-steps`)** | `9.94 cm` (`0.4273 rad`, `96%` latch) | **`6.91 cm`** (`0.1914 rad`, `100%` latch) | `2.42 cm` (`0.0686 rad`, `86%` latch) |
+
+### 5-Trajectory Phantom-Momentum Physics Probe (`Val [3200..3204]`, `100-step --force-phi-all-steps`)
+
+| Model | Checkpoint | `||z_q - z_q_gt||_2` | `||z_p - z_p_gt||_2` | `||v_pred - v_phys||_2` | `||v_obs - v_phys||_2` | `t_c+12` Counterfactual (`J_dir` \| `J_model` \| `J_rout`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Prior `SPWM` *(STALE)* | `t_c+6 / t_c+12 / t_c+25` | `3.189 / 3.064 / 3.223` | `2.390 / 2.329 / 2.386` | `0.305 / 0.562 / 0.471` | `0.665 / 1.506 / 0.995` | `21.16` \| `111.83` \| `123.31` |
+| **Canonical `SPWM` (`v1`)** | `t_c+6 / t_c+12 / t_c+25` | **`2.643 / 2.645 / 2.622`** | **`1.748 / 1.592 / 1.636`** | `0.301 / 0.571 / 0.368` | **`0.542 / 1.043 / 0.556`** | `23.05` \| `101.56` \| `120.28` |
+
+---
+
+## 1. Table I — Nominal Closed-Loop Reaching, Latching & Lifting (`Test [3600, 3699]`, `N = 300` Pooled) — `[STALE for CW → SA Models]`
 
 Universal coincidence filter clean-frame false-activation rate across all `159,476` Nominal frames: **`0.097%`** (`154 / 159,476`).
 
@@ -53,7 +80,7 @@ Universal coincidence filter clean-frame false-activation rate across all `159,4
 
 ---
 
-## 2. Table II — Multi-Horizon Open-Loop Rollout Fidelity (`Test [3600, 4000)`, `N = 400`, 3-Seed Mean ± Std)
+## 2. Table II — Multi-Horizon Open-Loop Rollout Fidelity (`Test [3600, 4000)`, `N = 400`, 3-Seed Mean ± Std) — `[STALE for CW → SA Models]`
 
 | Architecture (Seeds) | `H = 1` Pos MSE | `H = 10` Pos MSE | `H = 50` Pos MSE | `H = 100` Pos MSE | `H = 1` Vel MSE | `H = 10` Vel MSE | `H = 100` Vel MSE | Overall L2 (rad) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -67,7 +94,7 @@ Universal coincidence filter clean-frame false-activation rate across all `159,4
 
 ---
 
-## 3. Table III — Six-Stage SPWM Component Ablation (`Test [3600, 3699]`, `N = 300`)
+## 3. Table III — Six-Stage SPWM Component Ablation (`Test [3600, 3699]`, `N = 300`) — `[STALE — Prior CW → SA Config]`
 
 | Stage | Configuration | Task Success (%) | Latch (%) | Min EE (cm) | Term EE (cm) | Final Rot (rad) | Mean $|\ddot{q}|$ | Dir. Flips |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -80,7 +107,7 @@ Universal coincidence filter clean-frame false-activation rate across all `159,4
 
 ---
 
-## 4. Table IV — 5-Regime Zero-Shot OOD Stress Suite (`N = 300`/Regime, `N = 1,500` Pooled, Universal Filter ON)
+## 4. Table IV — 5-Regime Zero-Shot OOD Stress Suite (`N = 300`/Regime, `N = 1,500` Pooled, Universal Filter ON) — `[STALE for CW → SA Models]`
 
 Universal coincidence filter trigger rates per regime: `Nominal = 0.097%` (`154 / 159,476`), `1.0% Noise = 99.343%` (`82,661 / 83,208`), `4.80 kg = 0.082%` (`68 / 83,208`), `0.80× Drift = 0.060%` (`50 / 83,208`), `1.20× Drift = 0.041%` (`34 / 83,208`).
 
@@ -97,7 +124,7 @@ Universal coincidence filter trigger rates per regime: `Nominal = 0.097%` (`154 
 
 ---
 
-## 5. Table V — Universal Coincidence-Filter Ablation (`1.0%` Noise, `N = 300`, `TR` Mode)
+## 5. Table V — Universal Coincidence-Filter Ablation (`1.0%` Noise, `N = 300`, `TR` Mode) — `[STALE for CW → SA Models]`
 
 | Architecture (`TR`) | Filter OFF (%) | Filter ON (%) | `Δ` ON vs. OFF (`p_McN`) | Filter OFF: SPWM Lead (`p_McN` / `Δ Term EE`, `p_W`) | Filter ON: SPWM Lead (`p_McN` / `Δ Term EE`, `p_W`) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -124,7 +151,7 @@ Profiled on locked 3-seed `SPWM Uniform SA` (`12.15 ± 0.19%` firing rate; Loihi
 
 ---
 
-## 7. True `N = 300` Failure-Mode Forensics (Figure 2, `SPWM SA TR`)
+## 7. True `N = 300` Failure-Mode Forensics (Figure 2, `SPWM SA TR`) — `[STALE — Prior CW → SA Config]`
 
 Evaluated strictly with `final_rot_error_rad` across the `111 / 300` failed Nominal episodes (overlap permitted):
 * **Final $\mathrm{SO}(3) \ge 0.05\text{ rad}$:** **`91 / 111`** (**`73 = 65.8%`** fail $\mathrm{SO}(3)$ *only*, passing position, latch, and velocity).
@@ -134,7 +161,7 @@ Evaluated strictly with `final_rot_error_rad` across the `111 / 300` failed Nomi
 
 ---
 
-## 8. Genuine Trained-From-Scratch `SPWM-LIF` ($\gamma = 0.0$) Mechanistic & Multi-Step 1% Noise-Propagation Probe (Figure 3, `N = 300`)
+## 8. Genuine Trained-From-Scratch `SPWM-LIF` ($\gamma = 0.0$) Mechanistic & Multi-Step 1% Noise-Propagation Probe (Figure 3, `N = 300`) — `[STALE — Prior CW → SA Config]`
 
 Evaluated across all 3 locked seeds (`42, 101, 2024`, `Test [3600, 3699]`, `N = 300` paired rollouts) under `1.0%` background-activity sensory noise with both universal coincidence filter **OFF** and **ON**, replacing the single-step exact-equality spike mask metric with apples-to-apples decoded joint-angle drift $\|\hat{\mathbf{q}}_{\text{noisy}}(t) - \hat{\mathbf{q}}_{\text{clean}}(t)\|_2$ (rad) and Cartesian end-effector drift $\|\mathrm{FK}(\hat{\mathbf{q}}_{\text{noisy}}(t)) - \mathrm{FK}(\hat{\mathbf{q}}_{\text{clean}}(t))\|_2$ (cm).
 
@@ -153,7 +180,7 @@ Evaluated across all 3 locked seeds (`42, 101, 2024`, `Test [3600, 3699]`, `N = 
 
 ---
 
-## 9. Full-Horizon 100-Step (`[5, 104]`, `5.0 s`) Articulated Visual-Gating Diagnostic (`N = 300`, Live Unity PIL)
+## 9. Full-Horizon 100-Step (`[5, 104]`, `5.0 s`) Articulated Visual-Gating Diagnostic (`N = 300`, Live Unity PIL) — `[STALE for CW → SA Models]`
 
 Ground-truth post-contact motion on `Test [3600, 3699]`: median `t_c = 42` (`[20, 64]`), post-contact span `62` steps (`[40, 84]`), EE path `25.31 cm` (`16.41 cm` after `t_c + 10`), cumulative $\mathrm{SO}(3)$ excursion `2.64 rad` (`2.31 rad ≈ 132°` after `t_c + 10`).
 
@@ -204,7 +231,7 @@ Ground-truth post-contact motion on `Test [3600, 3699]`: median `t_c = 42` (`[20
 
 ---
 
-## 10. Supplementary Video Provenance (`results/videos/spwm_ral_supplementary.mp4`)
+## 10. Supplementary Video Provenance (`results/videos/spwm_ral_supplementary.mp4`) — `[STALE for CW → SA Segments]`
 
 Rendered in live synchronous **Unity `6000.5.7f1` PhysX 4** by [scripts/video/compose_ral_video.py](../scripts/video/compose_ral_video.py) (`2026-11-28T16:22:23Z`, `3.79 MB`, QA contact sheet [qa_contact_sheet.png](../results/videos/qa_contact_sheet.png), full manifest [video_provenance.json](../results/videos/video_provenance.json), mirrored in `final_paper_ssot_n300.json["supplementary_video_provenance"]`) with universal coincidence filtering ON, Guardrail 2 deterministic seeding (`model_seed * 100000 + traj_id`), and `trust_region (w_max=0.10, τ=0.15 rad)`:
 
@@ -216,16 +243,3 @@ Rendered in live synchronous **Unity `6000.5.7f1` PhysX 4** by [scripts/video/co
 | **3B** | `3637` (`1.0%` Noise) | `SPWM` (Seed `42`) | `TR` / `False` | `SPWM PASS (0.82 cm, 0.036 rad)` (universal coincidence filter ON) |
 | **4** | `3628` (`4.07 kg` Sphere) | `SPWM` (Seed `42`) | `TR` / `False` | `FAIL (2.37 cm, 0.077 rad)` — latched position OK, signature `SO(3)-only` failure |
 | **5** | `3602` (`[5, 104]`, `5.0 s`) | `SPWM` (`s101`), `Deep GRU` (`s42`), `ANN-Rate` (`s42`) | `TR (φ_t=1)` / **`True`** | `SPWM 8.65 cm (0.51 rad)` \| `GRU 5.60 cm (0.10 rad)` \| `ANN 17.01 cm (0.37 rad)` |
-
----
-
-## 11. Canonical Phase-Space Anchored `CW → SA` (`v1`) Validation Benchmark (`Val [3200, 3249]`, Seed 42)
-
-All runs below were executed strictly through the canonical [benchmark_mppi_control.py](../experiments/eval/benchmark_mppi_control.py) CLI (`N = 50`, `Val [3200, 3249]`, seed `42`, `trust_region`, `--unity-pil`, `assert actions is not None` enforced). `Test [3600, 3699]` remains untouched pending full 3-seed training. Promoted seed-42 checkpoint: `results/cw_sa_uniform_v1/spwm_seed42/checkpoint_phase_4.pt`; full archived JSONs and 5-trajectory phantom-momentum probes: [results/archive/suite5_diagnostics/README.md](../results/archive/suite5_diagnostics/README.md).
-
-| Suite (`Val [3200, 3249]`, `N=50`) | Prior Uniform `SPWM` (`old_spwm_sa`) | Canonical `SPWM` (`v1_spwm_sa`) | `Deep GRU` (`deep_gru_eq_s`) |
-| :--- | :---: | :---: | :---: |
-| **31-step Nominal (`TR`)** | `56.0%` (`1.59 cm`, `0.0471 rad`) | **`68.0%`** (`1.53 cm`, `0.0412 rad`) | `80.0%` (`1.73 cm`, `0.0433 rad`) |
-| **31-step `1.0%` Noise (Filter OFF, `TR`)** | `54.0%` (`2.01 cm`, `0.0539 rad`) | **`68.0%`** (`1.91 cm`, `0.0452 rad`) | `44.0%` (`3.26 cm`, `0.0857 rad`) |
-| **100-step Windowed `TR` (`[5, 104]`)** | `21.47 cm` (`0.7280 rad`, `96%` latch) | **`6.50 cm`** (`0.3069 rad`, `96%` latch) | `2.80 cm` (`0.0651 rad`, `80%` latch) |
-| **100-step Continuous `TR` (`--force-phi-all-steps`)** | `9.94 cm` (`0.4273 rad`, `96%` latch) | **`6.91 cm`** (`0.1914 rad`, `100%` latch) | `2.42 cm` (`0.0686 rad`, `86%` latch) |

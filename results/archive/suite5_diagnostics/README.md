@@ -3,7 +3,7 @@
 Archive of all exploratory pilot scripts, superseded variants (`v2`–`v8`, `pre_lifcal_v1_sa`, MPPI chatter sweeps), official `Val [3200, 3249]` (`N=50`, seed 42) benchmarks, and 5-trajectory phantom-momentum physics probes.
 
 ## Canonical Integrated Artifacts
-- **Stabilization preset:** `ContactStabilizationConfig.uniform_v1(...)` in `spwm/training/contact_stabilization.py` (invocable via `experiments/training/train_m1_contact_stabilization.py --preset uniform_v1`).
+- **Stabilization configuration (sole canonical path):** `ContactStabilizationConfig.uniform()` in `spwm/training/contact_stabilization.py` (invoked unconditionally by `experiments/training/train_m1_contact_stabilization.py`, `scripts/eval/run_phase2_uniform_cw_sa.py`, and `scripts/train/run_task_b_train_spwm_lif.py`).
 - **Evaluation safety guard & CLI flags:** `assert actions is not None` in `run_episode` plus `--force-phi-all-steps`, `--t-start-override`, `--t-end-override`, `--event-noise-prob`, and `--disable-speckle-filter` in `experiments/eval/benchmark_mppi_control.py`.
 - **Promoted verified `v1` checkpoint (seed 42):** `results/cw_sa_uniform_v1/spwm_seed42/checkpoint_phase_4.pt` (baseline `old_spwm_sa` remains untouched in `results/cw_sa_uniform/spwm_seed42/`).
 
