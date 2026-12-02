@@ -1,8 +1,8 @@
 # SPWM: Spiking Predictive World Model for 3D Articulated Manipulation
 
-**SPWM (`v0.15.3`)** is a neuromorphic spiking predictive world model for closed-loop 3D articulated reaching, latching, and lifting (`6-DoF` robotic arm, dual-camera `32×32` event streams, and rigid payload latching) evaluated inside synchronous **Unity `6000.5.7f1` PhysX 4** closed-loop physics-in-the-loop (`--unity-pil`) simulation.
+**SPWM (`v0.16.2`)** is a neuromorphic spiking predictive world model for closed-loop 3D articulated reaching, latching, and lifting (`6-DoF` robotic arm, dual-camera `32×32` event streams, and rigid payload latching) evaluated inside synchronous **Unity `6000.5.7f1` PhysX 4** closed-loop physics-in-the-loop (`--unity-pil`) simulation.
 
-All published metrics reconcile 1-to-1 against the single canonical Single Source of Truth JSON: [`results/final_paper_ssot_n300.json`](results/final_paper_ssot_n300.json). Note: `ContactStabilizationConfig.uniform()` now defaults directly to the canonical `v0.16.0` phase-space anchored `CW → SA` recipe (`canonical_v1_val_n50` on `Val [3200, 3249]`, `N = 50`, seed `42`); prior 3-seed `Test [3600, 3699]` `CW → SA` tables (Tables I–V, Figs. 2–3, Suite 5) are explicitly marked **`STALE`** pending full 3-seed canonical re-training.
+All published metrics reconcile 1-to-1 against [`results/final_paper_ssot_n300.json`](results/final_paper_ssot_n300.json) and the full 3-seed `v0.16.2` parity report [`RESULTS_v0.16.2_PARITY.md`](RESULTS_v0.16.2_PARITY.md). `ContactStabilizationConfig.v0_16_2()` promotes self-referenced pre-F4b Jacobian gain preservation (`stream_a_w_floor = 0.4`, `f4b_gain_anchor_ratio = 0.95`, `f4b_w_gain_floor = 8.0`) + $\text{Null}(D_q)$ gauge-invariance regularization (`w_null = 2.0`), with `ClosedLoopBuffer` split hygiene strictly restricted to `Train [0, 3199]` (`ContactStabilizationConfig.uniform()` remains preserved for `v0.16.0` reproducibility).
 
 ---
 
@@ -52,8 +52,10 @@ export UNITY_BIN="/Applications/Unity/Hub/Editor/6000.5.7f1/Unity.app/Contents/M
   - [`figures/fig2_forensics_n300.pdf`](figures/fig2_forensics_n300.pdf) (`3.419 × 1.880 in`, Loaded-lift settling & `N = 300` failure forensics)
   - [`figures/fig3_mechanistic_n300.pdf`](figures/fig3_mechanistic_n300.pdf) (`3.380 × 1.774 in`, ALIF vs. trained LIF vs. ANN-Rate mechanistic probes)
 - `results/` — Canonical SSOT and raw per-episode logs:
-  - [`results/final_paper_ssot_n300.json`](results/final_paper_ssot_n300.json) — **Sole canonical SSOT** covering active canonical `Val [3200, 3249]` benchmarks (`canonical_v1_val_n50`) and 3-seed `Test` tables (with prior `CW → SA` blocks tagged `STALE_PENDING_3SEED_V1_RERUN`).
-  - `results/cw_sa_uniform_v0.16.0/` — Canonical `v0.16.0` phase-space anchored Uniform `CW → SA` checkpoints (`spwm_seed42/`).
+  - [`results/final_paper_ssot_n300.json`](results/final_paper_ssot_n300.json) — **Sole canonical SSOT** covering the active `v0.16.2` 3-seed `Test [3600, 3699]` parity suite (`v0_16_2_parity_test_n300`), `Val [3200, 3249]` benchmarks, and historical tables.
+  - [`RESULTS_v0.16.2_PARITY.md`](RESULTS_v0.16.2_PARITY.md) & `results/v0.16.2_parity/` — Full 3-seed (`42, 101, 2024`) × 4-architecture (`SPWM`, `SPWM-LIF`, `ANN-Rate`, `DeepGRU`) `v0.16.2` parity checkpoints, 60 held-out `Test [3600, 3699]` JSONs, and post-F4b mechanistic diagnostics (`spwm_v0162_post_f4b_diagnostics.json`).
+  - `results/archive/v0.16.2_inspection/` — Released diagnostic archive from the `v0.16.0 → v0.16.2` investigation (scripts promoted to `scripts/diagnostics/v0_16_2/` and `scripts/eval/eval_ood_480kg_parity.py`).
+  - `results/cw_sa_uniform_v0.16.0/` — Prior `v0.16.0` phase-space anchored Uniform `CW → SA` checkpoints (`spwm_seed42/`).
   - `results/cw_sa_uniform/` — Superseded prior 3-seed Uniform `CW → SA` checkpoints (`STALE`) and untouched Phase-1 handoff provenance.
   - [`results/archive/suite5_diagnostics/README.md`](results/archive/suite5_diagnostics/README.md) — Archived Suite 5 exploratory diagnostics, official `Val [3200, 3249]` `N = 50` JSONs, and 5-trajectory phantom-momentum probes.
   - `results/baselines_equalized/` — 1-to-1 50-epoch `CW + S` equalized `DeepGRU` and `ContinuousRSSM` checkpoints (`model.pt`, `model_best_s.pt`).

@@ -31,7 +31,7 @@ run_one_model() {
   fi
 
   if [ ! -f "${BASE}/ood_480kg/mppi_benchmark_metrics.json" ]; then
-    .venv/bin/python results/v0.16.2_inspection/eval_ood_480kg_parity.py \
+    .venv/bin/python scripts/eval/eval_ood_480kg_parity.py \
       --config "$CFG" --checkpoint "$CKPT" --output-dir "${BASE}/ood_480kg" \
       --model-type "$MTYPE" --split test --unity-port "$PORT" --num-episodes 100
   fi

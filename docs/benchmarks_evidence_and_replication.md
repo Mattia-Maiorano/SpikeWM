@@ -2,12 +2,31 @@
 
 Every numerical value in this document mirrors [`results/final_paper_ssot_n300.json`](../results/final_paper_ssot_n300.json) 1-to-1. All closed-loop benchmarks run in synchronous **Unity `6000.5.7f1` PhysX 4** with Guardrail 2 deterministic seeding (`model_seed * 100000 + traj_id`), `assert actions is not None` burn-in conditioning enforced, universal coincidence filtering ON (unless explicitly ablated), `final_rot_error_rad`, and zero Unity PIL checkpoint screening.
 
-> [!WARNING]
-> **SSOT Status (`cw_sa_status = STALE_PENDING_3SEED_V1_RERUN`):**
-> `ContactStabilizationConfig.uniform()` has been updated to the sole canonical phase-space anchored `CW → SA` recipe (`λ_lat=1.0`, `λ_q=1.0`, `λ_p=1.5`, `w_B=0.5`, `α_AR1=0.25`, `enable_dagger_cl=False`).
-> - **Section 0 (below)** is the **active canonical SSOT** on `Val [3200, 3249]` (`N = 50`, seed `42`, `canonical_v1_val_n50`).
-> - **Sections 1–5 & 7–10** (`Test [3600, 3699]`, `N = 300`) are marked **`[STALE]`** for `CW → SA` models (`SPWM`, `SPWM-LIF`, `ANN-Rate`) because they reflect the superseded `CW → SA` config (`λ_lat=0.20, w_B=1.5, α_AR1=0.0`) and are pending full 3-seed canonical re-training (`Test [3600, 3699]` remains strictly untouched until 3-seed training completes). **No `Val` numbers are blended into `Test` tables.**
-> - Non-`CW → SA` baselines (`Deep GRU`, `Cont. RSSM`, `Reactive BC`, `Priv. Jac-IK`) and **Table VI** (layer MAC/SOP energy accounting) are unaffected.
+> [!NOTE]
+> **SSOT Status (`cw_sa_status = ACTIVE_V0_16_2_3SEED_PARITY_COMPLETE`):**
+> Full 3-seed (`42, 101, 2024`) parity training and held-out **`Test [3600, 3699]` (`N = 100`/seed, `N = 300` pooled)** evaluation for **`SPWM-v0.16.2`** (`SPWM`, `SPWM-LIF`, `ANN-Rate`, and Train-only-buffer `DeepGRU eq_s`) is **complete** and synced to `results/final_paper_ssot_n300.json` (`v0_16_2_parity_test_n300`) and [`RESULTS_v0.16.2_PARITY.md`](../RESULTS_v0.16.2_PARITY.md).
+> - **Section 0.1 (below)** is the **active `v0.16.2` 3-seed held-out `Test [3600, 3699]` parity SSOT**.
+> - **Section 0** retains the `v0.16.0` `Val [3200, 3249]` reference baseline; **Sections 1–5 & 7–10** retain the historical `v0.15.3` tables for archival provenance.
+> - **Table VI** (layer MAC/SOP energy accounting) is unaffected.
+
+---
+
+## 0.1 Active `SPWM-v0.16.2` 3-Seed Held-Out Parity SSOT (`Test [3600, 3699]`, `N = 300` Pooled)
+
+Executed via [`experiments/eval/benchmark_mppi_control.py`](../experiments/eval/benchmark_mppi_control.py) and [`scripts/eval/eval_ood_480kg_parity.py`](../scripts/eval/eval_ood_480kg_parity.py) across seeds `42, 101, 2024` (`N = 100`/seed, `trust_region` visual gating, Train-only `ClosedLoopBuffer` hygiene). Full per-seed breakdown, `F4b` `S` curves, and post-F4b mechanistic diagnostics are in [`RESULTS_v0.16.2_PARITY.md`](../RESULTS_v0.16.2_PARITY.md).
+
+| Suite (`Test [3600, 3699]`, `N=300`) | **SPWM (`v0.16.2`)** | SPWM-LIF (`v0.16.2`) | ANN-Rate (`v0.16.2`) | DeepGRU (`eq_s`, Train-only buffer) |
+| :--- | :---: | :---: | :---: | :---: |
+| **31-step Nominal** (`Succ`, `Term`, `Rot`) | **`74.0 ± 13.4%`** (`1.38 cm`, `0.0379`) | `60.0 ± 13.6%` (`1.98 cm`, `0.0485`) | `48.3 ± 20.9%` (`2.57 cm`, `0.0483`) | `72.0 ± 9.9%` (`1.69 cm`, `0.0505`) |
+| **1.0% Noise FOFF** (`Succ`, `Term`, `Rot`) | **`70.7 ± 18.2%`** (`1.62 cm`, `0.0425`) | `56.3 ± 13.9%` (`2.14 cm`, `0.0510`) | `46.3 ± 22.9%` (`2.69 cm`, `0.0473`) | `26.7 ± 9.5%` (`3.58 cm`, `0.0939`) |
+| **31-step 4.80 kg OOD** (`Succ`, `Term`, `Latch`) | **`64.0 ± 16.3%`** (`1.49 cm`, `100.0%`) | `44.3 ± 11.7%` (`2.32 cm`, `99.7%`) | `34.3 ± 20.8%` (`2.81 cm`, `100.0%`) | `50.7 ± 7.6%` (`1.93 cm`, `99.7%`) |
+| **100-step `100_all`** (`EE@104`, `Succ`, `Flips`) | `3.73 ± 1.18 cm` (`8.3%`, `86.0`) | `4.43 ± 2.01 cm` (`10.7%`, `69.3`) | `11.84 ± 5.05 cm` (`1.0%`, `71.7`) | **`2.34 ± 0.29 cm`** (`20.0%`, `97.6`) |
+| **100-step `100_window`** (`EE@104`, `Succ`, `Flips`) | `5.91 ± 2.32 cm` (`6.0%`, `79.9`) | `10.23 ± 0.82 cm` (`2.7%`, `58.6`) | `12.03 ± 5.13 cm` (`1.0%`, `71.3`) | **`2.49 ± 0.23 cm`** (`22.3%`, `97.2`) |
+| **MPPI Latency (ms/step)** | **`22.6–23.1 ms`** | `22.5–23.1 ms` | `22.6–23.3 ms` | `39.2–40.0 ms` |
+
+* **Post-F4b Mechanistic Verification (`SPWM v0.16.2`, `t_c + 6`, `N = 16`, 3-seed mean ± std):**
+  `‖∂q/∂u‖_F`: `on_manifold = 0.0872 ± 0.0065`, `pure_null = 0.1113 ± 0.0281`, `off_manifold = 0.2980 ± 0.0444`; Null-space force distortion `‖J_fp · Δz_q^null‖ = 0.1746 ± 0.0139` (`-66.7%` vs. `v0.16.0` `0.524`), `‖J_fp · Δz_q^vis‖ = 0.1008 ± 0.0139` (`1.77 ± 0.32×` ratio).
+* **Per-Seed Variance Note:** `SPWM` Seeds `42` and `101` converged at `F4b ep 20 / 15` (`84%/83%` nominal, `85%/82%` 1.0% noise, `76%/75%` 4.80 kg OOD, `4.35/2.09 cm` `100_all`, `4.13/4.41 cm` `100_window`); Seed `2024` hit a benign `0.002` EMA `ep=1` tie-break (`0.104` vs `0.106` at `ep 15`).
 
 ---
 
