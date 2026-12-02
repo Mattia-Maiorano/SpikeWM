@@ -1,0 +1,919 @@
+{
+  "checkpoint": "results/v0.16.2_parity/deep_gru_seed2024/deep_gru/model_best_s.pt",
+  "model_type": "deep_gru",
+  "split": "test",
+  "episodes_evaluated": 100,
+  "payload_mass_override_kg": 4.8,
+  "overall_metrics": {
+    "grasp_success_rate_pct": 55.00000000000001,
+    "prox_attach_rate_pct": 99.0,
+    "terminal_placement_accuracy_cm": 0.922183595597744,
+    "terminal_error_cm": 2.3338265585899354,
+    "terminal_error_std_cm": 2.4430544168935726,
+    "final_rot_error_rad": 0.06968455800786615,
+    "mean_direction_flips": 18.23,
+    "mppi_inference_latency_ms": 39.197578404377595
+  },
+  "per_episode_results": [
+    {
+      "trajectory_id": 3600,
+      "grasp_success": true,
+      "min_placement_error_cm": 1.0958656072616577,
+      "terminal_placement_error_cm": 1.1937644481658936,
+      "final_rot_error_rad": 0.049634747207164764,
+      "direction_flips": 13,
+      "mean_latency_ms": 38.90002551000385
+    },
+    {
+      "trajectory_id": 3601,
+      "grasp_success": false,
+      "min_placement_error_cm": 1.192008137702942,
+      "terminal_placement_error_cm": 3.072572708129883,
+      "final_rot_error_rad": 0.024164343252778053,
+      "direction_flips": 19,
+      "mean_latency_ms": 38.890831972352196
+    },
+    {
+      "trajectory_id": 3602,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.4175425171852112,
+      "terminal_placement_error_cm": 0.8757798075675964,
+      "final_rot_error_rad": 0.026195570826530457,
+      "direction_flips": 20,
+      "mean_latency_ms": 38.95670855079867
+    },
+    {
+      "trajectory_id": 3603,
+      "grasp_success": false,
+      "min_placement_error_cm": 1.480440616607666,
+      "terminal_placement_error_cm": 1.480440616607666,
+      "final_rot_error_rad": 0.057025931775569916,
+      "direction_flips": 19,
+      "mean_latency_ms": 38.66724731896313
+    },
+    {
+      "trajectory_id": 3604,
+      "grasp_success": false,
+      "min_placement_error_cm": 2.1267919540405273,
+      "terminal_placement_error_cm": 9.874260902404785,
+      "final_rot_error_rad": 0.5179919600486755,
+      "direction_flips": 11,
+      "mean_latency_ms": 39.51871403648207
+    },
+    {
+      "trajectory_id": 3605,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.4587145447731018,
+      "terminal_placement_error_cm": 1.3286653757095337,
+      "final_rot_error_rad": 0.03778650984168053,
+      "direction_flips": 19,
+      "mean_latency_ms": 38.28492083571731
+    },
+    {
+      "trajectory_id": 3606,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.4669288694858551,
+      "terminal_placement_error_cm": 1.2556204795837402,
+      "final_rot_error_rad": 0.04340554028749466,
+      "direction_flips": 22,
+      "mean_latency_ms": 38.48883741903269
+    },
+    {
+      "trajectory_id": 3607,
+      "grasp_success": false,
+      "min_placement_error_cm": 1.867663860321045,
+      "terminal_placement_error_cm": 2.945176362991333,
+      "final_rot_error_rad": 0.06955768167972565,
+      "direction_flips": 20,
+      "mean_latency_ms": 39.122412612120954
+    },
+    {
+      "trajectory_id": 3608,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.6249822974205017,
+      "terminal_placement_error_cm": 0.9335399866104126,
+      "final_rot_error_rad": 0.036299388855695724,
+      "direction_flips": 13,
+      "mean_latency_ms": 39.68740450856726
+    },
+    {
+      "trajectory_id": 3609,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.2569512128829956,
+      "terminal_placement_error_cm": 0.8310187458992004,
+      "final_rot_error_rad": 0.01729116402566433,
+      "direction_flips": 17,
+      "mean_latency_ms": 38.80057689429332
+    },
+    {
+      "trajectory_id": 3610,
+      "grasp_success": false,
+      "min_placement_error_cm": 1.2033463716506958,
+      "terminal_placement_error_cm": 1.2033463716506958,
+      "final_rot_error_rad": 0.07938720285892487,
+      "direction_flips": 13,
+      "mean_latency_ms": 38.874569840939536
+    },
+    {
+      "trajectory_id": 3611,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.6611520648002625,
+      "terminal_placement_error_cm": 0.7131027579307556,
+      "final_rot_error_rad": 0.03552915155887604,
+      "direction_flips": 26,
+      "mean_latency_ms": 39.468462225951015
+    },
+    {
+      "trajectory_id": 3612,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.5099980235099792,
+      "terminal_placement_error_cm": 0.9175093770027161,
+      "final_rot_error_rad": 0.027527116239070892,
+      "direction_flips": 22,
+      "mean_latency_ms": 39.12657403176831
+    },
+    {
+      "trajectory_id": 3613,
+      "grasp_success": false,
+      "min_placement_error_cm": 2.2117631435394287,
+      "terminal_placement_error_cm": 5.647436141967773,
+      "final_rot_error_rad": 0.03185585141181946,
+      "direction_flips": 8,
+      "mean_latency_ms": 39.11413847949476
+    },
+    {
+      "trajectory_id": 3614,
+      "grasp_success": false,
+      "min_placement_error_cm": 0.29253527522087097,
+      "terminal_placement_error_cm": 1.7406436204910278,
+      "final_rot_error_rad": 0.05122162401676178,
+      "direction_flips": 20,
+      "mean_latency_ms": 39.10439383734258
+    },
+    {
+      "trajectory_id": 3615,
+      "grasp_success": false,
+      "min_placement_error_cm": 3.203880786895752,
+      "terminal_placement_error_cm": 9.42465877532959,
+      "final_rot_error_rad": 0.18474766612052917,
+      "direction_flips": 13,
+      "mean_latency_ms": 39.47171761143592
+    },
+    {
+      "trajectory_id": 3616,
+      "grasp_success": false,
+      "min_placement_error_cm": 0.6150653958320618,
+      "terminal_placement_error_cm": 6.250704288482666,
+      "final_rot_error_rad": 0.22041375935077667,
+      "direction_flips": 14,
+      "mean_latency_ms": 39.31469544928906
+    },
+    {
+      "trajectory_id": 3617,
+      "grasp_success": false,
+      "min_placement_error_cm": 1.140632152557373,
+      "terminal_placement_error_cm": 1.140632152557373,
+      "final_rot_error_rad": 0.059619151055812836,
+      "direction_flips": 17,
+      "mean_latency_ms": 38.93034010299392
+    },
+    {
+      "trajectory_id": 3618,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.947034478187561,
+      "terminal_placement_error_cm": 0.947034478187561,
+      "final_rot_error_rad": 0.026449212804436684,
+      "direction_flips": 19,
+      "mean_latency_ms": 39.59778228759645
+    },
+    {
+      "trajectory_id": 3619,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.1530822068452835,
+      "terminal_placement_error_cm": 1.117971420288086,
+      "final_rot_error_rad": 0.027379460632801056,
+      "direction_flips": 24,
+      "mean_latency_ms": 39.397981094812316
+    },
+    {
+      "trajectory_id": 3620,
+      "grasp_success": false,
+      "min_placement_error_cm": 0.39700156450271606,
+      "terminal_placement_error_cm": 1.1035350561141968,
+      "final_rot_error_rad": 0.05170134827494621,
+      "direction_flips": 17,
+      "mean_latency_ms": 40.34531850840956
+    },
+    {
+      "trajectory_id": 3621,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.293207585811615,
+      "terminal_placement_error_cm": 2.15958309173584,
+      "final_rot_error_rad": 0.047505978494882584,
+      "direction_flips": 14,
+      "mean_latency_ms": 39.04731855389752
+    },
+    {
+      "trajectory_id": 3622,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.48098793625831604,
+      "terminal_placement_error_cm": 0.5460912585258484,
+      "final_rot_error_rad": 0.03740273788571358,
+      "direction_flips": 15,
+      "mean_latency_ms": 39.17487902987388
+    },
+    {
+      "trajectory_id": 3623,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.18794162571430206,
+      "terminal_placement_error_cm": 0.3378128111362457,
+      "final_rot_error_rad": 0.027802929282188416,
+      "direction_flips": 21,
+      "mean_latency_ms": 39.0064314537261
+    },
+    {
+      "trajectory_id": 3624,
+      "grasp_success": false,
+      "min_placement_error_cm": 0.7381241321563721,
+      "terminal_placement_error_cm": 9.113286018371582,
+      "final_rot_error_rad": 0.21069079637527466,
+      "direction_flips": 15,
+      "mean_latency_ms": 38.84175932222617
+    },
+    {
+      "trajectory_id": 3625,
+      "grasp_success": true,
+      "min_placement_error_cm": 1.1649314165115356,
+      "terminal_placement_error_cm": 1.3294439315795898,
+      "final_rot_error_rad": 0.035972729325294495,
+      "direction_flips": 16,
+      "mean_latency_ms": 39.3051075159512
+    },
+    {
+      "trajectory_id": 3626,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.32734888792037964,
+      "terminal_placement_error_cm": 0.5024216175079346,
+      "final_rot_error_rad": 0.02653471939265728,
+      "direction_flips": 22,
+      "mean_latency_ms": 38.962673382728454
+    },
+    {
+      "trajectory_id": 3627,
+      "grasp_success": false,
+      "min_placement_error_cm": 1.1725317239761353,
+      "terminal_placement_error_cm": 1.1725317239761353,
+      "final_rot_error_rad": 0.051722101867198944,
+      "direction_flips": 16,
+      "mean_latency_ms": 39.04620289517146
+    },
+    {
+      "trajectory_id": 3628,
+      "grasp_success": false,
+      "min_placement_error_cm": 1.0662379264831543,
+      "terminal_placement_error_cm": 1.073277235031128,
+      "final_rot_error_rad": 0.05385487526655197,
+      "direction_flips": 17,
+      "mean_latency_ms": 39.813215684262104
+    },
+    {
+      "trajectory_id": 3629,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.8473795652389526,
+      "terminal_placement_error_cm": 1.3603323698043823,
+      "final_rot_error_rad": 0.04198107495903969,
+      "direction_flips": 25,
+      "mean_latency_ms": 38.72586306439893
+    },
+    {
+      "trajectory_id": 3630,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.647759199142456,
+      "terminal_placement_error_cm": 0.7497262954711914,
+      "final_rot_error_rad": 0.026909494772553444,
+      "direction_flips": 14,
+      "mean_latency_ms": 39.2253898054121
+    },
+    {
+      "trajectory_id": 3631,
+      "grasp_success": false,
+      "min_placement_error_cm": 1.4157729148864746,
+      "terminal_placement_error_cm": 3.0056207180023193,
+      "final_rot_error_rad": 0.06140895187854767,
+      "direction_flips": 21,
+      "mean_latency_ms": 39.152883064572606
+    },
+    {
+      "trajectory_id": 3632,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.473795086145401,
+      "terminal_placement_error_cm": 0.5433269739151001,
+      "final_rot_error_rad": 0.03564976155757904,
+      "direction_flips": 14,
+      "mean_latency_ms": 39.33218816077457
+    },
+    {
+      "trajectory_id": 3633,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.4043700098991394,
+      "terminal_placement_error_cm": 0.44913116097450256,
+      "final_rot_error_rad": 0.03964369744062424,
+      "direction_flips": 24,
+      "mean_latency_ms": 38.80839919363479
+    },
+    {
+      "trajectory_id": 3634,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.24189142882823944,
+      "terminal_placement_error_cm": 1.1903003454208374,
+      "final_rot_error_rad": 0.04508727788925171,
+      "direction_flips": 19,
+      "mean_latency_ms": 38.95844741829581
+    },
+    {
+      "trajectory_id": 3635,
+      "grasp_success": false,
+      "min_placement_error_cm": 0.46132892370224,
+      "terminal_placement_error_cm": 0.548035204410553,
+      "final_rot_error_rad": 0.057002920657396317,
+      "direction_flips": 17,
+      "mean_latency_ms": 38.84303882950917
+    },
+    {
+      "trajectory_id": 3636,
+      "grasp_success": false,
+      "min_placement_error_cm": 0.9574474692344666,
+      "terminal_placement_error_cm": 2.902254819869995,
+      "final_rot_error_rad": 0.07467809319496155,
+      "direction_flips": 15,
+      "mean_latency_ms": 39.13559022382082
+    },
+    {
+      "trajectory_id": 3637,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.5199897289276123,
+      "terminal_placement_error_cm": 1.0477937459945679,
+      "final_rot_error_rad": 0.04422474279999733,
+      "direction_flips": 16,
+      "mean_latency_ms": 39.178665218529325
+    },
+    {
+      "trajectory_id": 3638,
+      "grasp_success": false,
+      "min_placement_error_cm": 1.0306546688079834,
+      "terminal_placement_error_cm": 1.4428731203079224,
+      "final_rot_error_rad": 0.05445829778909683,
+      "direction_flips": 16,
+      "mean_latency_ms": 39.3691613534165
+    },
+    {
+      "trajectory_id": 3639,
+      "grasp_success": false,
+      "min_placement_error_cm": 2.8864905834198,
+      "terminal_placement_error_cm": 10.595860481262207,
+      "final_rot_error_rad": 0.20785096287727356,
+      "direction_flips": 8,
+      "mean_latency_ms": 38.884604811638354
+    },
+    {
+      "trajectory_id": 3640,
+      "grasp_success": false,
+      "min_placement_error_cm": 2.1871449947357178,
+      "terminal_placement_error_cm": 4.631783962249756,
+      "final_rot_error_rad": 0.15649966895580292,
+      "direction_flips": 18,
+      "mean_latency_ms": 39.152320539310146
+    },
+    {
+      "trajectory_id": 3641,
+      "grasp_success": false,
+      "min_placement_error_cm": 1.0585110187530518,
+      "terminal_placement_error_cm": 1.9535332918167114,
+      "final_rot_error_rad": 0.06089986488223076,
+      "direction_flips": 17,
+      "mean_latency_ms": 39.05090047309415
+    },
+    {
+      "trajectory_id": 3642,
+      "grasp_success": false,
+      "min_placement_error_cm": 0.9001715779304504,
+      "terminal_placement_error_cm": 1.6179155111312866,
+      "final_rot_error_rad": 0.05384158715605736,
+      "direction_flips": 15,
+      "mean_latency_ms": 39.0866182823365
+    },
+    {
+      "trajectory_id": 3643,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.3338914215564728,
+      "terminal_placement_error_cm": 1.0808359384536743,
+      "final_rot_error_rad": 0.04152699187397957,
+      "direction_flips": 25,
+      "mean_latency_ms": 40.16779435633291
+    },
+    {
+      "trajectory_id": 3644,
+      "grasp_success": false,
+      "min_placement_error_cm": 0.3374454081058502,
+      "terminal_placement_error_cm": 2.8685035705566406,
+      "final_rot_error_rad": 0.06279386579990387,
+      "direction_flips": 24,
+      "mean_latency_ms": 39.10968544509923
+    },
+    {
+      "trajectory_id": 3645,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.782927393913269,
+      "terminal_placement_error_cm": 2.218730926513672,
+      "final_rot_error_rad": 0.04683602601289749,
+      "direction_flips": 20,
+      "mean_latency_ms": 38.75558996467941
+    },
+    {
+      "trajectory_id": 3646,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.4605955481529236,
+      "terminal_placement_error_cm": 0.8307340741157532,
+      "final_rot_error_rad": 0.03883538395166397,
+      "direction_flips": 12,
+      "mean_latency_ms": 39.77228619811696
+    },
+    {
+      "trajectory_id": 3647,
+      "grasp_success": false,
+      "min_placement_error_cm": 0.6746584177017212,
+      "terminal_placement_error_cm": 7.896182060241699,
+      "final_rot_error_rad": 0.06449388712644577,
+      "direction_flips": 26,
+      "mean_latency_ms": 39.23255595948611
+    },
+    {
+      "trajectory_id": 3648,
+      "grasp_success": false,
+      "min_placement_error_cm": 1.0454529523849487,
+      "terminal_placement_error_cm": 8.544837951660156,
+      "final_rot_error_rad": 0.2255132496356964,
+      "direction_flips": 11,
+      "mean_latency_ms": 39.01377826132962
+    },
+    {
+      "trajectory_id": 3649,
+      "grasp_success": false,
+      "min_placement_error_cm": 7.686300754547119,
+      "terminal_placement_error_cm": 7.686300754547119,
+      "final_rot_error_rad": 0.2587910294532776,
+      "direction_flips": 16,
+      "mean_latency_ms": 39.27909128833562
+    },
+    {
+      "trajectory_id": 3650,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.8563956022262573,
+      "terminal_placement_error_cm": 1.1522613763809204,
+      "final_rot_error_rad": 0.03532722219824791,
+      "direction_flips": 18,
+      "mean_latency_ms": 38.899212418454546
+    },
+    {
+      "trajectory_id": 3651,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.47797271609306335,
+      "terminal_placement_error_cm": 1.1265522241592407,
+      "final_rot_error_rad": 0.031236007809638977,
+      "direction_flips": 16,
+      "mean_latency_ms": 38.96220428906682
+    },
+    {
+      "trajectory_id": 3652,
+      "grasp_success": false,
+      "min_placement_error_cm": 0.6271731853485107,
+      "terminal_placement_error_cm": 1.4961256980895996,
+      "final_rot_error_rad": 0.062353502959012985,
+      "direction_flips": 16,
+      "mean_latency_ms": 38.81313706628017
+    },
+    {
+      "trajectory_id": 3653,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.23901918530464172,
+      "terminal_placement_error_cm": 1.2314683198928833,
+      "final_rot_error_rad": 0.03961360827088356,
+      "direction_flips": 15,
+      "mean_latency_ms": 39.240001387248235
+    },
+    {
+      "trajectory_id": 3654,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.3393262028694153,
+      "terminal_placement_error_cm": 0.9268661737442017,
+      "final_rot_error_rad": 0.02897876873612404,
+      "direction_flips": 17,
+      "mean_latency_ms": 38.75512764376077
+    },
+    {
+      "trajectory_id": 3655,
+      "grasp_success": false,
+      "min_placement_error_cm": 1.5264933109283447,
+      "terminal_placement_error_cm": 1.7901804447174072,
+      "final_rot_error_rad": 0.05570123717188835,
+      "direction_flips": 15,
+      "mean_latency_ms": 39.48660741650289
+    },
+    {
+      "trajectory_id": 3656,
+      "grasp_success": true,
+      "min_placement_error_cm": 1.402517318725586,
+      "terminal_placement_error_cm": 1.402517318725586,
+      "final_rot_error_rad": 0.04512165114283562,
+      "direction_flips": 21,
+      "mean_latency_ms": 39.07540857776879
+    },
+    {
+      "trajectory_id": 3657,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.41357940435409546,
+      "terminal_placement_error_cm": 1.120573878288269,
+      "final_rot_error_rad": 0.04091954231262207,
+      "direction_flips": 30,
+      "mean_latency_ms": 39.301600904324125
+    },
+    {
+      "trajectory_id": 3658,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.1962502896785736,
+      "terminal_placement_error_cm": 0.4204902648925781,
+      "final_rot_error_rad": 0.0307706817984581,
+      "direction_flips": 25,
+      "mean_latency_ms": 39.140249994928915
+    },
+    {
+      "trajectory_id": 3659,
+      "grasp_success": false,
+      "min_placement_error_cm": 0.5634950399398804,
+      "terminal_placement_error_cm": 1.4587481021881104,
+      "final_rot_error_rad": 0.06285273283720016,
+      "direction_flips": 15,
+      "mean_latency_ms": 38.98770835907531
+    },
+    {
+      "trajectory_id": 3660,
+      "grasp_success": false,
+      "min_placement_error_cm": 0.36375272274017334,
+      "terminal_placement_error_cm": 2.838897228240967,
+      "final_rot_error_rad": 0.03477615490555763,
+      "direction_flips": 18,
+      "mean_latency_ms": 38.95416809809244
+    },
+    {
+      "trajectory_id": 3661,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.5528086423873901,
+      "terminal_placement_error_cm": 1.960313320159912,
+      "final_rot_error_rad": 0.028614424169063568,
+      "direction_flips": 19,
+      "mean_latency_ms": 39.310762127335636
+    },
+    {
+      "trajectory_id": 3662,
+      "grasp_success": false,
+      "min_placement_error_cm": 0.9178949594497681,
+      "terminal_placement_error_cm": 1.6755925416946411,
+      "final_rot_error_rad": 0.07165136188268661,
+      "direction_flips": 17,
+      "mean_latency_ms": 44.85578638982148
+    },
+    {
+      "trajectory_id": 3663,
+      "grasp_success": true,
+      "min_placement_error_cm": 1.5156298875808716,
+      "terminal_placement_error_cm": 1.5156298875808716,
+      "final_rot_error_rad": 0.04990312457084656,
+      "direction_flips": 21,
+      "mean_latency_ms": 38.936895119296686
+    },
+    {
+      "trajectory_id": 3664,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.8616043925285339,
+      "terminal_placement_error_cm": 1.622559666633606,
+      "final_rot_error_rad": 0.03838760033249855,
+      "direction_flips": 27,
+      "mean_latency_ms": 38.858795763864634
+    },
+    {
+      "trajectory_id": 3665,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.5534037351608276,
+      "terminal_placement_error_cm": 1.0553377866744995,
+      "final_rot_error_rad": 0.033125557005405426,
+      "direction_flips": 23,
+      "mean_latency_ms": 39.02146238983879
+    },
+    {
+      "trajectory_id": 3666,
+      "grasp_success": true,
+      "min_placement_error_cm": 1.058282732963562,
+      "terminal_placement_error_cm": 1.229025959968567,
+      "final_rot_error_rad": 0.042390935122966766,
+      "direction_flips": 19,
+      "mean_latency_ms": 38.97502010260078
+    },
+    {
+      "trajectory_id": 3667,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.41496744751930237,
+      "terminal_placement_error_cm": 1.034102201461792,
+      "final_rot_error_rad": 0.042250052094459534,
+      "direction_flips": 25,
+      "mean_latency_ms": 38.98759532321785
+    },
+    {
+      "trajectory_id": 3668,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.45216819643974304,
+      "terminal_placement_error_cm": 1.9859122037887573,
+      "final_rot_error_rad": 0.04779379069805145,
+      "direction_flips": 21,
+      "mean_latency_ms": 39.1294288659288
+    },
+    {
+      "trajectory_id": 3669,
+      "grasp_success": false,
+      "min_placement_error_cm": 0.3588239252567291,
+      "terminal_placement_error_cm": 2.2356204986572266,
+      "final_rot_error_rad": 0.060029882937669754,
+      "direction_flips": 24,
+      "mean_latency_ms": 39.14280509155604
+    },
+    {
+      "trajectory_id": 3670,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.5916752219200134,
+      "terminal_placement_error_cm": 1.0638017654418945,
+      "final_rot_error_rad": 0.03981177881360054,
+      "direction_flips": 14,
+      "mean_latency_ms": 38.81741006813583
+    },
+    {
+      "trajectory_id": 3671,
+      "grasp_success": false,
+      "min_placement_error_cm": 1.834850788116455,
+      "terminal_placement_error_cm": 7.894827365875244,
+      "final_rot_error_rad": 0.3283439874649048,
+      "direction_flips": 15,
+      "mean_latency_ms": 38.73692465668473
+    },
+    {
+      "trajectory_id": 3672,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.2727013826370239,
+      "terminal_placement_error_cm": 0.7434579730033875,
+      "final_rot_error_rad": 0.045621030032634735,
+      "direction_flips": 18,
+      "mean_latency_ms": 38.85659542227645
+    },
+    {
+      "trajectory_id": 3673,
+      "grasp_success": false,
+      "min_placement_error_cm": 0.6180168986320496,
+      "terminal_placement_error_cm": 2.8368988037109375,
+      "final_rot_error_rad": 0.05235009267926216,
+      "direction_flips": 15,
+      "mean_latency_ms": 39.226639837462216
+    },
+    {
+      "trajectory_id": 3674,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.9267227649688721,
+      "terminal_placement_error_cm": 1.4512916803359985,
+      "final_rot_error_rad": 0.040267422795295715,
+      "direction_flips": 17,
+      "mean_latency_ms": 38.96084548379745
+    },
+    {
+      "trajectory_id": 3675,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.6259298920631409,
+      "terminal_placement_error_cm": 1.15484619140625,
+      "final_rot_error_rad": 0.033508479595184326,
+      "direction_flips": 12,
+      "mean_latency_ms": 38.668837221789985
+    },
+    {
+      "trajectory_id": 3676,
+      "grasp_success": false,
+      "min_placement_error_cm": 1.3725905418395996,
+      "terminal_placement_error_cm": 1.7474781274795532,
+      "final_rot_error_rad": 0.05106772109866142,
+      "direction_flips": 26,
+      "mean_latency_ms": 38.72537764442724
+    },
+    {
+      "trajectory_id": 3677,
+      "grasp_success": false,
+      "min_placement_error_cm": 0.7414078116416931,
+      "terminal_placement_error_cm": 1.2329280376434326,
+      "final_rot_error_rad": 0.05454583093523979,
+      "direction_flips": 18,
+      "mean_latency_ms": 38.591956967608105
+    },
+    {
+      "trajectory_id": 3678,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.490020215511322,
+      "terminal_placement_error_cm": 0.490020215511322,
+      "final_rot_error_rad": 0.04913001507520676,
+      "direction_flips": 19,
+      "mean_latency_ms": 39.348314757105605
+    },
+    {
+      "trajectory_id": 3679,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.13278038799762726,
+      "terminal_placement_error_cm": 0.8216000199317932,
+      "final_rot_error_rad": 0.03426148742437363,
+      "direction_flips": 22,
+      "mean_latency_ms": 39.13334138774043
+    },
+    {
+      "trajectory_id": 3680,
+      "grasp_success": true,
+      "min_placement_error_cm": 1.2606894969940186,
+      "terminal_placement_error_cm": 1.2666436433792114,
+      "final_rot_error_rad": 0.04475545138120651,
+      "direction_flips": 15,
+      "mean_latency_ms": 38.83950948534954
+    },
+    {
+      "trajectory_id": 3681,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.695969820022583,
+      "terminal_placement_error_cm": 1.745222568511963,
+      "final_rot_error_rad": 0.04499461501836777,
+      "direction_flips": 28,
+      "mean_latency_ms": 38.58042471185927
+    },
+    {
+      "trajectory_id": 3682,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.44415318965911865,
+      "terminal_placement_error_cm": 0.9648507237434387,
+      "final_rot_error_rad": 0.028020773082971573,
+      "direction_flips": 20,
+      "mean_latency_ms": 39.004846838408056
+    },
+    {
+      "trajectory_id": 3683,
+      "grasp_success": false,
+      "min_placement_error_cm": 1.3620415925979614,
+      "terminal_placement_error_cm": 4.960450649261475,
+      "final_rot_error_rad": 0.13028204441070557,
+      "direction_flips": 20,
+      "mean_latency_ms": 39.013444836581904
+    },
+    {
+      "trajectory_id": 3684,
+      "grasp_success": false,
+      "min_placement_error_cm": 1.1931496858596802,
+      "terminal_placement_error_cm": 2.105851650238037,
+      "final_rot_error_rad": 0.05767481401562691,
+      "direction_flips": 15,
+      "mean_latency_ms": 39.936888579940124
+    },
+    {
+      "trajectory_id": 3685,
+      "grasp_success": false,
+      "min_placement_error_cm": 0.7949970960617065,
+      "terminal_placement_error_cm": 10.189507484436035,
+      "final_rot_error_rad": 0.30844682455062866,
+      "direction_flips": 12,
+      "mean_latency_ms": 44.12634535354652
+    },
+    {
+      "trajectory_id": 3686,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.38535046577453613,
+      "terminal_placement_error_cm": 1.0328245162963867,
+      "final_rot_error_rad": 0.017914239317178726,
+      "direction_flips": 20,
+      "mean_latency_ms": 39.22804151361267
+    },
+    {
+      "trajectory_id": 3687,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.6247448921203613,
+      "terminal_placement_error_cm": 1.6214752197265625,
+      "final_rot_error_rad": 0.048104677349328995,
+      "direction_flips": 15,
+      "mean_latency_ms": 39.02498390826006
+    },
+    {
+      "trajectory_id": 3688,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.1452678143978119,
+      "terminal_placement_error_cm": 1.7161750793457031,
+      "final_rot_error_rad": 0.048551321029663086,
+      "direction_flips": 17,
+      "mean_latency_ms": 39.23650796998352
+    },
+    {
+      "trajectory_id": 3689,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.47396138310432434,
+      "terminal_placement_error_cm": 1.0054659843444824,
+      "final_rot_error_rad": 0.029597530141472816,
+      "direction_flips": 16,
+      "mean_latency_ms": 38.8195846143419
+    },
+    {
+      "trajectory_id": 3690,
+      "grasp_success": false,
+      "min_placement_error_cm": 0.6822852492332458,
+      "terminal_placement_error_cm": 0.7633419036865234,
+      "final_rot_error_rad": 0.05830012261867523,
+      "direction_flips": 13,
+      "mean_latency_ms": 38.91130518500826
+    },
+    {
+      "trajectory_id": 3691,
+      "grasp_success": false,
+      "min_placement_error_cm": 0.804196834564209,
+      "terminal_placement_error_cm": 2.8770596981048584,
+      "final_rot_error_rad": 0.057261791080236435,
+      "direction_flips": 11,
+      "mean_latency_ms": 39.44052274398987
+    },
+    {
+      "trajectory_id": 3692,
+      "grasp_success": true,
+      "min_placement_error_cm": 1.0650203227996826,
+      "terminal_placement_error_cm": 1.084608554840088,
+      "final_rot_error_rad": 0.03189699724316597,
+      "direction_flips": 16,
+      "mean_latency_ms": 39.01528764606243
+    },
+    {
+      "trajectory_id": 3693,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.45159053802490234,
+      "terminal_placement_error_cm": 0.6682920455932617,
+      "final_rot_error_rad": 0.032926999032497406,
+      "direction_flips": 33,
+      "mean_latency_ms": 38.98627284328423
+    },
+    {
+      "trajectory_id": 3694,
+      "grasp_success": false,
+      "min_placement_error_cm": 0.8511448502540588,
+      "terminal_placement_error_cm": 3.0578346252441406,
+      "final_rot_error_rad": 0.07326508313417435,
+      "direction_flips": 11,
+      "mean_latency_ms": 38.8347742264159
+    },
+    {
+      "trajectory_id": 3695,
+      "grasp_success": false,
+      "min_placement_error_cm": 2.0780394077301025,
+      "terminal_placement_error_cm": 7.363215923309326,
+      "final_rot_error_rad": 0.2252524048089981,
+      "direction_flips": 23,
+      "mean_latency_ms": 38.936532386052875
+    },
+    {
+      "trajectory_id": 3696,
+      "grasp_success": true,
+      "min_placement_error_cm": 0.5071534514427185,
+      "terminal_placement_error_cm": 0.6687562465667725,
+      "final_rot_error_rad": 0.03082101233303547,
+      "direction_flips": 24,
+      "mean_latency_ms": 38.96979964338243
+    },
+    {
+      "trajectory_id": 3697,
+      "grasp_success": false,
+      "min_placement_error_cm": 2.1534438133239746,
+      "terminal_placement_error_cm": 4.729739665985107,
+      "final_rot_error_rad": 0.12408765405416489,
+      "direction_flips": 21,
+      "mean_latency_ms": 39.31338715952851
+    },
+    {
+      "trajectory_id": 3698,
+      "grasp_success": false,
+      "min_placement_error_cm": 1.6908893585205078,
+      "terminal_placement_error_cm": 2.301595449447632,
+      "final_rot_error_rad": 0.06385630369186401,
+      "direction_flips": 29,
+      "mean_latency_ms": 39.4031222582975
+    },
+    {
+      "trajectory_id": 3699,
+      "grasp_success": true,
+      "min_placement_error_cm": 1.1473441123962402,
+      "terminal_placement_error_cm": 1.1473441123962402,
+      "final_rot_error_rad": 0.036141376942396164,
+      "direction_flips": 11,
+      "mean_latency_ms": 38.739944879536424
+    }
+  ]
+}

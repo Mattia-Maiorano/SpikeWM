@@ -1,0 +1,97 @@
+[
+  {
+    "label": "uniform_v1_ref",
+    "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_uniform_v0.16.0/spwm_seed42/checkpoint_phase_4.pt",
+    "on_manifold_jac": 0.1299627567641437,
+    "pure_null_jac": 0.09886496607214212,
+    "off_manifold_jac": 0.26372272055596113,
+    "null_gain_drop_pct": 23.928232569302775,
+    "fp_dist_null_mean": 0.5241036601364613,
+    "fp_dist_vis_mean": 0.25537466490641236,
+    "fp_null_to_vis_ratio": 2.052293089952876,
+    "fp_finite_null_shift_mean": 0.5626981742680073,
+    "gates": {
+      "gate_on_manifold_0.25_0.30": false,
+      "gate_off_manifold_0.45_0.55": false,
+      "gate_null_drop_lt_10pct": false,
+      "gate_fp_null_lt_0.65": true
+    },
+    "all_gates_pass": false
+  },
+  {
+    "label": "exp3_wnull_200",
+    "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/v0.16.2_inspection/exp3_combined/checkpoint_phase_4.pt",
+    "on_manifold_jac": 0.2505444958806038,
+    "pure_null_jac": 0.2433228101581335,
+    "off_manifold_jac": 0.4186628460884094,
+    "null_gain_drop_pct": 2.8823964769562354,
+    "fp_dist_null_mean": 0.2574979802593589,
+    "fp_dist_vis_mean": 0.1726348213851452,
+    "fp_null_to_vis_ratio": 1.491576138540935,
+    "fp_finite_null_shift_mean": 0.4262367468327284,
+    "gates": {
+      "gate_on_manifold_0.25_0.30": true,
+      "gate_off_manifold_0.45_0.55": false,
+      "gate_null_drop_lt_10pct": true,
+      "gate_fp_null_lt_0.65": true
+    },
+    "all_gates_pass": false
+  },
+  {
+    "label": "exp3_wnull_050",
+    "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/v0.16.2_inspection/exp3_wnull_050/checkpoint_phase_4.pt",
+    "on_manifold_jac": 0.3196702767163515,
+    "pure_null_jac": 0.22055489104241133,
+    "off_manifold_jac": 0.3891173526644707,
+    "null_gain_drop_pct": 31.005505639139177,
+    "fp_dist_null_mean": 0.4069463908672333,
+    "fp_dist_vis_mean": 0.26744788978248835,
+    "fp_null_to_vis_ratio": 1.5215913320467667,
+    "fp_finite_null_shift_mean": 0.5458608698099852,
+    "gates": {
+      "gate_on_manifold_0.25_0.30": false,
+      "gate_off_manifold_0.45_0.55": false,
+      "gate_null_drop_lt_10pct": false,
+      "gate_fp_null_lt_0.65": true
+    },
+    "all_gates_pass": false
+  },
+  {
+    "label": "exp3_wnull_075",
+    "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/v0.16.2_inspection/exp3_wnull_075/checkpoint_phase_4.pt",
+    "on_manifold_jac": 0.32293817214667797,
+    "pure_null_jac": 0.23333685006946325,
+    "off_manifold_jac": 0.40096420608460903,
+    "null_gain_drop_pct": 27.74565839696335,
+    "fp_dist_null_mean": 0.3792111724615097,
+    "fp_dist_vis_mean": 0.24241001531481743,
+    "fp_null_to_vis_ratio": 1.5643378924300173,
+    "fp_finite_null_shift_mean": 0.5220753140747547,
+    "gates": {
+      "gate_on_manifold_0.25_0.30": false,
+      "gate_off_manifold_0.45_0.55": false,
+      "gate_null_drop_lt_10pct": false,
+      "gate_fp_null_lt_0.65": true
+    },
+    "all_gates_pass": false
+  },
+  {
+    "label": "exp3_wnull_100",
+    "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/v0.16.2_inspection/exp3_wnull_100/checkpoint_phase_4.pt",
+    "on_manifold_jac": 0.3266442306339741,
+    "pure_null_jac": 0.2445607902482152,
+    "off_manifold_jac": 0.4101155260577798,
+    "null_gain_drop_pct": 25.12930971609251,
+    "fp_dist_null_mean": 0.34630064480006695,
+    "fp_dist_vis_mean": 0.22769219242036343,
+    "fp_null_to_vis_ratio": 1.5209157640360789,
+    "fp_finite_null_shift_mean": 0.494986817240715,
+    "gates": {
+      "gate_on_manifold_0.25_0.30": false,
+      "gate_off_manifold_0.45_0.55": false,
+      "gate_null_drop_lt_10pct": false,
+      "gate_fp_null_lt_0.65": true
+    },
+    "all_gates_pass": false
+  }
+]

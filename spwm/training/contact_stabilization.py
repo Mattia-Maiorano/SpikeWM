@@ -111,10 +111,34 @@ class ContactStabilizationConfig:
     f4b_drift_joint_weights: Tuple[float, ...] = (1.0, 1.0, 1.0, 1.0, 1.0, 1.0)
     uniform_general: bool = True
 
+    # v0.16.2 Null(D_q) gauge-invariance & self-referenced F4b gain preservation (default off for uniform/v0.16.0)
+    w_null: float = 0.0
+    null_eps_min: float = 1.5
+    null_eps_max: float = 2.5
+    null_samples: int = 32
+    f4b_w_gain_floor: float = 0.0
+    f4b_gain_anchor_ratio: float = 0.95
+
     @classmethod
     def uniform(cls, **overrides: Any) -> "ContactStabilizationConfig":
         """Canonical uniform CW->SA stabilization configuration (phase-space anchored, no DAgger)."""
         return cls(**overrides)
+
+    @classmethod
+    def v0_16_2(cls, **overrides: Any) -> "ContactStabilizationConfig":
+        """Promoted SPWM-v0.16.2 preset: self-referenced F4b gain preservation + Null(D_q) invariance."""
+        defaults: Dict[str, Any] = {
+            "stream_a_w_floor": 0.40,
+            "f4b_stream_a_w_start": 0.40,
+            "w_null": 2.0,
+            "null_eps_min": 1.5,
+            "null_eps_max": 2.5,
+            "null_samples": 32,
+            "f4b_w_gain_floor": 8.0,
+            "f4b_gain_anchor_ratio": 0.95,
+        }
+        defaults.update(overrides)
+        return cls(**defaults)
 
 
 @dataclass
@@ -612,6 +636,92 @@ def compute_action_jacobian_hinge(
     )
 
 
+def _sample_null_zq_directions(model: StabilizableWorldModel, z_q: torch.Tensor) -> torch.Tensor:
+    """Project random unit vectors onto Null(J_{D_q}(z_q)) using frozen physical_decoder.pos_head."""
+    jc = model.joint_count
+    zq_req = z_q.detach().clone().requires_grad_(True)
+    with torch.enable_grad():
+        q_dec = model.physical_decoder.pos_head(zq_req)
+        rows = []
+        for j in range(jc):
+            g = torch.autograd.grad(
+                q_dec[:, j].sum(), zq_req, retain_graph=(j < jc - 1), create_graph=False
+            )[0]
+            rows.append(g.detach())
+    basis: List[torch.Tensor] = []
+    for r in rows:
+        v = r
+        for u_b in basis:
+            v = v - (v * u_b).sum(dim=-1, keepdim=True) * u_b
+        basis.append(v / v.norm(dim=-1, keepdim=True).clamp(min=1e-6))
+
+    eta = torch.randn_like(z_q)
+    for u_b in basis:
+        eta = eta - (eta * u_b).sum(dim=-1, keepdim=True) * u_b
+    return (eta / eta.norm(dim=-1, keepdim=True).clamp(min=1e-6)).detach()
+
+
+def compute_null_invariance_loss(
+    model: StabilizableWorldModel,
+    z_in: torch.Tensor,
+    u_in: torch.Tensor,
+    w_null: float = 2.0,
+    eps_min: float = 1.5,
+    eps_max: float = 2.5,
+    n_samples: int = 32,
+) -> torch.Tensor:
+    """Gauge-invariance penalty: ||f_p(z_q + eps * P_null(eta), z_p, u) - f_p(z_q, z_p, u)||_2^2."""
+    if w_null <= 0.0:
+        return torch.zeros((), device=z_in.device, dtype=z_in.dtype)
+    n = min(int(n_samples), int(z_in.shape[0]))
+    q_dim = model.q_dim
+    z_sub = z_in[:n].detach()
+    u_sub = u_in[:n].detach()
+    zq = z_sub[:, :q_dim]
+    zp = z_sub[:, q_dim:]
+
+    eta_null = _sample_null_zq_directions(model, zq)
+    eps = torch.empty((n, 1), device=z_in.device, dtype=z_in.dtype).uniform_(float(eps_min), float(eps_max))
+    zq_pert = zq + eps * eta_null
+
+    zu_clean = torch.cat([zq, zp, u_sub], dim=-1)
+    zu_pert = torch.cat([zq_pert, zp, u_sub], dim=-1)
+    fp_clean = model.predictor.force_head(model.predictor.backbone(zu_clean))
+    fp_pert = model.predictor.force_head(model.predictor.backbone(zu_pert))
+    return float(w_null) * (fp_pert - fp_clean).pow(2).sum(dim=-1).mean()
+
+
+def measure_pre_f4b_jq_anchor(
+    model: StabilizableWorldModel,
+    train_feats: Phase0FeatureCache,
+    train_data: PackedTrajectorySet,
+    device: torch.device,
+    n_samples: int = 64,
+    post_contact_offset: int = 6,
+) -> float:
+    """Measure self-referenced mean ||dq_{t+1}/du_t||_F of incoming phase_3 model at t_c + 6."""
+    was_training = model.training
+    model.eval()
+    n = min(int(n_samples), int(train_feats.z_star.shape[0]))
+    t_len = int(train_feats.z_star.shape[1])
+    t_idx = torch.clamp(train_data.t_c[:n] + int(post_contact_offset), min=5, max=t_len - 2)
+    z_in = train_feats.z_star[torch.arange(n), t_idx].to(device)
+    u_in = train_data.actions[torch.arange(n), t_idx].to(device).detach().requires_grad_(True)
+    jc = model.joint_count
+    with torch.enable_grad():
+        z1 = model.m1(z_in, u_in).predicted_latent
+        d1 = model.physical_decoder(z1)
+        jq_rows = []
+        for k in range(jc):
+            gq = torch.autograd.grad(d1[:, k].sum(), u_in, retain_graph=(k < jc - 1))[0]
+            jq_rows.append(gq.detach())
+    jq = torch.stack(jq_rows, dim=1)
+    ref_fro = float(jq.flatten(1).norm(dim=-1).mean().item())
+    if was_training:
+        model.train()
+    return ref_fro
+
+
 def compute_jacobian_symplectic_alignment(
     model: StabilizableWorldModel,
     z_in: torch.Tensor,
@@ -621,8 +731,10 @@ def compute_jacobian_symplectic_alignment(
     w_col: float,
     w_symp: float,
     jsymp_scale: float = 10.0,
+    target_jq_fro: float = 0.0,
+    w_gain_floor: float = 0.0,
 ) -> Tuple[torch.Tensor, torch.Tensor]:
-    """Enforce row/column Jacobian cosine alignment and symplectic scaling (`F4b`)."""
+    """Enforce row/column Jacobian cosine alignment, symplectic scaling, and optional gain floor (`F4b`)."""
     jc = model.joint_count
     u_req = u_in.detach().requires_grad_(True)
     z1 = model.m1(z_in.detach(), u_req).predicted_latent
@@ -650,6 +762,9 @@ def compute_jacobian_symplectic_alignment(
         if w_symp > 0.0
         else torch.zeros((), device=z_in.device, dtype=z_in.dtype)
     )
+    if w_gain_floor > 0.0 and target_jq_fro > 0.0:
+        jq_fro = jq.flatten(1).norm(dim=-1)
+        l_symp = l_symp + float(w_gain_floor) * F.relu(float(target_jq_fro) - jq_fro).pow(2).mean()
     return l_cos, l_symp
 
 
@@ -1080,6 +1195,18 @@ def _run_stabilization_stage(
     if mid_snapshot_epoch is not None and 1 <= mid_snapshot_epoch <= epochs:
         eval_points.add(mid_snapshot_epoch)
 
+    # Self-referenced pre-F4b Jacobian anchor (computed once from incoming phase_3 model)
+    f4b_target_jq_fro = 0.0
+    if use_f4b_losses and stab_cfg.f4b_w_gain_floor > 0.0:
+        ref_jq_fro = measure_pre_f4b_jq_anchor(model, train_feats, train_data, device)
+        f4b_target_jq_fro = float(stab_cfg.f4b_gain_anchor_ratio) * ref_jq_fro
+        if verbose:
+            print(
+                f"  [{stage_name}] Self-referenced pre-F4b ||dq/du||_F={ref_jq_fro:.4f} -> "
+                f"gain floor={f4b_target_jq_fro:.4f} (w={stab_cfg.f4b_w_gain_floor})",
+                flush=True,
+            )
+
     for epoch in range(1, epochs + 1):
         model.eval()
         model.predictor.train()
@@ -1235,6 +1362,18 @@ def _run_stabilization_stage(
 
             total_loss = stab_cfg.stream_a_weight * loss_a + stab_cfg.stream_b_weight * (loss_b + loss_jac)
 
+            if stab_cfg.w_null > 0.0:
+                loss_null = compute_null_invariance_loss(
+                    model=model,
+                    z_in=z0_b,
+                    u_in=u_b[:, 0],
+                    w_null=stab_cfg.w_null,
+                    eps_min=stab_cfg.null_eps_min,
+                    eps_max=stab_cfg.null_eps_max,
+                    n_samples=stab_cfg.null_samples,
+                )
+                total_loss = total_loss + loss_null
+
             if use_f4b_losses:
                 n_jac = min(16, b_sz)
                 n_ood = min(32, b_sz)
@@ -1247,6 +1386,8 @@ def _run_stabilization_stage(
                     w_col=stab_cfg.f4b_w_col_cos,
                     w_symp=stab_cfg.f4b_w_jac_symp,
                     jsymp_scale=stab_cfg.f4b_jsymp_scale,
+                    target_jq_fro=f4b_target_jq_fro,
+                    w_gain_floor=stab_cfg.f4b_w_gain_floor,
                 )
                 loss_symp, loss_vb = compute_ood_symplectic_losses(
                     model=model,

@@ -1,0 +1,13 @@
+{
+  "checkpoint": "results/v0.16.2_inspection/exp3_wnull_100/checkpoint_phase_4.pt",
+  "split": "val",
+  "episodes_evaluated": 50,
+  "payload_mass_override_kg": 4.8,
+  "overall_metrics": {
+    "grasp_success_rate_pct": 72.0,
+    "terminal_placement_accuracy_cm": 0.5328079972416162,
+    "terminal_error_cm": 1.3068764314055443,
+    "terminal_error_std_cm": 1.0622524266904108,
+    "mean_direction_flips": 32.8
+  }
+}

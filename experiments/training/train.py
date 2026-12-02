@@ -360,7 +360,9 @@ def _evaluate_and_save_phase_artifacts(
 
 def main() -> None:
     args = parse_args()
-    cfg = ExperimentConfig.load(args.config) if args.config is not None else ExperimentConfig()
+    if args.config is None:
+        raise ValueError("--config <path_to_config.yaml> is required (no hidden default config).")
+    cfg = ExperimentConfig.load(args.config)
 
     overrides: Dict[str, Any] = {}
     if args.seed is not None:
@@ -455,8 +457,10 @@ def main() -> None:
             horizon=cfg.training.tier2_horizon,
             num_iterations=cfg.training.tier2_iterations,
         )
+        # Split hygiene: ClosedLoopBuffer rollouts must sample strictly from Train [0, 3199]
+        train_ds_t2 = dataloaders["train"].dataset
         tier2_evaluator = MPPIStructuralScorer.from_dataset(
-            val_dataset=dataloaders["val"].dataset,
+            val_dataset=train_ds_t2,
             device=device,
             frequency=cfg.training.tier2_frequency,
             num_trajectories=cfg.training.tier2_trajectories,
@@ -466,8 +470,11 @@ def main() -> None:
             num_iterations=cfg.training.tier2_iterations,
             config=tier2_mppi_cfg,
         )
+        t2_ids = [int(b["trajectory_ids"][0].item()) for b in tier2_evaluator.fixed_batches if "trajectory_ids" in b]
+        if t2_ids and max(t2_ids) >= 3200:
+            raise RuntimeError(f"Split-hygiene guard violated: ClosedLoopBuffer Tier 2 sampled non-train IDs {t2_ids}")
         chronicle.log_info(
-            f"Tier 2 Closed-Loop MPPI Scorer configured on {len(tier2_evaluator.fixed_batches)} fixed validation trajectories "
+            f"Tier 2 Closed-Loop MPPI Scorer configured on {len(tier2_evaluator.fixed_batches)} fixed Train [0, 3199] trajectories "
             f"(Evaluates every {tier2_evaluator.frequency} epochs; Zero-Stochasticity seed={cfg.training.tier2_seed})."
         )
 

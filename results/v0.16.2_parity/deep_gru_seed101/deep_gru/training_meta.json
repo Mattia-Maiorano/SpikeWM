@@ -1,0 +1,18 @@
+{
+  "model_name": "Deep GRU",
+  "seed": 101,
+  "device": "mps",
+  "enable_dagger_ar1": true,
+  "contact_window_loss": true,
+  "selection_metric": "score_s",
+  "base_epochs": 68,
+  "ar1_dagger_epochs": 50,
+  "total_epochs": 118,
+  "best_epoch": 117,
+  "best_val_loss": 0.9405350593420175,
+  "best_s_epoch": 117,
+  "best_s_score": 0.08435368858946411,
+  "wall_clock_sec": 4306.877920416999,
+  "ar1_target_alpha": 0.25,
+  "dagger_generations_collected": 9
+}

@@ -174,6 +174,13 @@ def parse_args() -> argparse.Namespace:
         help="Optional directory to persist/reuse packed train/val tensors and Phase 0 features.",
     )
     parser.add_argument(
+        "--preset",
+        type=str,
+        default="uniform",
+        choices=["uniform", "v0.16.2"],
+        help="Contact stabilization preset ('uniform' for v0.16.0, 'v0.16.2' for self-referenced gain + Null(D_q) invariance).",
+    )
+    parser.add_argument(
         "--summary-json",
         type=str,
         default=None,
@@ -197,8 +204,13 @@ def main() -> None:
     if not dataset_dir.is_dir():
         raise FileNotFoundError(f"Unity trajectory dataset directory not found: {dataset_dir}")
 
+    base_preset = (
+        ContactStabilizationConfig.v0_16_2()
+        if args.preset == "v0.16.2"
+        else ContactStabilizationConfig.uniform()
+    )
     stab_cfg = replace(
-        ContactStabilizationConfig.uniform(),
+        base_preset,
         c6b_epochs=int(args.c6b_epochs),
         mid_snapshot_epoch=min(25, int(args.c6b_epochs)),
         f4b_epochs=int(args.f4b_epochs),

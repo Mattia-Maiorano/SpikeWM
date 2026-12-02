@@ -1,0 +1,49 @@
+{
+  "Deep GRU": {
+    "parameter_count": 338868,
+    "inference_latency_ms": 1.7141420900588855,
+    "position_mse_per_horizon": {
+      "1": 2.5132309019681998e-05,
+      "10": 0.00024288734913660356,
+      "50": 0.0010628637705499737,
+      "100": 0.001977472404877727
+    },
+    "velocity_mse_per_horizon": {
+      "1": 0.006781952527280037,
+      "10": 0.024163310774243794,
+      "50": 0.018847732733075436,
+      "100": 0.01962752267718315
+    },
+    "position_error_per_horizon": {
+      "1": 0.011603272806566495,
+      "10": 0.027755674834434804,
+      "50": 0.06202795299199911,
+      "100": 0.08373757222524056
+    },
+    "velocity_error_per_horizon": {
+      "1": 0.19458318329774416,
+      "10": 0.3132302829852471,
+      "50": 0.2552262109059554,
+      "100": 0.27091525265803706
+    },
+    "best_val_loss": 0.9729497982905462,
+    "training_meta": {
+      "model_name": "Deep GRU",
+      "seed": 2024,
+      "device": "mps",
+      "enable_dagger_ar1": true,
+      "contact_window_loss": true,
+      "selection_metric": "score_s",
+      "base_epochs": 80,
+      "ar1_dagger_epochs": 50,
+      "total_epochs": 130,
+      "best_epoch": 125,
+      "best_val_loss": 0.9729497982905462,
+      "best_s_epoch": 125,
+      "best_s_score": 0.08217907480931254,
+      "wall_clock_sec": 4319.859237166995,
+      "ar1_target_alpha": 0.25,
+      "dagger_generations_collected": 9
+    }
+  }
+}
