@@ -99,7 +99,7 @@ def main() -> None:
     rot_err = float(np.mean([r.final_rot_error_rad for r in results]))
     flips = float(np.mean([r.direction_flips for r in results]))
     lat_ms = float(np.mean([r.mean_latency_ms for r in results]))
-    latch_pct = 100.0 * float(np.mean([getattr(r, "prox_attached", r.min_placement_error_cm < 5.0) for r in results]))
+    latch_pct = 100.0 * float(np.mean([bool(r.payload_attached) for r in results]))
 
     summary = {
         "checkpoint": str(args.checkpoint),
@@ -121,6 +121,7 @@ def main() -> None:
             {
                 "trajectory_id": int(r.trajectory_id),
                 "grasp_success": bool(r.grasp_success),
+                "payload_attached": bool(r.payload_attached),
                 "min_placement_error_cm": float(r.min_placement_error_cm),
                 "terminal_placement_error_cm": float(r.terminal_placement_error_cm),
                 "final_rot_error_rad": float(r.final_rot_error_rad),

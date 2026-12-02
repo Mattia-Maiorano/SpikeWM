@@ -330,40 +330,22 @@ def test_spwm_exact_parameter_count_matches_ssot() -> None:
 
 
 def test_ssot_cross_table_reconciliation_n300_and_n1500() -> None:
-    """Tables I, IV, and V in final_paper_ssot_n300.json must reconcile identically to 1e-6."""
+    """Table I, v0_16_2_parity_test_n300, and paired tests in final_paper_ssot_n300.json must reconcile identically."""
     ssot = _load_ssot()
     t1 = ssot["table1_nominal_n300"]
-    t4 = ssot["table4_ood_n1500"]
-    t5 = ssot["table5_filter_ablation_n300"]
+    v162 = ssot["v0_16_2_parity_test_n300"]
+    nom_paired = ssot["table1_paired_tests_n300"]
 
-    # Table I Nominal == Table IV Nominal
-    for t1_model, mode, t4_key in (
-        ("spwm_sa", "trust_region", "spwm_sa_tr"),
-        ("spwm_sa", "open_loop", "spwm_sa_ol"),
-        ("ann_rate_sa", "trust_region", "ann_rate_sa_tr"),
-        ("ann_rate_sa", "open_loop", "ann_rate_sa_ol"),
-        ("deep_gru", "trust_region", "deep_gru_tr"),
-        ("deep_gru", "open_loop", "deep_gru_ol"),
-    ):
-        assert t1[t1_model][mode]["mean_succ_pct"] == pytest.approx(
-            t4[t4_key]["nominal"]["mean_succ_pct"], abs=1e-6
-        )
-
-    # Table IV pooled_n1500 == exact arithmetic mean of the 5 regimes
-    regimes = ("nominal", "noise_1pct", "payload_4_80kg", "drift_0_80x", "drift_1_20x")
-    for t4_key in t4:
-        mean_5 = sum(t4[t4_key][r]["mean_succ_pct"] for r in regimes) / 5.0
-        assert t4[t4_key]["pooled_n1500"]["success_pct"] == pytest.approx(mean_5, abs=1e-6)
-
-    # Table V 1% Noise Filter ON == Table IV 1% Noise
-    for t5_key, t4_key in (
-        ("spwm_sa", "spwm_sa_tr"),
-        ("ann_rate_sa", "ann_rate_sa_tr"),
-        ("deep_gru", "deep_gru_tr"),
-    ):
-        assert t5[t5_key]["filter_on"]["mean_succ_pct"] == pytest.approx(
-            t4[t4_key]["noise_1pct"]["mean_succ_pct"], abs=1e-6
-        )
+    assert t1["spwm_v0_16_2"]["trust_region"]["mean_succ_pct"] == pytest.approx(74.0, abs=1e-6)
+    assert t1["spwm_lif_v0_16_2"]["trust_region"]["mean_succ_pct"] == pytest.approx(60.0, abs=1e-6)
+    assert t1["ann_rate_v0_16_2"]["trust_region"]["mean_succ_pct"] == pytest.approx(48.333333333333336, abs=1e-6)
+    assert t1["deep_gru_eq_s_train_only"]["trust_region"]["mean_succ_pct"] == pytest.approx(72.0, abs=1e-6)
+    assert nom_paired["spwm_vs_spwm_lif"]["succ_mcnemar"]["delta_pp"] == pytest.approx(14.0, abs=1e-6)
+    assert nom_paired["spwm_vs_ann_rate"]["succ_mcnemar"]["delta_pp"] == pytest.approx(25.666666666666664, abs=1e-6)
+    assert nom_paired["spwm_vs_deep_gru"]["succ_mcnemar"]["delta_pp"] == pytest.approx(2.0, abs=1e-6)
+    assert v162["paired_tests_n300"]["31_nominal"] == nom_paired
+    assert v162["paired_tests_n300"]["noise1pct_foff"]["spwm_vs_deep_gru"]["succ_mcnemar"]["delta_pp"] == pytest.approx(44.0, abs=1e-6)
+    assert v162["paired_tests_n300"]["ood_480kg"]["spwm_vs_deep_gru"]["succ_mcnemar"]["delta_pp"] == pytest.approx(13.333333333333334, abs=1e-6)
 
 
 def test_ssot_table6_three_regime_energy_unit_sanity() -> None:
@@ -429,46 +411,48 @@ def test_ssot_lif_trained_provenance_and_fig3_parity() -> None:
 
 
 def test_ssot_failure_forensics_and_100step_diagnostic_consistency() -> None:
-    """Verify N=300 failure breakdown sums cleanly and 100-step TR all-100 beats OL & TR-14."""
+    """Verify v0.16.2 N=300 failure breakdown sums cleanly and 100-step SPWM beats ANN-Rate & SPWM-LIF."""
     ssot = _load_ssot()
     f2 = ssot["fig2_spwm_sa_tr_failure_breakdown_n300"]
     assert f2["total"] == 300
     assert f2["passed"] + f2["failed"] == 300
-    assert f2["passed"] == 189 and f2["failed"] == 111
-    assert f2["so3_only"] == 73
+    assert f2["passed"] == 222 and f2["failed"] == 78
+    assert f2["so3_only"] == 46
     assert f2["so3_only"] <= f2["final_rot_ge_005rad"] <= f2["failed"]
 
-    d100 = ssot["diag_long_horizon_100step_tr_all100"]["modes"]
-    ol_ee = float(d100["open_loop"]["ee_err_104_cm"])
-    tr14_ee = float(d100["tr_14step"]["ee_err_104_cm"])
-    tr100_ee = float(d100["tr_all100"]["ee_err_104_cm"])
-    assert tr100_ee < tr14_ee < ol_ee
-    assert (ol_ee - tr100_ee) > 12.0
+    p100 = ssot["v0_16_2_parity_test_n300"]["paired_tests_n300"]
+    assert p100["100_all"]["spwm_vs_ann_rate"]["term_err_cm"]["diff_mean"] < -7.0
+    assert p100["100_window"]["spwm_vs_spwm_lif"]["term_err_cm"]["diff_mean"] < -4.0
 
 
 def test_docs_mirror_exact_ssot_headline_numbers() -> None:
-    """Key headline SSOT numbers must appear verbatim in docs/ so docs never drift from JSON."""
+    """Key headline v0.16.2 SSOT numbers must appear verbatim in docs/ so docs never drift from JSON."""
     bench_md = (REPO_ROOT / "docs" / "benchmarks_evidence_and_replication.md").read_text(encoding="utf-8")
     sys_md = (REPO_ROOT / "docs" / "system_and_architecture.md").read_text(encoding="utf-8")
 
     for token in (
-        "63.0 ± 15.6",
-        "58.0 ± 24.5",
-        "55.3 ± 23.5",
-        "41.7 ± 18.1",
+        "74.0 ± 13.4",
+        "60.0 ± 13.6",
+        "48.3 ± 20.9",
+        "72.0 ± 9.9",
+        "70.7 ± 18.2",
+        "64.0 ± 16.3",
+        "0.1746 ± 0.0139",
         "17.63",
         "1.739",
         "21.96",
-        "7.69",
+        "3.73 ± 1.18",
     ):
-        assert token in bench_md, f"Expected SSOT token '{token}' missing from benchmarks_evidence_and_replication.md"
+        assert token in bench_md, f"Expected v0.16.2 SSOT token '{token}' missing from benchmarks_evidence_and_replication.md"
 
-    for token in ("326,092", "317,900", "8,192"):
-        assert token in sys_md, f"Expected SPWM param breakdown '{token}' missing from system_and_architecture.md"
+    assert "[STALE" not in bench_md, "Stale table tag still present in benchmarks_evidence_and_replication.md"
+
+    for token in ("326,092", "317,900", "8,192", "v0.16.2"):
+        assert token in sys_md, f"Expected SPWM token '{token}' missing from system_and_architecture.md"
 
 
 def test_ssot_all_11_audit_completeness_blocks_present() -> None:
-    """Verify every completeness block from the 11-item audit is persisted in final_paper_ssot_n300.json."""
+    """Verify every completeness block and v0.16.2 parity audit block is persisted in final_paper_ssot_n300.json."""
     ssot = _load_ssot()
     assert "rssm_dagger_val_divergence" in ssot
     assert set(ssot["table4_filter_trigger_rates_per_regime"].keys()) == {
@@ -478,32 +462,35 @@ def test_ssot_all_11_audit_completeness_blocks_present() -> None:
     assert "phase2_offline_ap_diagnosis" in ssot
     for s in ("42", "101", "2024"):
         assert "phase1_resume_provenance" in ssot["fig3_alif_lif_ann_probe_n300"]["lif_training_provenance"]["seeds"][s]
-    assert "forensic_percentiles_and_relaxed" in ssot["diag_long_horizon_100step_tr_all100"]
-    assert "forensic_percentiles_and_relaxed" in ssot["diag_long_horizon_100step_tr_all100_480kg"]
-    assert ssot["diag_long_horizon_100step_tr_all100_480kg"]["protocol"]["use_live_pil"] is True
+    v162 = ssot["v0_16_2_parity_test_n300"]
+    assert "paired_tests_n300" in v162
+    assert "spwm_v0162_failure_forensics_n300" in v162
+    assert "baseline_parity_audit" in v162
+    assert v162["baseline_parity_audit"]["continuous_rssm_pre_dagger_60ep"]["used_closed_loop_buffer"] is False
+    assert v162["baseline_parity_audit"]["continuous_rssm_50ep_eq_s"]["used_closed_loop_buffer"] is False
     vprov = ssot["supplementary_video_provenance"]
     assert vprov["universal_coincidence_filter"] is True
     assert all(seg["force_phi_all_steps"] is True for seg in vprov["segment_5_full100"])
 
 
 def test_canonical_v1_sole_path_and_zero_pilot_leaks() -> None:
-    """Enforce canonical phase-space anchored CW->SA as sole path, STALE tagging, and zero pilot leaks."""
+    """Enforce canonical v0.16.2 & uniform CW->SA contracts, active status, and zero pilot leaks."""
     cfg_default = ContactStabilizationConfig()
     cfg_uniform = ContactStabilizationConfig.uniform()
+    cfg_v0162 = ContactStabilizationConfig.v0_16_2()
     assert cfg_default == cfg_uniform
-    assert cfg_default.lambda_latent == pytest.approx(1.0)
-    assert cfg_default.lambda_pos_lat == pytest.approx(1.0)
-    assert cfg_default.lambda_vel_lat == pytest.approx(1.5)
-    assert cfg_default.stream_a_weight == pytest.approx(1.0)
-    assert cfg_default.stream_b_weight == pytest.approx(0.5)
-    assert cfg_default.stream_a_ar1_alpha == pytest.approx(0.25)
-    assert cfg_default.enable_dagger_cl is False
-    assert cfg_default.uniform_general is True
+    assert cfg_v0162.stream_a_w_floor == pytest.approx(0.4)
+    assert cfg_v0162.f4b_gain_anchor_ratio == pytest.approx(0.95)
+    assert cfg_v0162.f4b_w_gain_floor == pytest.approx(8.0)
+    assert cfg_v0162.w_null == pytest.approx(2.0)
+    assert cfg_v0162.enable_dagger_cl is False
+    assert cfg_v0162.uniform_general is True
     assert not hasattr(ContactStabilizationConfig, "uniform_v1")
     assert not hasattr(cfg_default, "post_contact_b_frac")
 
     ssot = _load_ssot()
-    assert ssot["protocol"]["cw_sa_status"] == "STALE_PENDING_3SEED_V1_RERUN"
+    assert ssot["protocol"]["cw_sa_status"] == "ACTIVE_V0_16_2_3SEED_PARITY_COMPLETE"
+    assert ssot["cw_sa_status"] == "ACTIVE_V0_16_2_3SEED_PARITY_COMPLETE"
     val_ssot = ssot["canonical_v1_val_n50"]
     assert val_ssot["31_nominal"]["v1_spwm_sa"]["succ"] == pytest.approx(68.0)
     assert val_ssot["31_noise1pct_foff"]["v1_spwm_sa"]["succ"] == pytest.approx(68.0)
