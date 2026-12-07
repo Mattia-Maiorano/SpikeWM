@@ -219,9 +219,9 @@ def build_fig3_robustness_pareto(
     )
 
     pareto_models = [
-        ("spwm", "SpikeWM", PALETTE["spwm"], f"SpikeWM\n({power_mw['spwm']:.1f} mW)", (1.6, 1.5), "left"),
-        ("spwm_lif", "SpikeWM-LIF", PALETTE["spwm_lif"], f"SpikeWM-LIF\n({power_mw['spwm']:.1f} mW)", (1.6, -1.0), "left"),
-        ("ann_rate", "SpikeWM-Rate", PALETTE["spwm_rate"], f"SpikeWM-Rate\n({power_mw['ann_rate']:.1f} mW)", (2.1, -1.5), "left"),
+        ("spwm", "SpikeWM", PALETTE["spwm"], f"SpikeWM\n({power_mw['spwm']:.1f} mW)", (1.7, 1.5), "left"),
+        ("spwm_lif", "SpikeWM-LIF", PALETTE["spwm_lif"], f"SpikeWM-LIF\n({power_mw['spwm']:.1f} mW)", (1.7, 2.5), "left"),
+        ("ann_rate", "SpikeWM-Rate", PALETTE["spwm_rate"], f"SpikeWM-Rate\n({power_mw['ann_rate']:.1f} mW)", (1.7, -12.8), "left"),
         ("deep_gru", "Deep GRU", PALETTE["deep_gru"], f"Deep GRU\n({power_mw['deep_gru']:.1f} mW)", (-0.6, 8.2), "center"),
     ]
 
@@ -230,8 +230,11 @@ def build_fig3_robustness_pareto(
         nom = float(np.mean([per_seed[m_key]["31_nominal"][s]["succ_pct"] for s in SEEDS]))
         noise = float(np.mean([per_seed[m_key]["noise1pct_foff"][s]["succ_pct"] for s in SEEDS]))
 
-        x_nom = lat - 0.45 if m_key == "ann_rate" else lat
-        x_noise = lat + 0.45 if m_key == "ann_rate" else lat
+        # Slight horizontal offset for ann_rate so its markers and arrow do not
+        # overlap with spwm_lif (lat ~22.4 vs 23.1 ms, nom ~59.3 vs 60.0%).
+        x_pos = lat - 0.35 if m_key == "ann_rate" else lat
+        x_nom = x_pos
+        x_noise = x_pos
 
         # Vertical dashed arrow from Nominal -> 1.0% Noise when separated vertically
         if abs(nom - noise) >= 3.0:

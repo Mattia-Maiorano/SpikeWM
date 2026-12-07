@@ -104,6 +104,16 @@ legacy_results/
 *.log
 *.gz
 
-# Local agent directives
+# Local agent directives & pre-release audit
 AGENTS.md
 GEMINI.md
+Pre-Release Analysis
+
+# Manuscript / LaTeX drafts, bibliographies, and generated figure outputs
+*.tex
+*.sty
+*.bst
+references.bib
+figures/*.pdf
+figures/*.png
+figures/assets_fig1/

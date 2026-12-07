@@ -187,14 +187,39 @@ def test_no_stale_pre_audit_results_figures_or_legacy_scripts_exist() -> None:
 
 
 def test_canonical_figures_exist_and_embed_truetype_only() -> None:
-    """All 3 canonical publication figures must exist (.pdf + .png) and contain zero Type 3 fonts."""
-    for stem in ("fig1_architecture", "fig2_forensics_n300", "fig3_mechanistic_n300"):
-        pdf_p = REPO_ROOT / "figures" / f"{stem}.pdf"
-        png_p = REPO_ROOT / "figures" / f"{stem}.png"
-        assert pdf_p.is_file() and pdf_p.stat().st_size > 10_000, f"Missing/tiny canonical PDF: {pdf_p}"
-        assert png_p.is_file() and png_p.stat().st_size > 10_000, f"Missing/tiny canonical PNG: {png_p}"
+    """Canonical figure-generation scripts must exist; any locally built PDFs must embed TrueType only."""
+    figure_scripts = (
+        REPO_ROOT / "scripts" / "figures" / "build_all_figs.py",
+        REPO_ROOT / "scripts" / "figures" / "make_fig1_architecture.py",
+        REPO_ROOT / "scripts" / "figures" / "make_fig2_event_protocol.py",
+        REPO_ROOT / "scripts" / "figures" / "make_fig3_robustness_pareto.py",
+        REPO_ROOT / "scripts" / "figures" / "make_fig4_nullspace.py",
+    )
+    for script_p in figure_scripts:
+        assert script_p.is_file(), f"Missing canonical figure builder script: {script_p}"
+
+    canonical_stems = (
+        "fig1_architecture",
+        "fig2_event_protocol",
+        "fig3_robustness_pareto",
+        "fig4_nullspace",
+    )
+    existing_pdfs = [
+        REPO_ROOT / "figures" / f"{stem}.pdf"
+        for stem in canonical_stems
+        if (REPO_ROOT / "figures" / f"{stem}.pdf").is_file()
+    ]
+    if not existing_pdfs:
+        # Generated figures are gitignored and built on demand via scripts/figures/build_all_figs.py.
+        return
+
+    for pdf_p in existing_pdfs:
+        assert pdf_p.stat().st_size > 10_000, f"Tiny canonical PDF: {pdf_p}"
         raw = pdf_p.read_bytes()
         assert re.search(rb"/Subtype\s*/Type3\b", raw) is None, f"Type 3 font found in {pdf_p.name}"
+        png_p = pdf_p.with_suffix(".png")
+        if png_p.is_file():
+            assert png_p.stat().st_size > 10_000, f"Tiny canonical PNG: {png_p}"
 
 
 def test_provenance_handoffs_exist_and_zero_cw_sa_aligned_source_refs() -> None:
@@ -452,21 +477,21 @@ def test_docs_mirror_exact_ssot_headline_numbers() -> None:
     for token in (
         "74.0 ± 13.4",
         "60.0 ± 13.6",
-        "48.3 ± 20.9",
+        "59.3 ± 23.5",
         "72.0 ± 9.9",
         "70.7 ± 18.2",
         "64.0 ± 16.3",
         "0.1746 ± 0.0139",
-        "17.63",
-        "1.739",
-        "21.96",
+        "17.92",
+        "2.034",
+        "22.99",
         "3.73 ± 1.18",
     ):
         assert token in bench_md, f"Expected v0.16.2 SSOT token '{token}' missing from benchmarks_evidence_and_replication.md"
 
     assert "[STALE" not in bench_md, "Stale table tag still present in benchmarks_evidence_and_replication.md"
 
-    for token in ("326,092", "317,900", "8,192", "v0.16.2"):
+    for token in ("326,092", "317,900", "8,192", "v1.0.0", "v0.16.2"):
         assert token in sys_md, f"Expected SPWM token '{token}' missing from system_and_architecture.md"
 
 

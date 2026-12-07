@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use SpikeWM in your research, please cite it using the metadata below."
+title: "SpikeWM: Decoupling Event-Based Perception from Phase-Space MPC"
+version: "1.0.0"
+date-released: "2026-12-07"
+authors:
+  - family-names: "Maiorano"
+    given-names: "Mattia"
+    orcid: "https://orcid.org/0009-0002-9056-0986"
+license: "Apache-2.0"
+keywords:
+  - "Spiking Neural Networks"
+  - "World Models"
+  - "Event Cameras"
+  - "Model Predictive Control"
+  - "Robotic Manipulation"
+  - "Neuromorphic Computing"
+  - "Closed-Loop Control"

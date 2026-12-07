@@ -1,7 +1,7 @@
 [
   {
     "label": "uniform_v1_ref",
-    "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/cw_sa_uniform_v0.16.0/spwm_seed42/checkpoint_phase_4.pt",
+    "checkpoint": "results/cw_sa_uniform_v0.16.0/spwm_seed42/checkpoint_phase_4.pt",
     "on_manifold_jac": 0.1299627567641437,
     "pure_null_jac": 0.09886496607214212,
     "off_manifold_jac": 0.26372272055596113,
@@ -20,7 +20,7 @@
   },
   {
     "label": "exp1_gain_preserve",
-    "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/v0.16.2_inspection/exp1_gain_preserve/checkpoint_phase_4.pt",
+    "checkpoint": "results/v0.16.2_inspection/exp1_gain_preserve/checkpoint_phase_4.pt",
     "on_manifold_jac": 0.260132210329175,
     "pure_null_jac": 0.19977567996829748,
     "off_manifold_jac": 0.5791489221155643,
@@ -39,7 +39,7 @@
   },
   {
     "label": "exp2_null_reg",
-    "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/v0.16.2_inspection/exp2_null_reg/checkpoint_phase_4.pt",
+    "checkpoint": "results/v0.16.2_inspection/exp2_null_reg/checkpoint_phase_4.pt",
     "on_manifold_jac": 0.0746693005785346,
     "pure_null_jac": 0.10642882902175188,
     "off_manifold_jac": 0.2956130146048963,
@@ -58,7 +58,7 @@
   },
   {
     "label": "exp3_combined",
-    "checkpoint": "/Users/Mattia/Desktop/Studies/Temp/results/v0.16.2_inspection/exp3_combined/checkpoint_phase_4.pt",
+    "checkpoint": "results/v0.16.2_inspection/exp3_combined/checkpoint_phase_4.pt",
     "on_manifold_jac": 0.2505444958806038,
     "pure_null_jac": 0.2433228101581335,
     "off_manifold_jac": 0.4186628460884094,

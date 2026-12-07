@@ -1,4 +1,4 @@
-# 02 — Training Curriculum, Target-Agnostic Gating & MPPI Control (v0.16.2)
+# 02 — Training Curriculum, Target-Agnostic Gating & MPPI Control (v1.0.0)
 
 ---
 

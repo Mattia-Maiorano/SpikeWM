@@ -1,0 +1,14 @@
+# Exclude repository-only CI/VCS metadata from GitHub release tarballs ingested by Zenodo
+.gitattributes export-ignore
+.gitignore export-ignore
+.github/ export-ignore
+.DS_Store export-ignore
+Pre-Release Analysis export-ignore
+backups/ export-ignore
+supplementary_videos/ export-ignore
+*.tex export-ignore
+*.sty export-ignore
+*.bst export-ignore
+references.bib export-ignore
+figures/fig2_forensics_n300.* export-ignore
+figures/fig3_mechanistic_n300.* export-ignore

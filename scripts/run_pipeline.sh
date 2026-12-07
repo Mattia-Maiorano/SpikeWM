@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# SPWM Pipeline Runner (v0.16.2)
+# SPWM Pipeline Runner (v1.0.0)
 # Execution helper for:
 #   1. sim-data   : Headless Unity batch generation of trajectories
 #   2. train      : Phase 0 (representation) + Phase 1 (M1) training
@@ -87,7 +87,7 @@ sys.exit(1)
 show_help() {
     cat <<EOF
 ==============================================================================
-SPWM Pipeline Runner (v0.16.2)
+SPWM Pipeline Runner (v1.0.0)
 ==============================================================================
 
 Usage: $(basename "$0") <command> [options]

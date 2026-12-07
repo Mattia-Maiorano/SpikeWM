@@ -1,0 +1,22 @@
+{
+  "title": "SpikeWM: Decoupling Event-Based Perception from Phase-Space MPC",
+  "upload_type": "software",
+  "description": "SpikeWM is a decoupled spiking world model for closed-loop 3D articulated robotic manipulation (6-DoF reaching, latching, and lifting) from dual-camera 32x32 neuromorphic event streams. It pairs a phase-space dynamics backbone with event-driven perception, self-referenced Jacobian gain preservation and null-space gauge-invariance regularization during contact stabilization, and target-agnostic trust-region visual gating under Model Predictive Path Integral (MPPI) control evaluated in synchronous Unity PhysX 4 physics-in-the-loop simulation.",
+  "creators": [
+    {
+      "name": "Maiorano, Mattia",
+      "orcid": "0009-0002-9056-0986"
+    }
+  ],
+  "keywords": [
+    "Spiking Neural Networks",
+    "World Models",
+    "Event Cameras",
+    "Model Predictive Control",
+    "Robotic Manipulation",
+    "Neuromorphic Computing",
+    "Closed-Loop Control"
+  ],
+  "license": "Apache-2.0",
+  "access_right": "open"
+}
