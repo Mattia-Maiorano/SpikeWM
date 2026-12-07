@@ -41,7 +41,7 @@ Exact two-sided McNemar test on binary `Succ` / `Latch`; two-sided paired Wilcox
 
 ## 2. Table II — Multi-Horizon Open-Loop Rollout Fidelity (`Test [3600, 4000)`, `N = 400`, 3-Seed Mean ± Std)
 
-Computed offline via [`scripts/eval/compute_v0162_table2_open_loop.py`](../scripts/eval/compute_v0162_table2_open_loop.py) (`t_start = 4`, universal coincidence filter ON). `SpikeWM (v0.16.2)` achieves the lowest `H = 100` velocity MSE (`0.00767`, `12.9×` lower than `Deep GRU`).
+Computed offline via [`scripts/eval/eval_table3_open_loop.py`](../scripts/eval/eval_table3_open_loop.py) (`t_start = 4`, universal coincidence filter ON). `SpikeWM (v0.16.2)` achieves the lowest `H = 100` velocity MSE (`0.00767`, `12.9×` lower than `Deep GRU`).
 
 | Architecture (Seeds) | `H = 1` Pos MSE | `H = 10` Pos MSE | `H = 50` Pos MSE | `H = 100` Pos MSE | `H = 1` Vel MSE | `H = 10` Vel MSE | `H = 100` Vel MSE | Overall L2 (rad) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -74,7 +74,7 @@ Isolates the causal contribution of self-referenced pre-F4b control-gain preserv
 
 ## 4. Table IV — Robustness & Zero-Shot OOD Stress Benchmarks (`Test [3600, 3699]`, `N = 300` Pooled)
 
-Evaluated via [`experiments/eval/benchmark_mppi_control.py`](../experiments/eval/benchmark_mppi_control.py) and [`scripts/eval/eval_ood_480kg_parity.py`](../scripts/eval/eval_ood_480kg_parity.py) across seeds `42, 101, 2024` (`TR` visual gating). Under raw `1.0%` background event noise (coincidence filter OFF), `SpikeWM (v0.16.2)` leads `Deep GRU` by **`+44.0 pp`** (`p_McN = 2.90e-24`); under `4.80 kg` OOD payload mass, `SpikeWM (v0.16.2)` leads `Deep GRU` by **`+13.3 pp`** (`p_McN = 6.95e-04`).
+Evaluated via [`experiments/eval/benchmark_mppi_control.py`](../experiments/eval/benchmark_mppi_control.py) and [`scripts/eval/eval_table4_ood_480kg.py`](../scripts/eval/eval_table4_ood_480kg.py) across seeds `42, 101, 2024` (`TR` visual gating). Under raw `1.0%` background event noise (coincidence filter OFF), `SpikeWM (v0.16.2)` leads `Deep GRU` by **`+44.0 pp`** (`p_McN = 2.90e-24`); under `4.80 kg` OOD payload mass, `SpikeWM (v0.16.2)` leads `Deep GRU` by **`+13.3 pp`** (`p_McN = 6.95e-04`).
 
 | Architecture (`TR`, 3 Seeds) | `31_nominal` Succ (`Term`, `Rot`) | `1.0% Noise FOFF` Succ (`Latch`, `Term`, `Rot`) | `4.80 kg OOD` Succ (`Min`, `Term`, `Rot`) | Paired vs. `SpikeWM (v0.16.2)` (`Noise` \| `4.80 kg OOD`) |
 | :--- | :---: | :---: | :---: | :---: |
@@ -128,7 +128,7 @@ Evaluated strictly with `final_rot_error_rad` across the `78 / 300` failed Nomin
 
 ## 8. Post-F4b Mechanistic Verification (`SpikeWM v0.16.2`, `t_c + 6`, `N = 16`, 3 Seeds)
 
-Evaluated offline on `train_pil_buffer_latched_n128.pt` at `t_c + 6` (`N = 16`, serialized in [`results/final_paper_ssot_n300.json`](../results/final_paper_ssot_n300.json) `v0_16_2_parity_test_n300.spwm_post_f4b_diagnostics`):
+Evaluated offline via [`scripts/eval/eval_table7_table8_ablations.py`](../scripts/eval/eval_table7_table8_ablations.py) (`--table 8`) at `t_c + 6` (`N = 16`, serialized in [`results/final_paper_ssot_n300.json`](../results/final_paper_ssot_n300.json) `v0_16_2_parity_test_n300.spwm_post_f4b_diagnostics`):
 
 | Metric (`t_c + 6`, `N = 16`) | Seed 42 | Seed 101 | Seed 2024 | **3-Seed Mean ± Std** |
 | :--- | :---: | :---: | :---: | :---: |
@@ -143,7 +143,7 @@ Evaluated offline on `train_pil_buffer_latched_n128.pt` at `t_c + 6` (`N = 16`, 
 
 ## 9. Baseline Parity Audit & Split Hygiene Verification
 
-- **Burn-In Action Conditioning (`assert actions is not None`):** Verified across every canonical evaluation runner (`benchmark_mppi_control.py`, `eval_ood_480kg_parity.py`, `run_phase3a_nominal_n300.py`, `run_equalized_baselines_pil.py`).
+- **Burn-In Action Conditioning (`assert actions is not None`):** Verified across every canonical evaluation runner (`benchmark_mppi_control.py`, `eval_table4_ood_480kg.py`).
 - **Train-Only `ClosedLoopBuffer` Split Hygiene:**
   - `SpikeWM`, `SpikeWM-LIF`, `ANN-Rate` (`v0.16.2`): Trained with `ContactStabilizationConfig.v0_16_2()` (`enable_dagger_cl = False`) and strict `Train [0, 3199]` buffer guard.
   - `Deep GRU (eq_s)`: Re-trained and re-evaluated in `v0.16.2` with `ClosedLoopBuffer` restricted to `Train [0, 3199]` (`max(trajectory_ids) < 3200`).

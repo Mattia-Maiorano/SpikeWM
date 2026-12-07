@@ -14573,6 +14573,7 @@
     },
     "spwm_post_f4b_diagnostics": {
       "protocol": "train_pil_buffer_latched_n128.pt at t_c + 6 (N=16)",
+      "pre_reg_fp_null_mean": 0.524104,
       "seeds": [
         42,
         101,

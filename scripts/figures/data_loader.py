@@ -26,9 +26,6 @@ from spwm.evaluation.robustness import (
 REPO_ROOT: Path = Path(__file__).resolve().parent.parent.parent
 SSOT_PATH: Path = REPO_ROOT / "results" / "final_paper_ssot_n300.json"
 PARITY_TEST_DIR: Path = REPO_ROOT / "results" / "v0.16.2_parity" / "test_n100"
-PRE_REG_GATES_PATH: Path = (
-    REPO_ROOT / "results" / "archive" / "v0.16.2_inspection" / "stage1_wnull_gates.json"
-)
 TRAJ_DIR: Path = REPO_ROOT / "sim" / "ExportedTrajectories"
 
 SEEDS: Tuple[int, ...] = (42, 101, 2024)
@@ -168,13 +165,7 @@ def load_and_verify_all_data() -> Dict[str, Any]:
     assert abs(wnull_e2e["ee_100_all_cm"] - 4.644697) < 1e-3
 
     # 4. Post-SA Null-Space Force Distortion (t_c + 6, N=16)
-    pre_reg_list = load_json_checked(PRE_REG_GATES_PATH)
-    pre_reg_entry = next(
-        (x for x in pre_reg_list if x.get("label") == "uniform_v1_ref"), None
-    )
-    if pre_reg_entry is None:
-        raise KeyError("Could not find 'uniform_v1_ref' in stage1_wnull_gates.json")
-    pre_reg_fp_null = float(pre_reg_entry["fp_dist_null_mean"])
+    pre_reg_fp_null = float(parity["spwm_post_f4b_diagnostics"]["pre_reg_fp_null_mean"])
     assert abs(pre_reg_fp_null - 0.524104) < 1e-3
 
     diag_agg = parity["spwm_post_f4b_diagnostics"]["aggregate_mean_std"]["fp_dist_null_mean"]

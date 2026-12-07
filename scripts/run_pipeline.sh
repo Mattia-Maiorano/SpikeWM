@@ -1,16 +1,24 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# SPWM Pipeline Runner (v1.0.0)
-# Execution helper for:
-#   1. sim-data   : Headless Unity batch generation of trajectories
-#   2. train      : Phase 0 (representation) + Phase 1 (M1) training
-#   3. train-m1   : Phase 1 (M1) training from frozen Phase 0 checkpoint
-#   4. cw-sa      : Uniform Two-Stage Contact Stabilization (CW -> SA)
-#   5. baselines  : Non-spiking comparative baselines
-#   6. eval-ssot  : Full v0.16.2 Unity PIL benchmarks & three-regime energy profiling
-#   7. figures    : Rebuild canonical TMLR Figures 1-4 from SSOT JSON
-#   8. video      : Compose live Unity PIL supplementary videos (generate_supp_videos.py)
-#   9. video-mppi : Export and render a single closed-loop MPPI episode video
+# SpikeWM Unified Reproducibility Pipeline (v1.0.0)
+#
+# Linear end-to-end execution roadmap for a fresh checkout:
+#   1. verify       : AST anti-fallback check + offline unit/contract test suite
+#   2. sim-data     : Headless Unity 6000.5.7f1 export of 4,000 trajectories
+#   3. train-stage1 : From-scratch Phase 0 + Phase 1 (spwm, spwm_lif, ann_rate)
+#                     and pre-training of non-spiking baselines (3 seeds)
+#   4. train-stage2 : Stage-2 CW->SA stabilization (spwm, spwm_lif, ann_rate)
+#                     + DeepGRU eq_s Train-only ClosedLoopBuffer + RSSM CW-FT
+#   5. train        : Convenience alias running train-stage1 -> train-stage2
+#   6. eval-pil     : Unity PhysX 4 PIL evaluation on Test [3600, 3699]
+#                     (Tables 2, 4, 5: 31_nominal, noise1pct_foff, ood_480kg,
+#                      100_all, 100_window; --include-baselines adds RSSM/BC/Oracle)
+#   7. eval-offline : Table 3 open-loop rollout, Table 11 paired stats/forensics,
+#                     Table 6 three-regime 20 Hz energy, and Table 8 diagnostics
+#   8. eval-ablations: Table 7 Val N=50 w_null sweep + Table 8 post-SA diagnostics
+#   9. figures      : Rebuild canonical TMLR publication Figures 1-4
+#  10. video        : Compose the 4 TMLR demo videos (scripts/video/generate_demo_videos.py)
+#  11. all          : Run verify -> sim-data -> train -> eval-pil -> eval-offline -> figures
 # ==============================================================================
 
 set -euo pipefail
@@ -20,7 +28,8 @@ PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "${PROJECT_ROOT}"
 
 export PYTHONUNBUFFERED=1
-export MPLCONFIGDIR=/tmp/matplotlib
+export MPLCONFIGDIR="${MPLCONFIGDIR:-/tmp/matplotlib}"
+export PYTHONPATH="${PROJECT_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
 
 if [[ -f ".venv/bin/activate" ]]; then
     # shellcheck source=/dev/null
@@ -32,112 +41,121 @@ if ! command -v "${PYTHON_BIN}" &>/dev/null; then
     PYTHON_BIN="python3"
 fi
 
-UNITY_BIN="${UNITY_BIN:-/Applications/Unity/Hub/Editor/6000.5.7f1/Unity.app/Contents/MacOS/Unity}"
-if [[ ! -x "${UNITY_BIN}" ]]; then
-    DETECTED_UNITY="$(find /Applications/Unity/Hub/Editor -name "Unity" -type f -perm +111 2>/dev/null | sort -V | tail -n 1 || true)"
-    if [[ -n "${DETECTED_UNITY}" && -x "${DETECTED_UNITY}" ]]; then
-        UNITY_BIN="${DETECTED_UNITY}"
-    fi
-fi
-
-DEFAULT_MODEL_VERSION="$("${PYTHON_BIN}" -m spwm.version --format snake)"
-DEFAULT_EPOCHS=160
-DEFAULT_HORIZON=100
-DEFAULT_TOTAL_TRAJECTORIES=4000
-DEFAULT_EXPORT_DIR="ExportedTrajectories"
-DEFAULT_OUTPUT_DIR="results/videos"
-DEFAULT_CONFIG="configs/train_m1.yaml"
-DEFAULT_CHECKPOINT="results/v0.16.2_parity/spwm_seed42/checkpoint_phase_4.pt"
-
-find_latest_m1_ckpt_and_cfg() {
-    local target_ver="${1:-}"
-    if [[ -f "${DEFAULT_CHECKPOINT}" && -f "${DEFAULT_CONFIG}" ]]; then
-        echo -e "${DEFAULT_CHECKPOINT}\t${DEFAULT_CONFIG}\t${DEFAULT_MODEL_VERSION}"
+resolve_device() {
+    if [[ -n "${DEVICE:-}" ]]; then
+        echo "${DEVICE}"
         return 0
     fi
-    "${PYTHON_BIN}" -c "
-import os, re, sys
-target_ver = sys.argv[1].strip() if len(sys.argv) > 1 else ''
-results_dir = 'results'
-if not os.path.isdir(results_dir):
-    sys.exit(1)
-pattern = re.compile(r'^spwm_v(\d+)_(\d+)_(\d+)_train_m1$')
-candidates = []
-for entry in os.listdir(results_dir):
-    full_path = os.path.join(results_dir, entry)
-    m = pattern.match(entry)
-    if not m or not os.path.isdir(full_path):
-        continue
-    ckpt = os.path.join(full_path, 'model.pt')
-    cfg = os.path.join(full_path, 'config.yaml')
-    if os.path.isfile(ckpt) and os.path.isfile(cfg):
-        ver = f'spwm_v{m.group(1)}_{m.group(2)}_{m.group(3)}'
-        if target_ver and target_ver != ver:
-            continue
-        candidates.append((tuple(int(x) for x in m.groups()), ckpt, cfg, ver))
-if candidates:
-    candidates.sort(key=lambda x: x[0], reverse=True)
-    _, ckpt, cfg, ver = candidates[0]
-    print(f'{ckpt}\t{cfg}\t{ver}')
-    sys.exit(0)
-sys.exit(1)
-" "${target_ver}"
+    "${PYTHON_BIN}" -c "import torch; print('cuda' if torch.cuda.is_available() else ('mps' if torch.backends.mps.is_available() else 'cpu'))"
 }
+
+resolve_unity_bin() {
+    if [[ -n "${UNITY_BIN:-}" && -x "${UNITY_BIN}" ]]; then
+        echo "${UNITY_BIN}"
+        return 0
+    fi
+    if command -v Unity &>/dev/null; then
+        command -v Unity
+        return 0
+    fi
+    local candidates=(
+        "/Applications/Unity/Hub/Editor/6000.5.7f1/Unity.app/Contents/MacOS/Unity"
+        "${HOME}/Unity/Hub/Editor/6000.5.7f1/Editor/Unity"
+        "C:/Program Files/Unity/Hub/Editor/6000.5.7f1/Editor/Unity.exe"
+    )
+    for cand in "${candidates[@]}"; do
+        if [[ -x "${cand}" ]]; then
+            echo "${cand}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+PARITY_DIR="results/v0.16.2_parity"
+BASELINES_DIR="results/baselines"
+TEST_OUT="${PARITY_DIR}/test_n100"
+
+DEFAULT_SEEDS="42 101 2024"
+DEFAULT_ARCHS="spwm spwm_lif ann_rate deep_gru"
+DEFAULT_TOTAL_TRAJECTORIES=4000
+DEFAULT_EXPORT_DIR="ExportedTrajectories"
+DEFAULT_UNITY_PORT=55556
+DEFAULT_NUM_EPISODES=100
 
 show_help() {
     cat <<EOF
 ==============================================================================
-SPWM Pipeline Runner (v1.0.0)
+SpikeWM Unified Reproducibility Pipeline (v1.0.0)
 ==============================================================================
 
 Usage: $(basename "$0") <command> [options]
 
-Commands:
-  sim-data     Run Unity headless batchmode to generate dataset trajectories.
-  train        Train representation (Phase 0) followed by M1 (Phase 1).
-  train-m1     Train M1 (Phase 1) using frozen Phase 0 representation.
-  cw-sa        Run Uniform CW -> SA contact stabilization (3 seeds).
-  baselines    Train non-spiking comparative baselines against SPWM.
-  eval-ssot    Run full v0.16.2 Unity PIL benchmarks & three-regime energy profiling.
-  figures      Rebuild canonical TMLR Figures 1-4 from SSOT JSON.
-  video        Compose canonical live Unity PIL supplementary videos (generate_supp_videos.py).
-  video-mppi   Export and render a single closed-loop Latent MPPI episode video.
-  all          Run train -> cw-sa -> eval-ssot -> figures -> video.
+Linear Execution Roadmap:
+  verify          Run AST anti-fallback scan + offline pytest suite (no Unity).
+  sim-data        Export 4,000 trajectories via headless Unity 6000.5.7f1.
+  train-stage1    Train Phase 0 + Phase 1 (spwm, spwm_lif, ann_rate) & baselines.
+  train-stage2    Run Stage-2 CW->SA stabilization, DeepGRU eq_s & RSSM CW-FT.
+  train           Run train-stage1 followed by train-stage2.
+  eval-pil        Run Unity PhysX 4 PIL suites on Test [3600, 3699] (Tables 2, 4, 5).
+  eval-offline    Run Table 3 open-loop, Table 11 stats, Table 6 energy, Table 8 diag.
+  eval-ablations  Run Table 7 Val w_null sweep & Table 8 post-SA diagnostics.
+  figures         Rebuild canonical TMLR publication Figures 1-4.
+  video           Compose the 4 TMLR supplementary demo videos (scripts/video/generate_demo_videos.py).
+  all             Run verify -> sim-data -> train -> eval-pil -> eval-offline -> figures.
 
 Options:
-  --trajectories <N>     Trajectories for sim-data (default: ${DEFAULT_TOTAL_TRAJECTORIES}).
-  --export-dir <path>    Export directory inside sim/ (default: ${DEFAULT_EXPORT_DIR}).
-  --epochs <N>           Epochs for training (default: ${DEFAULT_EPOCHS}).
-  --config <path>        Path to experiment config.yaml.
-  --checkpoint <path>    Path to model checkpoint (.pt).
-  --model-version <tag>  Model version tag (default: ${DEFAULT_MODEL_VERSION}).
-  --trajectory-id <ID>   Trajectory ID for video-mppi (default: 3622).
-  --horizon <H>          Rollout horizon for video-mppi (default: ${DEFAULT_HORIZON}).
-  --unity-port <port>    Unity PIL TCP bridge port (default: 5555).
-  --device <cpu|mps|cuda> Target compute device (default: cpu).
-  --output-video <path>  Output MP4 path for video-mppi.
-  --output-dir <path>    Output directory for videos (default: ${DEFAULT_OUTPUT_DIR}).
-  --logfile <path>       Unity batch export logfile (default: export_sim.log).
-  --from-scratch         Force M1 training from scratch instead of resuming.
-  -h, --help             Show this help message.
+  --seeds "<s1 s2 ...>"    Space-separated seeds (default: "${DEFAULT_SEEDS}").
+  --archs "<a1 a2 ...>"    Subset of: spwm spwm_lif ann_rate deep_gru baselines
+                           (default: "${DEFAULT_ARCHS}").
+  --device <cpu|mps|cuda>  Compute device (default: auto-detect).
+  --trajectories <N>       Trajectories for sim-data (default: ${DEFAULT_TOTAL_TRAJECTORIES}).
+  --export-dir <dir>       Export directory inside sim/ (default: ${DEFAULT_EXPORT_DIR}).
+  --unity-port <port>      Unity PIL TCP bridge port (default: ${DEFAULT_UNITY_PORT}).
+  --num-episodes <N>       Test episodes per seed for eval-pil (default: ${DEFAULT_NUM_EPISODES}).
+  --include-baselines      Also evaluate Continuous RSSM & classical/BC in eval-pil.
+  --logfile <path>         Unity batch export logfile (default: export_sim.log).
+  -h, --help               Show this help message.
 EOF
+}
+
+has_token() {
+    local needle="$1"
+    local haystack="$2"
+    [[ " ${haystack} " == *" ${needle} "* ]]
+}
+
+ensure_simulation_trajectories() {
+    local traj_count
+    traj_count=$(find "sim/ExportedTrajectories" -maxdepth 1 -name "trajectory_*.json*" 2>/dev/null | wc -l | tr -d ' ')
+    if [[ -z "${traj_count}" || "${traj_count}" -eq 0 ]]; then
+        echo ">>> No simulation trajectories found in sim/ExportedTrajectories; running sim-data..."
+        run_sim_data
+    else
+        echo ">>> Found ${traj_count} trajectories in sim/ExportedTrajectories."
+    fi
+}
+
+run_verify() {
+    echo ">>> [1/2] Running static AST anti-fallback scan..."
+    "${PYTHON_BIN}" scripts/scan_fallbacks.py spwm/ experiments/ scripts/
+    echo ">>> [2/2] Running offline unit & contract test suite..."
+    "${PYTHON_BIN}" -m pytest tests/ --ignore=tests/test_unity_bridge_parity.py -q
 }
 
 run_sim_data() {
     local trajectories="${TOTAL_TRAJECTORIES:-$DEFAULT_TOTAL_TRAJECTORIES}"
     local export_dir="${EXPORT_DIR:-$DEFAULT_EXPORT_DIR}"
     local logfile="${LOGFILE:-export_sim.log}"
-    local sim_path="${PROJECT_ROOT}/sim"
-
-    if [[ ! -x "${UNITY_BIN}" ]]; then
-        echo "Error: Unity binary not found or not executable at '${UNITY_BIN}'." >&2
+    local unity_exe
+    if ! unity_exe="$(resolve_unity_bin)"; then
+        echo "Error: Unity 6000.5.7f1 binary not found. Export UNITY_BIN=/path/to/Unity and retry." >&2
         exit 1
     fi
-
-    echo ">>> Exporting ${trajectories} Unity trajectories to sim/${export_dir}..."
-    "${UNITY_BIN}" \
+    echo ">>> Exporting ${trajectories} Unity PhysX 4 trajectories to sim/${export_dir}..."
+    "${unity_exe}" \
         -batchmode \
-        -projectPath "${sim_path}" \
+        -projectPath "${PROJECT_ROOT}/sim" \
         -executeMethod SPWM.Editor.GhostVisualizerSceneBuilder.HeadlessBatchExport \
         -totalTrajectories "${trajectories}" \
         -exportDir "${export_dir}" \
@@ -145,125 +163,347 @@ run_sim_data() {
         -quit
 }
 
-ensure_simulation_trajectories() {
-    local traj_count
-    traj_count=$(find "sim/ExportedTrajectories" -maxdepth 1 -name "trajectory_*.json*" 2>/dev/null | wc -l | tr -d ' ')
-    if [[ -z "${traj_count}" || "${traj_count}" -eq 0 ]]; then
-        echo ">>> No simulation trajectories found; generating via Unity headless simulation..."
-        run_sim_data
-    else
-        echo ">>> Found ${traj_count} trajectories in sim/ExportedTrajectories."
-    fi
-}
+train_spwm_phase0_phase1() {
+    local arch="$1"
+    local seed="$2"
+    local rep_cfg="$3"
+    local m1_cfg="$4"
+    local dev="$5"
 
-run_train() {
-    local epochs="${EPOCHS:-$DEFAULT_EPOCHS}"
-    local cfg="${CONFIG_PATH:-}"
-    local ckpt="${CHECKPOINT_PATH:-}"
+    local out_dir="${PARITY_DIR}/${arch}_seed${seed}"
+    local p0_dir="${out_dir}/phase0_rep"
+    local p1_dir="${out_dir}/phase1_m1"
+    local p1_handoff="${out_dir}/checkpoint_phase_1.pt"
 
-    if [[ -n "${ckpt}" ]]; then
-        ensure_simulation_trajectories
-        "${PYTHON_BIN}" experiments/training/train.py \
-            --config "${cfg:-configs/train_m1.yaml}" \
-            --mode "train_m1" \
-            --epochs "${epochs}" \
-            --checkpoint "${ckpt}"
+    if [[ -f "${p1_handoff}" ]]; then
+        echo "[SKIP] ${p1_handoff} already exists."
         return 0
     fi
+    mkdir -p "${out_dir}"
+    cp "${m1_cfg}" "${out_dir}/config.yaml"
 
-    ensure_simulation_trajectories
-    "${PYTHON_BIN}" experiments/training/train.py \
-        --config "${cfg:-configs/train_representation.yaml}" \
-        --mode "train_representation" \
-        --epochs "${epochs}"
+    if [[ ! -f "${p0_dir}/model.pt" ]]; then
+        echo ">>> [${arch} seed=${seed}] Phase 0 Representation (${rep_cfg}) on ${dev}..."
+        "${PYTHON_BIN}" experiments/training/train.py \
+            --config "${rep_cfg}" \
+            --mode train_representation \
+            --seed "${seed}" \
+            --device "${dev}" \
+            --output-dir "${p0_dir}"
+    fi
 
-    "${PYTHON_BIN}" experiments/training/train.py \
-        --config "${cfg:-configs/train_m1.yaml}" \
-        --mode "train_m1" \
-        --epochs "${EPOCHS:-240}"
+    if [[ ! -f "${p1_dir}/model.pt" ]]; then
+        echo ">>> [${arch} seed=${seed}] Phase 1 Nominal M1 (${m1_cfg}) on ${dev}..."
+        "${PYTHON_BIN}" experiments/training/train.py \
+            --config "${m1_cfg}" \
+            --mode train_m1 \
+            --seed "${seed}" \
+            --device "${dev}" \
+            --representation-checkpoint "${p0_dir}/model.pt" \
+            --output-dir "${p1_dir}"
+    fi
+
+    cp "${p1_dir}/model.pt" "${p1_handoff}"
 }
 
-run_train_m1() {
-    local epochs="${EPOCHS:-240}"
-    local cfg="${CONFIG_PATH:-configs/train_m1.yaml}"
-    local ckpt="${CHECKPOINT_PATH:-}"
-    local from_scratch="${FROM_SCRATCH:-0}"
-
+run_train_base() {
+    local seeds="${SEEDS:-$DEFAULT_SEEDS}"
+    local archs="${ARCHS:-$DEFAULT_ARCHS}"
+    local dev
+    dev="$(resolve_device)"
     ensure_simulation_trajectories
-    local m1_cmd=("${PYTHON_BIN}" "experiments/training/train.py" "--config" "${cfg}" "--mode" "train_m1" "--epochs" "${epochs}" "--weighted-sampling")
-    [[ -n "${ckpt}" ]] && m1_cmd+=("--checkpoint" "${ckpt}")
-    [[ "${from_scratch}" -eq 1 ]] && m1_cmd+=("--from-scratch")
-    "${m1_cmd[@]}"
+
+    for SEED in ${seeds}; do
+        if has_token "spwm" "${archs}"; then
+            train_spwm_phase0_phase1 "spwm" "${SEED}" "configs/train_representation.yaml" "configs/train_m1.yaml" "${dev}"
+        fi
+
+        if has_token "spwm_lif" "${archs}"; then
+            train_spwm_phase0_phase1 "spwm_lif" "${SEED}" "configs/train_representation_lif.yaml" "configs/train_m1_lif.yaml" "${dev}"
+        fi
+
+        if has_token "ann_rate" "${archs}"; then
+            local ann_dir="${PARITY_DIR}/ann_rate_seed${SEED}"
+            local ann_p1="${ann_dir}/checkpoint_phase_1.pt"
+            if [[ -f "${ann_p1}" ]]; then
+                echo "[SKIP] ${ann_p1} already exists."
+            else
+                mkdir -p "${ann_dir}/phase1_ann"
+                cp "configs/train_m1.yaml" "${ann_dir}/config.yaml"
+                echo ">>> [ann_rate seed=${SEED}] Phase 0 + Phase 1 ANN-Rate ablation on ${dev}..."
+                "${PYTHON_BIN}" experiments/training/train_ann_ablation.py \
+                    --seed "${SEED}" \
+                    --device "${dev}" \
+                    --output-dir "${ann_dir}/phase1_ann" \
+                    --prod-m1-dir "${PARITY_DIR}/spwm_seed${SEED}/phase1_m1" \
+                    --prod-rep-dir "${PARITY_DIR}/spwm_seed${SEED}/phase0_rep"
+                cp "${ann_dir}/phase1_ann/ann_rate_m1/model.pt" "${ann_p1}"
+            fi
+        fi
+
+        if has_token "deep_gru" "${archs}" || has_token "baselines" "${archs}"; then
+            local base_dir="${BASELINES_DIR}/seed_${SEED}"
+            if [[ -f "${base_dir}/deep_gru/model.pt" ]]; then
+                echo "[SKIP] ${base_dir}/deep_gru/model.pt already exists."
+            else
+                mkdir -p "${base_dir}"
+                local ref_ckpt="${PARITY_DIR}/spwm_seed${SEED}/checkpoint_phase_1.pt"
+                if [[ -f "${PARITY_DIR}/spwm_seed${SEED}/checkpoint_phase_4.pt" ]]; then
+                    ref_ckpt="${PARITY_DIR}/spwm_seed${SEED}/checkpoint_phase_4.pt"
+                fi
+                echo ">>> [baselines seed=${SEED}] Pre-training comparative baselines on ${dev}..."
+                "${PYTHON_BIN}" experiments/training/train_baselines.py \
+                    --epochs 60 --patience 10 --total-trajectories "${TOTAL_TRAJECTORIES:-$DEFAULT_TOTAL_TRAJECTORIES}" \
+                    --batch-size 32 --seed "${SEED}" --device "${dev}" \
+                    --config configs/train_m1.yaml \
+                    --checkpoint "${ref_ckpt}" \
+                    --m1-metrics results/final_paper_ssot_n300.json \
+                    --output-dir "${base_dir}"
+            fi
+        fi
+    done
 }
 
-run_cw_sa() {
-    local device="${DEVICE:-cpu}"
+run_train_v0162() {
+    local seeds="${SEEDS:-$DEFAULT_SEEDS}"
+    local archs="${ARCHS:-$DEFAULT_ARCHS}"
+    local dev
+    dev="$(resolve_device)"
     ensure_simulation_trajectories
-    PYTHONPATH=. "${PYTHON_BIN}" experiments/training/train_m1_contact_stabilization.py --preset v0.16.2 --device "${device}"
+
+    local cache_main="${PARITY_DIR}/.cache"
+    local cache_lif="${PARITY_DIR}/.cache_lif"
+    mkdir -p "${cache_main}" "${cache_lif}"
+
+    if [[ -f "${cache_main}/train_packed.pt" && ! -e "${cache_lif}/train_packed.pt" ]]; then
+        ln -s "${PROJECT_ROOT}/${cache_main}/train_packed.pt" "${cache_lif}/train_packed.pt"
+    fi
+    if [[ -f "${cache_main}/val_packed.pt" && ! -e "${cache_lif}/val_packed.pt" ]]; then
+        ln -s "${PROJECT_ROOT}/${cache_main}/val_packed.pt" "${cache_lif}/val_packed.pt"
+    fi
+
+    for SEED in ${seeds}; do
+        if has_token "spwm" "${archs}"; then
+            local dir="${PARITY_DIR}/spwm_seed${SEED}"
+            if [[ -f "${dir}/checkpoint_phase_4.pt" ]]; then
+                echo "[SKIP] ${dir}/checkpoint_phase_4.pt already exists."
+            else
+                cp configs/train_m1.yaml "${dir}/config.yaml"
+                echo ">>> [spwm seed=${SEED}] Stage-2 v0.16.2 CW->SA stabilization on ${dev}..."
+                "${PYTHON_BIN}" experiments/training/train_m1_contact_stabilization.py \
+                    --preset v0.16.2 --model-type spwm --seeds "${SEED}" --device "${dev}" \
+                    --c6b-epochs 50 --f4b-epochs 30 --val-end 3600 \
+                    --output-dirs "${SEED}=${dir}" --cache-dir "${cache_main}"
+            fi
+        fi
+
+        if has_token "spwm_lif" "${archs}"; then
+            local dir="${PARITY_DIR}/spwm_lif_seed${SEED}"
+            if [[ -f "${dir}/checkpoint_phase_4.pt" ]]; then
+                echo "[SKIP] ${dir}/checkpoint_phase_4.pt already exists."
+            else
+                cp configs/train_m1_lif.yaml "${dir}/config.yaml"
+                echo ">>> [spwm_lif seed=${SEED}] Stage-2 v0.16.2 CW->SA stabilization on ${dev}..."
+                "${PYTHON_BIN}" experiments/training/train_m1_contact_stabilization.py \
+                    --preset v0.16.2 --model-type spwm --seeds "${SEED}" --device "${dev}" \
+                    --c6b-epochs 50 --f4b-epochs 30 --val-end 3600 \
+                    --output-dirs "${SEED}=${dir}" --cache-dir "${cache_lif}"
+            fi
+        fi
+
+        if has_token "ann_rate" "${archs}"; then
+            local dir="${PARITY_DIR}/ann_rate_seed${SEED}"
+            if [[ -f "${dir}/checkpoint_phase_4.pt" ]]; then
+                echo "[SKIP] ${dir}/checkpoint_phase_4.pt already exists."
+            else
+                cp configs/train_m1.yaml "${dir}/config.yaml"
+                echo ">>> [ann_rate seed=${SEED}] Stage-2 v0.16.2 CW->SA stabilization on ${dev}..."
+                "${PYTHON_BIN}" experiments/training/train_m1_contact_stabilization.py \
+                    --preset v0.16.2 --model-type ann_rate --seeds "${SEED}" --device "${dev}" \
+                    --c6b-epochs 50 --f4b-epochs 30 --val-end 3600 \
+                    --output-dirs "${SEED}=${dir}" --cache-dir "${cache_main}"
+            fi
+        fi
+
+        if has_token "deep_gru" "${archs}"; then
+            local dir="${PARITY_DIR}/deep_gru_seed${SEED}"
+            if [[ -f "${dir}/deep_gru/model_best_s.pt" ]]; then
+                echo "[SKIP] ${dir}/deep_gru/model_best_s.pt already exists."
+            else
+                mkdir -p "${dir}"
+                echo ">>> [deep_gru seed=${SEED}] Train-only ClosedLoopBuffer eq_s fine-tuning on ${dev}..."
+                "${PYTHON_BIN}" experiments/training/train_baselines.py \
+                    --models deep_gru \
+                    --config configs/train_m1.yaml \
+                    --checkpoint "${PARITY_DIR}/spwm_seed${SEED}/checkpoint_phase_4.pt" \
+                    --init-checkpoint "${BASELINES_DIR}/seed_${SEED}/deep_gru/model.pt" \
+                    --enable-dagger-ar1 --contact-window-loss --selection-metric score_s \
+                    --epochs 50 --patience 50 --ar1-target-alpha 0.25 \
+                    --device "${dev}" --seed "${SEED}" --output-dir "${dir}"
+            fi
+        fi
+
+        if has_token "baselines" "${archs}" || [[ "${INCLUDE_BASELINES:-0}" -eq 1 ]]; then
+            local rdir="${PARITY_DIR}/rssm_cw_ft_seed${SEED}"
+            local rinit="${BASELINES_DIR}/seed_${SEED}/continuous_rssm/model.pt"
+            if [[ -f "${BASELINES_DIR}/seed_${SEED}/continuous_rssm/model_pre_dagger_60ep.pt" ]]; then
+                rinit="${BASELINES_DIR}/seed_${SEED}/continuous_rssm/model_pre_dagger_60ep.pt"
+            fi
+            if [[ -f "${rdir}/continuous_rssm/model_best_s.pt" ]]; then
+                echo "[SKIP] ${rdir}/continuous_rssm/model_best_s.pt already exists."
+            elif [[ -f "${rinit}" ]]; then
+                mkdir -p "${rdir}"
+                echo ">>> [continuous_rssm CW-FT seed=${SEED}] 50-epoch CW fine-tuning (no DAgger) on ${dev}..."
+                "${PYTHON_BIN}" experiments/training/train_baselines.py \
+                    --models rssm \
+                    --config configs/train_m1.yaml \
+                    --checkpoint "${PARITY_DIR}/spwm_seed${SEED}/checkpoint_phase_4.pt" \
+                    --init-checkpoint "${rinit}" \
+                    --contact-window-loss --selection-metric score_s \
+                    --epochs 50 --patience 50 \
+                    --device "${dev}" --seed "${SEED}" --output-dir "${rdir}"
+            fi
+        fi
+    done
 }
 
-run_baselines() {
-    exec "${SCRIPT_DIR}/run_baselines.sh" "$@"
+eval_one_pil_model() {
+    local arch="$1"
+    local seed="$2"
+    local cfg="$3"
+    local mtype="$4"
+    local ckpt="$5"
+    local port="$6"
+    local num_ep="$7"
+
+    local base="${TEST_OUT}/${arch}_seed${seed}"
+    echo "================ TEST [3600, $((3600 + num_ep - 1))] N=${num_ep}: ${arch} seed=${seed} ================"
+
+    if [[ ! -f "${base}/31_nominal/mppi_benchmark_metrics.json" ]]; then
+        "${PYTHON_BIN}" experiments/eval/benchmark_mppi_control.py \
+            --config "${cfg}" --checkpoint "${ckpt}" --output-dir "${base}/31_nominal" \
+            --split test --num-episodes "${num_ep}" --unity-pil --unity-port "${port}" \
+            --model-type "${mtype}" --model-label "${arch}_s${seed}_31nom"
+    fi
+
+    if [[ ! -f "${base}/noise1pct_foff/mppi_benchmark_metrics.json" ]]; then
+        "${PYTHON_BIN}" experiments/eval/benchmark_mppi_control.py \
+            --config "${cfg}" --checkpoint "${ckpt}" --output-dir "${base}/noise1pct_foff" \
+            --split test --num-episodes "${num_ep}" --unity-pil --unity-port "${port}" \
+            --event-noise-prob 0.01 --disable-speckle-filter \
+            --model-type "${mtype}" --model-label "${arch}_s${seed}_noise1pct"
+    fi
+
+    if [[ ! -f "${base}/ood_480kg/mppi_benchmark_metrics.json" ]]; then
+        "${PYTHON_BIN}" scripts/eval/eval_table4_ood_480kg.py \
+            --config "${cfg}" --checkpoint "${ckpt}" --output-dir "${base}/ood_480kg" \
+            --model-type "${mtype}" --split test --unity-port "${port}" --num-episodes "${num_ep}"
+    fi
+
+    if [[ ! -f "${base}/100_all/mppi_benchmark_metrics.json" ]]; then
+        "${PYTHON_BIN}" experiments/eval/benchmark_mppi_control.py \
+            --config "${cfg}" --checkpoint "${ckpt}" --output-dir "${base}/100_all" \
+            --split test --num-episodes "${num_ep}" --unity-pil --unity-port "${port}" \
+            --t-start-override 5 --t-end-override 104 --force-phi-all-steps \
+            --model-type "${mtype}" --model-label "${arch}_s${seed}_100all"
+    fi
+
+    if [[ ! -f "${base}/100_window/mppi_benchmark_metrics.json" ]]; then
+        "${PYTHON_BIN}" experiments/eval/benchmark_mppi_control.py \
+            --config "${cfg}" --checkpoint "${ckpt}" --output-dir "${base}/100_window" \
+            --split test --num-episodes "${num_ep}" --unity-pil --unity-port "${port}" \
+            --t-start-override 5 --t-end-override 104 \
+            --model-type "${mtype}" --model-label "${arch}_s${seed}_100win"
+    fi
 }
 
-run_eval_ssot() {
-    local port="${UNITY_PORT:-5555}"
-    local device="${DEVICE:-cpu}"
+run_eval_pil() {
+    local seeds="${SEEDS:-$DEFAULT_SEEDS}"
+    local archs="${ARCHS:-$DEFAULT_ARCHS}"
+    local port="${UNITY_PORT:-$DEFAULT_UNITY_PORT}"
+    local num_ep="${NUM_EPISODES:-$DEFAULT_NUM_EPISODES}"
     ensure_simulation_trajectories
-    PYTHONPATH=. "${PYTHON_BIN}" scripts/eval/run_phase3a_nominal_n300.py --unity-port "${port}" --device "${device}"
-    PYTHONPATH=. "${PYTHON_BIN}" scripts/eval/run_phase3b_tables_2_3_4_5.py --unity-port "${port}" --device "${device}"
-    PYTHONPATH=. "${PYTHON_BIN}" experiments/eval/profile_energy_sops.py --three-regime
-    PYTHONPATH=. "${PYTHON_BIN}" scripts/eval/run_task_b_eval_and_fig3.py --unity-port "${port}" --device "${device}"
-    PYTHONPATH=. "${PYTHON_BIN}" scripts/eval/run_task_a_long_horizon_100step.py --unity-port "${port}" --device "${device}"
-    PYTHONPATH=. "${PYTHON_BIN}" scripts/eval/run_task_a_followup_phi_all.py --unity-port "${port}" --device "${device}"
+
+    for SEED in ${seeds}; do
+        if has_token "spwm" "${archs}"; then
+            eval_one_pil_model "spwm" "${SEED}" "configs/train_m1.yaml" "spwm" "${PARITY_DIR}/spwm_seed${SEED}/checkpoint_phase_4.pt" "${port}" "${num_ep}"
+        fi
+        if has_token "spwm_lif" "${archs}"; then
+            eval_one_pil_model "spwm_lif" "${SEED}" "configs/train_m1_lif.yaml" "spwm" "${PARITY_DIR}/spwm_lif_seed${SEED}/checkpoint_phase_4.pt" "${port}" "${num_ep}"
+        fi
+        if has_token "ann_rate" "${archs}"; then
+            eval_one_pil_model "ann_rate" "${SEED}" "configs/train_m1.yaml" "ann_rate" "${PARITY_DIR}/ann_rate_seed${SEED}/checkpoint_phase_4.pt" "${port}" "${num_ep}"
+        fi
+        if has_token "deep_gru" "${archs}"; then
+            eval_one_pil_model "deep_gru" "${SEED}" "configs/train_m1.yaml" "deep_gru" "${PARITY_DIR}/deep_gru_seed${SEED}/deep_gru/model_best_s.pt" "${port}" "${num_ep}"
+        fi
+
+        if [[ "${INCLUDE_BASELINES:-0}" -eq 1 ]]; then
+            local rssm_ckpt="${BASELINES_DIR}/seed_${SEED}/continuous_rssm/model.pt"
+            if [[ -f "${BASELINES_DIR}/seed_${SEED}/continuous_rssm/model_pre_dagger_60ep.pt" ]]; then
+                rssm_ckpt="${BASELINES_DIR}/seed_${SEED}/continuous_rssm/model_pre_dagger_60ep.pt"
+            fi
+            if [[ -f "${rssm_ckpt}" && ! -f "${TEST_OUT}/rssm_pre_dagger_seed${SEED}/31_nominal/mppi_benchmark_metrics.json" ]]; then
+                "${PYTHON_BIN}" experiments/eval/benchmark_mppi_control.py \
+                    --config configs/train_m1.yaml --checkpoint "${rssm_ckpt}" \
+                    --output-dir "${TEST_OUT}/rssm_pre_dagger_seed${SEED}/31_nominal" \
+                    --split test --num-episodes "${num_ep}" --unity-pil --unity-port "${port}" \
+                    --model-type rssm --model-label "rssm_pre_s${SEED}_31nom"
+            fi
+            local rssm_cw="${PARITY_DIR}/rssm_cw_ft_seed${SEED}/continuous_rssm/model_best_s.pt"
+            if [[ -f "${rssm_cw}" && ! -f "${TEST_OUT}/rssm_eq_s_seed${SEED}/31_nominal/mppi_benchmark_metrics.json" ]]; then
+                "${PYTHON_BIN}" experiments/eval/benchmark_mppi_control.py \
+                    --config configs/train_m1.yaml --checkpoint "${rssm_cw}" \
+                    --output-dir "${TEST_OUT}/rssm_eq_s_seed${SEED}/31_nominal" \
+                    --split test --num-episodes "${num_ep}" --unity-pil --unity-port "${port}" \
+                    --model-type rssm --model-label "rssm_cwft_s${SEED}_31nom"
+            fi
+        fi
+    done
+
+    if [[ "${INCLUDE_BASELINES:-0}" -eq 1 ]]; then
+        "${PYTHON_BIN}" experiments/eval/benchmark_classical_and_bc.py \
+            --config configs/train_m1.yaml \
+            --output-dir "${TEST_OUT}/classical_and_bc" \
+            --num-episodes "${num_ep}" --unity-pil --unity-port "${port}"
+    fi
+}
+
+run_eval_offline() {
+    local dev
+    dev="$(resolve_device)"
+    echo ">>> [1/4] Computing Table 11 paired significance tests & N=300 failure forensics..."
+    "${PYTHON_BIN}" scripts/eval/eval_table11_stats_and_forensics.py
+
+    if [[ -f "${PARITY_DIR}/spwm_seed42/checkpoint_phase_4.pt" && -f "${PARITY_DIR}/spwm_seed101/checkpoint_phase_4.pt" && -f "${PARITY_DIR}/spwm_seed2024/checkpoint_phase_4.pt" ]]; then
+        ensure_simulation_trajectories
+        echo ">>> [2/4] Computing Table 3 open-loop rollout fidelity (N=400) on ${dev}..."
+        "${PYTHON_BIN}" scripts/eval/eval_table3_open_loop.py --device "${dev}"
+        echo ">>> [3/4] Profiling Table 6 three-regime 20 Hz energy accounting..."
+        "${PYTHON_BIN}" experiments/eval/profile_energy_sops.py --three-regime
+        echo ">>> [4/4] Computing Table 8 post-SA Jacobian & null-space force diagnostics..."
+        "${PYTHON_BIN}" scripts/eval/eval_table7_table8_ablations.py --table 8 --device "${dev}"
+    else
+        echo ">>> [INFO] Complete 3-seed .pt checkpoints not found; skipping Table 3 rollout, Table 6 live energy, and Table 8 diagnostics (using tracked SSOT metrics)."
+    fi
+}
+
+run_eval_ablations() {
+    local dev
+    local port="${UNITY_PORT:-$DEFAULT_UNITY_PORT}"
+    dev="$(resolve_device)"
+    ensure_simulation_trajectories
+    "${PYTHON_BIN}" scripts/eval/eval_table7_table8_ablations.py --table all --device "${dev}" --unity-port "${port}"
 }
 
 run_figures() {
-    PYTHONPATH=. "${PYTHON_BIN}" scripts/figures/build_all_figs.py
+    ensure_simulation_trajectories
+    "${PYTHON_BIN}" scripts/figures/build_all_figs.py
 }
 
 run_video() {
-    PYTHONPATH=. "${PYTHON_BIN}" scripts/generate_supp_videos.py
-}
-
-run_video_mppi() {
-    local horizon="${HORIZON:-$DEFAULT_HORIZON}"
-    local traj_id="${TRAJECTORY_ID:-3622}"
-    local out_dir="${OUTPUT_DIR:-$DEFAULT_OUTPUT_DIR}"
-    local json_file="${JSON_FILE:-sim/Assets/StreamingAssets/trajectory_ghost_mppi.json}"
-
-    local ckpt="${CHECKPOINT_PATH:-}"
-    local cfg="${CONFIG_PATH:-}"
-    local ver="${MODEL_VERSION:-}"
-
-    if [[ -z "${ckpt}" || -z "${cfg}" ]]; then
-        local detected
-        if detected="$(find_latest_m1_ckpt_and_cfg "${ver}")"; then
-            [[ -z "${ckpt}" ]] && ckpt="$(echo "${detected}" | cut -f1)"
-            [[ -z "${cfg}" ]] && cfg="$(echo "${detected}" | cut -f2)"
-            [[ -z "${ver}" ]] && ver="$(echo "${detected}" | cut -f3)"
-        else
-            echo "Error: Could not resolve M1 checkpoint and config." >&2
-            exit 1
-        fi
-    fi
-
-    [[ -z "${ver}" ]] && ver="${DEFAULT_MODEL_VERSION}"
-    local output_video="${OUTPUT_VIDEO:-${out_dir}/${ver}_mppi_control.mp4}"
-
-    mkdir -p "$(dirname "${json_file}")" "$(dirname "${output_video}")"
-    PYTHONPATH=. "${PYTHON_BIN}" experiments/export/export_mppi_trajectory.py \
-        --checkpoint "${ckpt}" \
-        --config "${cfg}" \
-        --trajectory-id "${traj_id}" \
-        --horizon "${horizon}" \
-        --model-version "${ver}_mppi" \
-        --output "${json_file}"
-
-    PYTHONPATH=. "${PYTHON_BIN}" scripts/video/render_simulation_video.py \
-        --json-file "${json_file}" \
-        --output "${output_video}" \
-        --horizon "${horizon}"
+    ensure_simulation_trajectories
+    "${PYTHON_BIN}" scripts/video/generate_demo_videos.py
 }
 
 if [[ $# -eq 0 ]]; then
@@ -274,64 +514,54 @@ fi
 COMMAND="$1"
 shift
 
-if [[ "${COMMAND}" == "baselines" || "${COMMAND}" == "baseline" || "${COMMAND}" == "run-baselines" || "${COMMAND}" == "run_baselines" ]]; then
-    run_baselines "$@"
-    exit 0
-fi
-
+SEEDS=""
+ARCHS=""
+DEVICE=""
 TOTAL_TRAJECTORIES=""
 EXPORT_DIR=""
-LOGFILE=""
-EPOCHS=""
-CONFIG_PATH=""
-CHECKPOINT_PATH=""
-MODEL_VERSION=""
-HORIZON=""
-JSON_FILE=""
-OUTPUT_VIDEO=""
-OUTPUT_DIR=""
-TRAJECTORY_ID=""
-FROM_SCRATCH=""
 UNITY_PORT=""
-DEVICE=""
+NUM_EPISODES=""
+INCLUDE_BASELINES=0
+LOGFILE=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --trajectories|-t) TOTAL_TRAJECTORIES="$2"; shift 2 ;;
-        --trajectory-id) TRAJECTORY_ID="$2"; shift 2 ;;
-        --export-dir) EXPORT_DIR="$2"; shift 2 ;;
-        --logfile) LOGFILE="$2"; shift 2 ;;
-        --epochs) EPOCHS="$2"; shift 2 ;;
-        --config|--config-a) CONFIG_PATH="$2"; shift 2 ;;
-        --checkpoint|--checkpoint-a|-a) CHECKPOINT_PATH="$2"; shift 2 ;;
-        --model-version|--model-version-a) MODEL_VERSION="$2"; shift 2 ;;
-        --horizon) HORIZON="$2"; shift 2 ;;
-        --from-scratch) FROM_SCRATCH=1; shift 1 ;;
-        --json-file) JSON_FILE="$2"; shift 2 ;;
-        --output-video) OUTPUT_VIDEO="$2"; shift 2 ;;
-        --output-dir) OUTPUT_DIR="$2"; shift 2 ;;
-        --unity-port) UNITY_PORT="$2"; shift 2 ;;
+        --seeds) SEEDS="$2"; shift 2 ;;
+        --archs) ARCHS="$2"; shift 2 ;;
         --device) DEVICE="$2"; shift 2 ;;
+        --trajectories|-t) TOTAL_TRAJECTORIES="$2"; shift 2 ;;
+        --export-dir) EXPORT_DIR="$2"; shift 2 ;;
+        --unity-port) UNITY_PORT="$2"; shift 2 ;;
+        --num-episodes) NUM_EPISODES="$2"; shift 2 ;;
+        --include-baselines) INCLUDE_BASELINES=1; shift 1 ;;
+        --logfile) LOGFILE="$2"; shift 2 ;;
         -h|--help) show_help; exit 0 ;;
         *) echo "Unknown option: $1" >&2; show_help; exit 1 ;;
     esac
 done
 
 case "${COMMAND}" in
-    sim-data|sim_data|export-data|export_data|data) run_sim_data ;;
-    1|train) run_train ;;
-    train-m1|train_m1|m1) run_train_m1 ;;
-    cw-sa|cw_sa) run_cw_sa ;;
-    eval-ssot|eval_ssot) run_eval_ssot ;;
+    verify) run_verify ;;
+    sim-data|sim_data) run_sim_data ;;
+    train-stage1|train_stage1|train-base|train_base) run_train_base ;;
+    train-stage2|train_stage2|train-v0162|train_v0162) run_train_v0162 ;;
+    train)
+        run_train_base
+        run_train_v0162
+        ;;
+    eval-pil|eval_pil) run_eval_pil ;;
+    eval-offline|eval_offline) run_eval_offline ;;
+    eval-ablations|eval_ablations) run_eval_ablations ;;
     figures|figs) run_figures ;;
-    2|video) run_video ;;
-    video-mppi|mppi-video|mppi) run_video_mppi ;;
+    video) run_video ;;
     all)
-        run_train
-        run_cw_sa
-        run_eval_ssot
+        run_verify
+        run_sim_data
+        run_train_base
+        run_train_v0162
+        run_eval_pil
+        run_eval_offline
         run_figures
-        run_video
         ;;
     -h|--help|help) show_help ;;
     *) echo "Error: Unknown command '${COMMAND}'" >&2; show_help; exit 1 ;;

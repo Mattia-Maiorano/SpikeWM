@@ -35,9 +35,7 @@ dev = [
 ]
 
 [project.scripts]
-spwm-train = "experiments.training.train:main"
-spwm-evaluate = "experiments.eval.evaluate:main"
-spwm-ablation = "experiments.eval.ablation:main"
+spikewm-train = "experiments.training.train:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
