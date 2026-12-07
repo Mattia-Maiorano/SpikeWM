@@ -55,7 +55,7 @@ from spwm.contracts.tensors import (
 
 def test_frozen_config_immutability():
     """All configuration dataclasses must be strictly frozen (immutable)."""
-    cfg = ExperimentConfig()
+    cfg = ExperimentConfig(training=TrainingConfig(target_end_phase=1))
     with pytest.raises(FrozenInstanceError):
         cfg.project.seed = 999  # type: ignore[misc]
     with pytest.raises(FrozenInstanceError):
@@ -66,7 +66,7 @@ def test_frozen_config_immutability():
 
 def test_config_with_overrides_revalidates_invariants():
     """ExperimentConfig.with_overrides must produce a new frozen instance and run __post_init__ checks."""
-    cfg = ExperimentConfig()
+    cfg = ExperimentConfig(training=TrainingConfig(target_end_phase=1))
     updated = cfg.with_overrides(
         seed=123,
         mode="train_representation",
@@ -95,7 +95,7 @@ def test_cross_domain_sequence_length_and_sensor_validation():
     with pytest.raises(ValueError, match="sequence_length"):
         ExperimentConfig(
             data=DataConfig(sequence_length=8),
-            training=TrainingConfig(mode="train_m1", phase_horizon=10),
+            training=TrainingConfig(mode="train_m1", phase_horizon=10, target_end_phase=1),
         )
 
 

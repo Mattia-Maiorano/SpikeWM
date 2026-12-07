@@ -1,5 +1,5 @@
 """
-Layer 0 Typed Configuration Schema for SPWM (Single Source of Truth).
+Layer 0 Typed Configuration Schema for SpikeWM (Single Source of Truth).
 All configuration dataclasses are strictly frozen (immutable) and validated on construction.
 Unknown keys or violated cross-field invariants raise ValueError immediately.
 """
@@ -127,7 +127,7 @@ class DataConfig:
 @dataclass(frozen=True)
 class ModelConfig:
     """
-    Spiking Predictive World Model (SPWM) neural architecture dimensions and coupling parameters.
+    SpikeWM neural architecture dimensions and coupling parameters.
     Defines coordinate/momentum subspace partitioning (latent_dim = q_dim + p_dim)
     and spatial keypoint bottlenecks.
     """
@@ -245,11 +245,22 @@ class TrainingConfig:
     phase1_loss_threshold: float = 0.10               #: Latent M1 loss threshold to latch from Curriculum Phase 1 -> Phase 2.
     phase2_loss_threshold: float = 0.095              #: Latent M1 loss threshold to latch from Curriculum Phase 2 -> Phase 3.
     max_eval_generations: int = 3                     #: Rolling window of Tier 2 evaluation generations to preserve in ClosedLoopBuffer.
+    target_end_phase: int = field(kw_only=True)       #: Required explicit curriculum phase to terminate after (1..4 for train_m1, 0 for train_representation). No default.
 
     def __post_init__(self) -> None:
         valid_modes = ("train_representation", "train_m1")
         if self.mode not in valid_modes:
             raise ValueError(f"Invalid training mode '{self.mode}'. Allowed modes: {valid_modes}")
+        if not isinstance(self.target_end_phase, int) or isinstance(self.target_end_phase, bool):
+            raise ValueError(f"target_end_phase must be an int, got {type(self.target_end_phase).__name__}")
+        if self.mode == "train_m1" and self.target_end_phase not in (1, 2, 3, 4):
+            raise ValueError(
+                f"target_end_phase for train_m1 must be in (1, 2, 3, 4), got {self.target_end_phase}"
+            )
+        if self.mode == "train_representation" and self.target_end_phase not in (0, 1, 2, 3, 4):
+            raise ValueError(
+                f"target_end_phase for train_representation must be in (0, 1, 2, 3, 4), got {self.target_end_phase}"
+            )
         if self.phase_horizon <= 0:
             raise ValueError(f"phase_horizon must be > 0, got {self.phase_horizon}")
         if self.early_stopping_patience <= 0:
@@ -290,7 +301,7 @@ class TrainingConfig:
 @dataclass(frozen=True)
 class LossConfig:
     """
-    Loss function scaling weights, horizons, and balancing coefficients for SPWM.
+    Loss function scaling weights, horizons, and balancing coefficients for SpikeWM.
     Coordinates the objective across Phase 0 and Phase 1 (M1):
       - Coordinate (q) subspace error weight: lambda_position
       - Momentum/velocity (p) subspace error weight: lambda_velocity
@@ -306,7 +317,6 @@ class LossConfig:
     lambda_kinematic: float = 5.0   #: Weight of physical decoder joint kinematic MSE loss in Phase 0.
     lambda_derivative: float = 1.0  #: Weight of strict phase-space derivative constraint (q_{t+1}-q_t - dt*p_t) MSE.
     lambda_smoothness: float = 0.1  #: Weight of ALIF momentum smoothness loss in Phase 0.
-    lambda_critic: float = 0.2      #: Weight of terminal cost-to-go LatentCritic MC MSE loss in Phase 1 (train_m1).
     cartesian_weight: float = 40.0  #: Weight of 3D Cartesian SE(3) end-effector pose MSE loss in Phase 0 & Phase 1 (lambda_cart).
     ee_rot_weight: float = 0.5      #: Weight of SO(3) end-effector orientation matrix MSE inside loss_cartesian.
     lambda_kinematic_smooth: float = 0.5 #: Weight of decoded physical joint temporal velocity/acceleration consistency loss.
@@ -357,14 +367,12 @@ class MPPIConfig:
     nominal_update_gamma: float = 0.60                            #: EMA step size gamma in (0, 1] for updating nominal action sequence.
     num_iterations: int = 3                                       #: Number of refinement iterations per planning step.
     chunk_size: int = 1                                           #: Number of consecutive actions executed open-loop before replanning.
-    gamma_discount: float = 0.95                                  #: Discount factor gamma for terminal critic bootstrapping.
     terminal_steps: Optional[int] = None                          #: Sliced window of terminal steps for trajectory cost evaluation.
     w_progress: float = 50.0                                      #: Directional progress reward weight towards target coordinates.
     w_jerk: float = 4.0                                           #: Action smoothness (rate-of-change) penalty weight across horizon.
     w_damping: float = 12.0                                       #: Cartesian velocity damping penalty weight inside deadband (braking).
     w_rot: float = 100.0                                          #: Rotational orientation error penalty weight (1 - cos(theta)).
     w_pos: float = 80.0                                           #: Positional Cartesian Euclidean distance error penalty weight.
-    w_critic: float = 0.0                                         #: Terminal critic bootstrapping weight (forced 0.0 until goal-conditioned).
     w_joint_accel: float = 15.0                                   #: Decoded joint-space finite-difference acceleration penalty weight.
     w_joint_limit: float = 50.0                                   #: Soft quadratic barrier weight enforcing Unity rig joint angle limits.
     max_action_delta: Optional[float] = 0.10                      #: Optional L_inf per-step action slew-rate limit for hardware smoothness.
@@ -401,7 +409,7 @@ class MPPIConfig:
 @dataclass(frozen=True)
 class ExperimentConfig:
     """
-    Complete typed configuration for an SPWM experiment.
+    Complete typed configuration for a SpikeWM experiment.
     Serves as the Single Source of Truth: immutable, validated across domain boundaries,
     and serializable to/from YAML.
     """
@@ -411,7 +419,7 @@ class ExperimentConfig:
     model: ModelConfig = field(default_factory=ModelConfig)
     neuron: LatentNeuronConfig = field(default_factory=LatentNeuronConfig)
     memory: MemoryConfig = field(default_factory=MemoryConfig)
-    training: TrainingConfig = field(default_factory=TrainingConfig)
+    training: TrainingConfig = field(kw_only=True)
     loss: LossConfig = field(default_factory=LossConfig)
     evaluation: EvaluationConfig = field(default_factory=EvaluationConfig)
     mppi: MPPIConfig = field(default_factory=MPPIConfig)
@@ -472,6 +480,7 @@ class ExperimentConfig:
         mppi_noise_ramp_epochs: Optional[int] = None,
         mppi_noise_target_alpha: Optional[float] = None,
         max_eval_generations: Optional[int] = None,
+        target_end_phase: Optional[int] = None,
         cartesian_weight: Optional[float] = None,
         ee_rot_weight: Optional[float] = None,
         lambda_kinematic_smooth: Optional[float] = None,
@@ -541,6 +550,8 @@ class ExperimentConfig:
             train_updates["mppi_noise_target_alpha"] = mppi_noise_target_alpha
         if max_eval_generations is not None:
             train_updates["max_eval_generations"] = max_eval_generations
+        if target_end_phase is not None:
+            train_updates["target_end_phase"] = target_end_phase
 
         training = dataclasses.replace(self.training, **train_updates) if train_updates else self.training
 
@@ -594,20 +605,14 @@ class ExperimentConfig:
 
 
 def load_app_config(
-    path: Optional[Union[str, Path]] = None,
+    path: Union[str, Path],
     overrides: Optional[Dict[str, Any]] = None,
 ) -> ExperimentConfig:
     """
-    Global factory / SSOT loader sourcing configuration from YAML or defaults.
+    Global factory / SSOT loader sourcing configuration from YAML.
     Guarantees strict frozen immutability and complete validation across all domains.
-    If overrides are provided as a flat or nested dictionary, applies them with strict type checking.
     """
-    if path is not None:
-        cfg = ExperimentConfig.load(path)
-    else:
-        cfg = ExperimentConfig()
-
+    cfg = ExperimentConfig.load(path)
     if overrides:
         cfg = cfg.with_overrides(**overrides)
-
     return cfg

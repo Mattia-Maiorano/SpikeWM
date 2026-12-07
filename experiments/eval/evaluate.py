@@ -1,5 +1,5 @@
 """
-Evaluation Entrypoint for SPWM Checkpoints (v0.2.0).
+Evaluation Entrypoint for SpikeWM Checkpoints (v0.2.0).
 
 Usage:
     python experiments/eval/evaluate.py --checkpoint results/<run_id>/model.pt --config results/<run_id>/config.yaml
@@ -25,7 +25,7 @@ from spwm.utils.reproducibility import set_seed
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Evaluate trained SPWM model.")
+    parser = argparse.ArgumentParser(description="Evaluate trained SpikeWM model.")
     parser.add_argument("--checkpoint", type=str, required=True, help="Path to model checkpoint (.pt)")
     parser.add_argument("--config", type=str, required=True, help="Path to config YAML")
     parser.add_argument("--device", type=str, default=None, help="Device (cpu, mps, cuda)")

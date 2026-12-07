@@ -125,11 +125,14 @@ def test_spwm_pure_model_no_dead_buffers_and_differentiable_forward():
     SPWM must conform to WorldModelProtocol, contain zero dead Hebbian buffers,
     and preserve autograd graph during forward() and forward_representation() when grad is enabled.
     """
+    from spwm.contracts.config import TrainingConfig
+
     cfg = ExperimentConfig(
         environment=EnvironmentConfig(height=32, width=32, joint_count=6, action_dim=6),
         data=DataConfig(joint_count=6, action_dim=6),
         model=ModelConfig(latent_dim=32, q_dim=8, p_dim=24, num_keypoints=4, encoder_dim=32),
         memory=MemoryConfig(timescale_dims=(16, 16), betas=(0.90, 0.985)),
+        training=TrainingConfig(target_end_phase=1),
     )
     model = SPWM.from_config(cfg)
     pass

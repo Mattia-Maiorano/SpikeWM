@@ -1,5 +1,5 @@
 """
-Layer 1 Spiking Neuron Primitives and Surrogate Gradients for SPWM.
+Layer 1 Spiking Neuron Primitives and Surrogate Gradients for SpikeWM.
 Single source of truth for:
 - Surrogate gradient functions (Atan, FastSigmoid, Sigmoid)
 - Adaptive Leaky Integrate-and-Fire (ALIF) cells

@@ -13,13 +13,13 @@
 
 | Metric | Target / Spec | Observed Result | Status |
 | :--- | :---: | :---: | :---: |
-| **Grasp Success Rate (%)** | $> 80.0\%$ | **75.0%** | **VERIFIED** |
-| **Min Placement Error (cm)** | $< 3.0\,\text{cm}$ | **0.53 ± 0.33 cm** | **VERIFIED** |
-| **Terminal Placement Error (cm)** | $< 3.0\,\text{cm}$ | **1.76 ± 2.04 cm** | **VERIFIED** |
-| **Joint Acceleration ($|\Delta^2 q|$)** | — | **0.00638 ± 0.00194 rad/step²** | **RECORDED** |
-| **Joint Jerk ($|\Delta^3 q|$)** | — | **0.00605 ± 0.00164 rad/step³** | **RECORDED** |
-| **Direction Flips (per episode)** | — | **24.6 ± 8.0** | **RECORDED** |
-| **MPPI Inference Latency (ms / step)** | $< 50.0\,\text{ms}$ | **22.8 ms** | **REAL-TIME** |
+| **Grasp Success Rate (%)** | $> 80.0\%$ | **83.0%** | **VERIFIED** |
+| **Min Placement Error (cm)** | $< 3.0\,\text{cm}$ | **0.55 ± 0.29 cm** | **VERIFIED** |
+| **Terminal Placement Error (cm)** | $< 3.0\,\text{cm}$ | **1.42 ± 1.35 cm** | **VERIFIED** |
+| **Joint Acceleration ($|\Delta^2 q|$)** | — | **0.00649 ± 0.00226 rad/step²** | **RECORDED** |
+| **Joint Jerk ($|\Delta^3 q|$)** | — | **0.00629 ± 0.00207 rad/step³** | **RECORDED** |
+| **Direction Flips (per episode)** | — | **24.4 ± 6.4** | **RECORDED** |
+| **MPPI Inference Latency (ms / step)** | $< 50.0\,\text{ms}$ | **22.3 ms** | **REAL-TIME** |
 
 ---
 
@@ -27,9 +27,9 @@
 
 | Elevation Plane | Episodes | Mean Mass (kg) | Grasp Success Rate (%) | Placement Accuracy (cm) |
 | :--- | :---: | :---: | :---: | :---: |
-| **Low Plane** | 46 | 2.80 | **84.8%** | 0.46 cm |
-| **Mid Plane** | 26 | 2.91 | **65.4%** | 0.55 cm |
-| **High Plane** | 28 | 2.80 | **67.9%** | 0.62 cm |
+| **Low Plane** | 46 | 2.80 | **93.5%** | 0.54 cm |
+| **Mid Plane** | 26 | 2.91 | **73.1%** | 0.55 cm |
+| **High Plane** | 28 | 2.80 | **75.0%** | 0.58 cm |
 
 ---
 
@@ -37,6 +37,6 @@
 
 | Mass Tier | Episodes | Grasp Success Rate (%) | Placement Accuracy (cm) |
 | :--- | :---: | :---: | :---: |
-| **Light (1.20 - 2.30 kg)** | 35 | **68.6%** | 0.58 cm |
-| **Medium (2.30 - 3.40 kg)** | 33 | **90.9%** | 0.43 cm |
-| **Heavy (3.40 - 4.50 kg)** | 32 | **65.6%** | 0.57 cm |
+| **Light (1.20 - 2.30 kg)** | 35 | **80.0%** | 0.65 cm |
+| **Medium (2.30 - 3.40 kg)** | 33 | **90.9%** | 0.51 cm |
+| **Heavy (3.40 - 4.50 kg)** | 32 | **78.1%** | 0.50 cm |

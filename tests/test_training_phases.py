@@ -66,6 +66,7 @@ def _make_small_config(mode: str = "train_m1") -> ExperimentConfig:
             mode=mode,
             epochs=1,
             phase_horizon=3,
+            target_end_phase=0 if mode == "train_representation" else 1,
         ),
         loss=LossConfig(lambda_encoder=1.0, lambda_decoder=1.0, lambda_position=1.0, lambda_velocity=1.0),
         evaluation=EvaluationConfig(rollout_horizons=(3, 6)),
@@ -115,24 +116,20 @@ def test_representation_and_m1_isolated_phase_strategies() -> None:
     assert any(
         p.grad is not None and p.grad.abs().sum() > 0 for p in model_rep.physical_decoder.parameters()
     ), "physical_decoder must receive non-zero gradients during train_representation!"
-    # Predictor / M1 and Critic must be frozen in Phase 0
+    # Predictor / M1 must be frozen in Phase 0
     assert all(p.grad is None for p in model_rep.predictor.parameters())
-    assert all(p.grad is None for p in model_rep.critic.parameters())
 
-    # 1. Phase 1: M1 Phase Strategy (strictly trains M1 + Critic with Active Perception Injection on phase_flags == 1)
+    # 1. Phase 1: M1 Phase Strategy (strictly trains M1 with Active Perception Injection on phase_flags == 1)
     cfg_m1 = _make_small_config("train_m1")
     model_m1 = SPWM.from_config(cfg_m1)
     m1_strategy = M1PhaseStrategy(model_m1, cfg_m1, loss_fn, device)
     assert isinstance(m1_strategy, PhaseStrategy)
     m1_strategy.verify_gradient_isolation()
     metrics_m1 = m1_strategy.train_step(batch, epoch=1)
-    assert "train_loss" in metrics_m1 and "train_loss_m1" in metrics_m1 and "train_loss_critic" in metrics_m1
+    assert "train_loss" in metrics_m1 and "train_loss_m1" in metrics_m1
     assert any(
         p.grad is not None and p.grad.abs().sum() > 0 for p in model_m1.m1.parameters()
     ), "m1 must receive non-zero gradients during train_m1!"
-    assert any(
-        p.grad is not None and p.grad.abs().sum() > 0 for p in model_m1.critic.parameters()
-    ), "critic must receive non-zero gradients during train_m1!"
     # Representation modules must be frozen in Phase 1
     assert all(p.grad is None for p in model_m1.encoder.parameters())
     assert all(p.grad is None for p in model_m1.dynamics.parameters())
@@ -391,12 +388,12 @@ def test_phase0_homeostasis_se3_rot_and_m1_smooth_loss_contracts() -> None:
     target_latents = torch.zeros(B, T, cfg.model.latent_dim)
     out_m1_smooth = compute_m1_loss(
         m1_traj=m1_traj, target_latents=target_latents, q_dim=q_dim,
-        critic=model.critic, physical_decoder=model.physical_decoder, fk=fk,
+        physical_decoder=model.physical_decoder, fk=fk,
         target_kin=flat_kin, joint_count=J_cnt, dt=0.05, ee_rot_weight=0.5, lambda_kinematic_smooth=0.5,
     )
     out_m1_nosmooth = compute_m1_loss(
         m1_traj=m1_traj.detach(), target_latents=target_latents, q_dim=q_dim,
-        critic=model.critic, physical_decoder=model.physical_decoder, fk=fk,
+        physical_decoder=model.physical_decoder, fk=fk,
         target_kin=flat_kin, joint_count=J_cnt, dt=0.05, ee_rot_weight=0.0, lambda_kinematic_smooth=0.0,
     )
     assert out_m1_smooth["loss_kin_m1"].item() >= out_m1_nosmooth["loss_kin_m1"].item()
@@ -422,11 +419,6 @@ def test_contact_stabilization_freeze_ema_and_dynamic_dims(tmp_path: Path) -> No
     cfg = _make_small_config("train_m1")
     model = SPWM.from_config(cfg)
     assert model.q_dim == 4 and model.p_dim == 12 and model.latent_dim == 16
-
-    # Collapse critic intentionally to test automatic re-initialization
-    with torch.no_grad():
-        for p in model.critic.parameters():
-            p.zero_()
 
     ref_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
     p1_path = tmp_path / "checkpoint_phase_1.pt"
@@ -537,7 +529,6 @@ def test_contact_stabilization_freeze_ema_and_dynamic_dims(tmp_path: Path) -> No
                 assert (tensor.float() - ref_state[name].float()).abs().max().item() == 0.0
 
     final_state = torch.load(out_dir / "model.pt", map_location="cpu", weights_only=True)["model_state"]
-    assert float(final_state["critic.net.0.weight"].std().item()) > 1e-3
     pred_diff = max(
         float((final_state[k] - ref_state[k]).abs().max().item())
         for k in final_state
@@ -561,10 +552,6 @@ def test_ann_rate_contact_stabilization_freeze_and_ema_parity(tmp_path: Path) ->
     torch.manual_seed(17)
     cfg = _make_small_config("train_m1")
     ann_model = ANNWorldModel.from_config(cfg)
-
-    with torch.no_grad():
-        for p in ann_model.critic.parameters():
-            p.zero_()
 
     ref_state = {k: v.detach().cpu().clone() for k, v in ann_model.state_dict().items()}
     p1_path = tmp_path / "ann_checkpoint_phase_1.pt"
@@ -654,4 +641,73 @@ def test_ann_rate_contact_stabilization_freeze_and_ema_parity(tmp_path: Path) ->
         for name, tensor in raw["model_state"].items():
             if name.startswith(("encoder.", "dynamics.", "sensory_predictor.", "physical_decoder.")):
                 assert (tensor.float() - ref_state[name].float()).abs().max().item() == 0.0
+
+
+def test_target_end_phase_required_and_terminates_strictly_after_transition(tmp_path: Path) -> None:
+    """Verify target_end_phase has no hidden default and terminates train_m1 strictly after Phase 1 -> Phase 2 latch."""
+    with pytest.raises(TypeError, match="target_end_phase"):
+        TrainingConfig(mode="train_m1")  # type: ignore[call-arg]
+
+    cfg = _make_small_config("train_m1").with_overrides(
+        epochs=10,
+        tier2_frequency=1,
+        metrics_storage=1,
+        classic_patience=False,
+        target_end_phase=1,
+    )
+    bad_dict = cfg.to_dict()
+    bad_dict["training"].pop("target_end_phase")
+    with pytest.raises(ValueError, match="target_end_phase"):
+        ExperimentConfig.from_dict(bad_dict)
+
+    model = SPWM.from_config(cfg)
+    synthetic_batch = {
+        "events": torch.rand(2, 20, 4, 16, 16),
+        "flat_kinematics": torch.randn(2, 20, 12),
+        "actions": torch.randn(2, 20, 6),
+        "phase_flags": torch.tensor([[0] * 6 + [1] * 3 + [2] * 11] * 2, dtype=torch.long),
+    }
+    loader = [synthetic_batch]
+    save_dir = tmp_path / "target_end_phase_run"
+
+    class _StubTier2:
+        frequency = 1
+
+        def __call__(self, m, epoch, curriculum_phase=1):
+            return {
+                "mppi_score": 1.0,
+                "mppi_evaluated_trajectories": 2.0,
+                "mppi_expert_trajectories": 0.0,
+            }
+
+    trainer = BaseTrainer(
+        model=model,
+        cfg=cfg,
+        train_loader=loader,
+        val_loader=loader,
+        device=torch.device("cpu"),
+        save_dir=save_dir,
+        tier2_evaluator=_StubTier2(),
+    )
+
+    # Control train_loss_m1_latent: high on epochs 1-2 (triggers store_conclusion_metrics at ep 1 & 2, MUST NOT stop),
+    # drops below phase1_loss_threshold (0.10) on epoch 3 -> transitions Phase 1 -> Phase 2 and stops at epoch 3.
+    orig_train_step = trainer.handler.train_step
+
+    def _controlled_train_step(batch, epoch=1):
+        m = orig_train_step(batch, epoch=epoch)
+        m["train_loss_m1_latent"] = 0.50 if epoch < 3 else 0.05
+        return m
+
+    trainer.handler.train_step = _controlled_train_step  # type: ignore[method-assign]
+    history = trainer.fit()
+
+    assert [h["epoch"] for h in history] == [1, 2, 3]
+    p1_ckpt = save_dir / "checkpoint_phase_1.pt"
+    assert p1_ckpt.is_file()
+    assert not (save_dir / "checkpoint_phase_2.pt").is_file()
+    raw = torch.load(p1_ckpt, map_location="cpu", weights_only=False)
+    assert raw["epoch"] == 3
+    assert raw["curriculum_state"]["current_curriculum_phase"] == 2
+
 

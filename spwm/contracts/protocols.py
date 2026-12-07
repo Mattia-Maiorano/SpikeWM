@@ -1,5 +1,5 @@
 """
-Layer 0 Protocols and Abstract Base Contracts for SPWM.
+Layer 0 Protocols and Abstract Base Contracts for SpikeWM.
 Defines strict structural interfaces for all neural components and training phase strategies,
 eliminating duck-typed reflection (`getattr`/`hasattr`) and circular imports.
 """
@@ -128,7 +128,7 @@ class PhysicalDecoderProtocol(Protocol):
 
 @runtime_checkable
 class WorldModelProtocol(Protocol):
-    """Contract for the composite SPWM world model."""
+    """Contract for the composite SpikeWM world model."""
     latent_dim: int
     encoder_dim: int
     q_dim: int
@@ -139,7 +139,6 @@ class WorldModelProtocol(Protocol):
     dynamics: nn.Module
     predictor: nn.Module
     physical_decoder: PhysicalDecoderProtocol
-    critic: nn.Module
 
     @property
     def m1(self) -> nn.Module:

@@ -1,5 +1,5 @@
 """
-Metrics Resume Generator and Schema for SPWM.
+Metrics Resume Generator and Schema for SpikeWM.
 Produces fixed-granularity summary tables (metrics_v*.json) mimicking visualization plots:
 1. Training progression downsampled to 10 segments (with initial, final, best, and pct changes).
 2. Multi-step autonomous rollout evaluation breakdown across horizons.

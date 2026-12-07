@@ -1,4 +1,4 @@
-"""Compute paired statistical significance tests, failure forensics, and complete tables for SPWM-v0.16.2."""
+"""Compute paired statistical significance tests, failure forensics, and complete tables for SpikeWM-v0.16.2."""
 
 from __future__ import annotations
 

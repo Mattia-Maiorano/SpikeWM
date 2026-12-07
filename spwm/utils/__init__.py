@@ -1,5 +1,5 @@
 """
-SPWM utility modules: deterministic reproducibility.
+SpikeWM utility modules: deterministic reproducibility.
 """
 
 from spwm.utils.reproducibility import set_seed

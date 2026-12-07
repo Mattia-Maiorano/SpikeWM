@@ -76,7 +76,7 @@ training:
   probe_lr: 0.0002
   probe_weight_decay: 0.0001
   temporal_burn_in: 15
-  representation_checkpoint: results/spwm_v0_12_4_train_representation/model.pt
+  representation_checkpoint: null
   phase_horizon: 100
   tier2_frequency: 5
   tier2_trajectories: 6
@@ -96,6 +96,7 @@ training:
   phase1_loss_threshold: 0.1
   phase2_loss_threshold: 0.095
   max_eval_generations: 3
+  target_end_phase: 1
 loss:
   lambda_encoder: 1.0
   lambda_decoder: 1.0
@@ -106,7 +107,6 @@ loss:
   lambda_kinematic: 5.0
   lambda_derivative: 1.0
   lambda_smoothness: 0.1
-  lambda_critic: 0.2
   cartesian_weight: 40.0
   ee_rot_weight: 0.5
   lambda_kinematic_smooth: 0.5
@@ -135,14 +135,12 @@ mppi:
   nominal_update_gamma: 0.6
   num_iterations: 3
   chunk_size: 1
-  gamma_discount: 0.95
   terminal_steps: null
   w_progress: 50.0
   w_jerk: 4.0
   w_damping: 12.0
   w_rot: 100.0
   w_pos: 80.0
-  w_critic: 0.0
   w_joint_accel: 15.0
   w_joint_limit: 50.0
   max_action_delta: 0.1

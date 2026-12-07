@@ -1,5 +1,5 @@
 """
-Scientific Evaluation & Training Metrics for SPWM (Layer 2 — Training).
+Scientific Evaluation & Training Metrics for SpikeWM (Layer 2 — Training).
 
 Covers latent prediction accuracy, articulated joint angle & angular velocity L2 errors,
 spike sparsity, parameter capacity, and neuromorphic energy estimation.

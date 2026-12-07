@@ -178,6 +178,7 @@ def test_base_trainer_two_tiered_validation_orchestration(tmp_path):
             epochs=4,
             tier2_frequency=2,  # Run Tier 2 on epochs 2 and 4
             early_stopping_patience=10,
+            target_end_phase=4,
         ),
     )
     model = SPWM.from_config(cfg).to(device)
@@ -273,6 +274,7 @@ def test_tier2_ema_candidate_selection(tmp_path):
             tier2_frequency=2,
             tier2_candidate_selection="ema",
             ema_decay=0.95,
+            target_end_phase=4,
         ),
     )
     model = SPWM.from_config(cfg).to(device)
@@ -343,6 +345,7 @@ def test_tier2_early_stopping_patience_checks(tmp_path):
             tier2_patience=2,  # Stop after 2 consecutive failed Tier 2 evaluations
             tier2_min_delta=0.01,
             classic_patience=True,
+            target_end_phase=4,
         ),
     )
     model = SPWM.from_config(cfg).to(device)
@@ -434,7 +437,7 @@ def test_teacher_forced_blending_metric_isolation_and_round_robin():
 
     cfg = ExperimentConfig(
         data=DataConfig(sequence_length=40),
-        training=TrainingConfig(mode="train_m1", phase_horizon=6),
+        training=TrainingConfig(mode="train_m1", phase_horizon=6, target_end_phase=4),
     )
     model = SPWM.from_config(cfg).to(device)
     model.eval()
@@ -557,7 +560,7 @@ def test_best_model_selection_gated_until_full_natural_subset(tmp_path):
     cfg = ExperimentConfig(
         project=ProjectConfig(name="test_full_subset_gating"),
         data=DataConfig(sequence_length=30),
-        training=TrainingConfig(mode="train_m1", phase_horizon=6, epochs=6, tier2_frequency=2, tier2_patience=5),
+        training=TrainingConfig(mode="train_m1", phase_horizon=6, epochs=6, tier2_frequency=2, tier2_patience=5, target_end_phase=4),
     )
     model = SPWM.from_config(cfg).to(device)
 
@@ -657,7 +660,7 @@ def test_tier2_evaluator_state_persisted_and_restored_on_resume(tmp_path):
     cfg = ExperimentConfig(
         project=ProjectConfig(name="test_tier2_state_resume"),
         data=DataConfig(sequence_length=40),
-        training=TrainingConfig(mode="train_m1", phase_horizon=6, epochs=10, tier2_frequency=5),
+        training=TrainingConfig(mode="train_m1", phase_horizon=6, epochs=10, tier2_frequency=5, target_end_phase=4),
     )
     model = SPWM.from_config(cfg).to(device)
     train_loader = DataLoader(dataset, batch_size=2, collate_fn=synthetic_collate)

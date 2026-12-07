@@ -22,7 +22,6 @@ from spwm.training.contact_stabilization import ContactStabilizationConfig
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SSOT_PATH = REPO_ROOT / "results" / "final_paper_ssot_n300.json"
-PHASE5A_SUMMARY_PATH = REPO_ROOT / "results" / "unity_pil" / "phase5a_lif_trained_n300" / "phase5a_summary.json"
 LIF_PROVENANCE_PATH = REPO_ROOT / "results" / "cw_sa_uniform" / "spwm_lif_trained_provenance.json"
 
 CANONICAL_MD_FILES = [
@@ -62,7 +61,7 @@ def test_docs_and_figure_scripts_target_tmlr_not_ieee_ral() -> None:
         REPO_ROOT / "scripts" / "figures" / "build_all_figs.py",
         REPO_ROOT / "scripts" / "figures" / "make_fig1_architecture.py",
         REPO_ROOT / "scripts" / "figures" / "plot_style.py",
-        REPO_ROOT / "scripts" / "video" / "compose_ral_video.py",
+        REPO_ROOT / "scripts" / "generate_supp_videos.py",
     ]
     banned = re.compile(r"IEEE\s*RA-L|\bRA-L\b|PaperCept", re.IGNORECASE)
     violations: List[str] = []
@@ -338,10 +337,10 @@ def test_ssot_cross_table_reconciliation_n300_and_n1500() -> None:
 
     assert t1["spwm_v0_16_2"]["trust_region"]["mean_succ_pct"] == pytest.approx(74.0, abs=1e-6)
     assert t1["spwm_lif_v0_16_2"]["trust_region"]["mean_succ_pct"] == pytest.approx(60.0, abs=1e-6)
-    assert t1["ann_rate_v0_16_2"]["trust_region"]["mean_succ_pct"] == pytest.approx(48.333333333333336, abs=1e-6)
+    assert t1["ann_rate_v0_16_2"]["trust_region"]["mean_succ_pct"] == pytest.approx(59.333333333333336, abs=1e-6)
     assert t1["deep_gru_eq_s_train_only"]["trust_region"]["mean_succ_pct"] == pytest.approx(72.0, abs=1e-6)
     assert nom_paired["spwm_vs_spwm_lif"]["succ_mcnemar"]["delta_pp"] == pytest.approx(14.0, abs=1e-6)
-    assert nom_paired["spwm_vs_ann_rate"]["succ_mcnemar"]["delta_pp"] == pytest.approx(25.666666666666664, abs=1e-6)
+    assert nom_paired["spwm_vs_ann_rate"]["succ_mcnemar"]["delta_pp"] == pytest.approx(14.666666666666664, abs=1e-6)
     assert nom_paired["spwm_vs_deep_gru"]["succ_mcnemar"]["delta_pp"] == pytest.approx(2.0, abs=1e-6)
     assert v162["paired_tests_n300"]["31_nominal"] == nom_paired
     assert v162["paired_tests_n300"]["noise1pct_foff"]["spwm_vs_deep_gru"]["succ_mcnemar"]["delta_pp"] == pytest.approx(44.0, abs=1e-6)
@@ -370,9 +369,14 @@ def test_ssot_table6_three_regime_energy_unit_sanity() -> None:
         # Core-idle standby: nJ * 20 Hz = nW -> / 1e3 = uW, / 1e6 = mW
         assert row["core_idle_standby_uw_20hz"] == pytest.approx(row["core_idle_standby_nj"] * hz / 1e3, rel=1e-6)
         assert row["core_idle_standby_mw_20hz"] == pytest.approx(row["core_idle_standby_uw_20hz"] / 1e3, rel=1e-6)
-        # Full un-gated standby = core-idle + shared CNN encoder
+        # Full un-gated standby = core-idle + frontend encoder (ConvLSTM uses its own conv_stem)
+        expected_frontend_nj = (
+            1_179_648 * 0.9 / 1000.0
+            if row["architecture"] == "Continuous ConvLSTM"
+            else ec["encoder_energy_nj"]
+        )
         assert row["full_ungated_standby_nj"] == pytest.approx(
-            row["core_idle_standby_nj"] + ec["encoder_energy_nj"], rel=1e-5
+            row["core_idle_standby_nj"] + expected_frontend_nj, rel=1e-5
         )
         assert row["full_ungated_standby_uw_20hz"] == pytest.approx(row["full_ungated_standby_nj"] * hz / 1e3, rel=1e-6)
         # Active E2E: mJ * 20 Hz = mW
@@ -380,16 +384,13 @@ def test_ssot_table6_three_regime_energy_unit_sanity() -> None:
 
 
 def test_ssot_lif_trained_provenance_and_fig3_parity() -> None:
-    """All 3 SPWM-LIF seeds must show natural Phase-1 convergence (never ep 25) and match phase5a_summary.json."""
+    """All 3 SPWM-LIF seeds must show natural Phase-1 convergence (never ep 25) and match v0.16.2 parity SSOT."""
     ssot = _load_ssot()
     fig3 = ssot["fig3_alif_lif_ann_probe_n300"]
-    with open(PHASE5A_SUMMARY_PATH, "r", encoding="utf-8") as f:
-        p5a = json.load(f)
+    v162_suites = ssot["v0_16_2_parity_test_n300"]["suites"]
     with open(LIF_PROVENANCE_PATH, "r", encoding="utf-8") as f:
         prov = json.load(f)
 
-    assert fig3["unity_pil_n300"] == p5a["unity_pil_n300"]
-    assert fig3["paired_tests_n300"] == p5a["paired_tests_n300"]
     assert fig3["lif_training_provenance"]["seeds"] == prov["seeds"]
 
     for seed_str in ("42", "101", "2024"):
@@ -402,12 +403,30 @@ def test_ssot_lif_trained_provenance_and_fig3_parity() -> None:
         )
 
     pil = fig3["unity_pil_n300"]
-    assert pil["nominal"]["spwm_alif"]["mean_succ_pct"] == pytest.approx(63.0, abs=1e-6)
-    assert pil["nominal"]["spwm_lif"]["mean_succ_pct"] == pytest.approx(58.0, abs=1e-6)
-    assert pil["noise_1pct"]["spwm_alif"]["mean_succ_pct"] == pytest.approx(64.33333333333333, abs=1e-6)
-    assert pil["noise_1pct"]["spwm_lif"]["mean_succ_pct"] == pytest.approx(55.333333333333336, abs=1e-6)
-    assert pil["payload_4_80kg"]["spwm_alif"]["mean_succ_pct"] == pytest.approx(46.333333333333336, abs=1e-6)
-    assert pil["payload_4_80kg"]["spwm_lif"]["mean_succ_pct"] == pytest.approx(41.666666666666664, abs=1e-6)
+    for fig3_suite, v162_suite in (
+        ("nominal", "31_nominal"),
+        ("noise_1pct", "noise1pct_foff"),
+        ("payload_4_80kg", "ood_480kg"),
+    ):
+        for fig3_arch, v162_arch in (
+            ("spwm_alif", "spwm"),
+            ("spwm_lif", "spwm_lif"),
+            ("ann_rate", "ann_rate"),
+        ):
+            assert pil[fig3_suite][fig3_arch]["mean_succ_pct"] == pytest.approx(
+                v162_suites[v162_suite][v162_arch]["mean_std"]["succ_pct"]["mean"],
+                abs=1e-6,
+            )
+
+    assert pil["nominal"]["spwm_alif"]["mean_succ_pct"] == pytest.approx(74.0, abs=1e-6)
+    assert pil["nominal"]["spwm_lif"]["mean_succ_pct"] == pytest.approx(60.0, abs=1e-6)
+    assert pil["nominal"]["ann_rate"]["mean_succ_pct"] == pytest.approx(59.333333333333336, abs=1e-6)
+    assert pil["noise_1pct"]["spwm_alif"]["mean_succ_pct"] == pytest.approx(70.66666666666667, abs=1e-6)
+    assert pil["noise_1pct"]["spwm_lif"]["mean_succ_pct"] == pytest.approx(56.333333333333336, abs=1e-6)
+    assert pil["noise_1pct"]["ann_rate"]["mean_succ_pct"] == pytest.approx(53.333333333333336, abs=1e-6)
+    assert pil["payload_4_80kg"]["spwm_alif"]["mean_succ_pct"] == pytest.approx(64.0, abs=1e-6)
+    assert pil["payload_4_80kg"]["spwm_lif"]["mean_succ_pct"] == pytest.approx(44.333333333333336, abs=1e-6)
+    assert pil["payload_4_80kg"]["ann_rate"]["mean_succ_pct"] == pytest.approx(44.333333333333336, abs=1e-6)
 
 
 def test_ssot_failure_forensics_and_100step_diagnostic_consistency() -> None:
@@ -421,7 +440,7 @@ def test_ssot_failure_forensics_and_100step_diagnostic_consistency() -> None:
     assert f2["so3_only"] <= f2["final_rot_ge_005rad"] <= f2["failed"]
 
     p100 = ssot["v0_16_2_parity_test_n300"]["paired_tests_n300"]
-    assert p100["100_all"]["spwm_vs_ann_rate"]["term_err_cm"]["diff_mean"] < -7.0
+    assert p100["100_all"]["spwm_vs_ann_rate"]["term_err_cm"]["diff_mean"] < -4.0
     assert p100["100_window"]["spwm_vs_spwm_lif"]["term_err_cm"]["diff_mean"] < -4.0
 
 

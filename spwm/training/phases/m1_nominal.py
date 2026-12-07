@@ -28,13 +28,13 @@ class M1PhaseStrategy(PhaseStrategy):
         if isinstance(self.loss_fn, nn.Identity):
             self.loss_fn = SPWMLoss.from_config(self.cfg.loss).to(self.device)
         freeze_phase0_and_verify(self.model)
-        train_params = list(self.model.predictor.parameters()) + list(self.model.critic.parameters())
+        train_params = list(self.model.predictor.parameters())
         self.fk = DifferentiableForwardKinematics().to(self.device)
         self.predictor_optimizer = torch.optim.Adam(train_params, lr=self.cfg.training.learning_rate, weight_decay=self.cfg.training.weight_decay)
 
     def verify_gradient_isolation(self) -> None:
         for name, p in self.model.named_parameters():
-            if not any(k in name for k in ("predictor", "m1", "critic")) and p.requires_grad:
+            if not any(k in name for k in ("predictor", "m1")) and p.requires_grad:
                 raise AssertionError(f"Gradient leak! Parameter '{name}' has requires_grad=True in train_m1 mode.")
 
     @torch.no_grad()
@@ -89,9 +89,9 @@ class M1PhaseStrategy(PhaseStrategy):
         target_kin = flat_kin[:, t_start + 1 : t_start + 1 + horizon] if (flat_kin is not None and self.model.physical_decoder is not None) else None
         losses = self.loss_fn.compute_m1_loss(
             m1_traj=m1_traj, target_latents=target_latents, q_dim=q_dim,
-            critic=self.model.critic, physical_decoder=self.model.physical_decoder, fk=self.fk,
+            physical_decoder=self.model.physical_decoder, fk=self.fk,
             flags_rollout=flags_rollout, cl_pred=cl_pred, cl_target=cl_target,
-            target_kin=target_kin, joint_count=jc, dt=float(self.cfg.environment.dt), curriculum_phase=curriculum_phase, gamma=0.95,
+            target_kin=target_kin, joint_count=jc, dt=float(self.cfg.environment.dt),
         )
         pos_err, vel_err = 0.0, 0.0
         if target_kin is not None:
@@ -103,7 +103,7 @@ class M1PhaseStrategy(PhaseStrategy):
             "loss": float(losses["loss_m1"].item()), "loss_total": float(losses["total_loss"].item()),
             "loss_m1": float(losses["loss_m1"].item()), "loss_m1_latent": float(losses["loss_m1_latent"].item()),
             "loss_latent": float(losses["loss_m1_latent"].item()), "loss_kin_m1": float(losses["loss_kin_m1"].item()),
-            "loss_critic": float(losses["loss_critic"].item()), "loss_position": float(losses["loss_position"].item()),
+            "loss_position": float(losses["loss_position"].item()),
             "loss_velocity": float(losses["loss_velocity"].item()), "pos_err": pos_err, "vel_err": vel_err,
             "mppi_noise_alpha": float(noise_alpha), "active_perception_w_t": float(curriculum_w_t),
         }
@@ -117,7 +117,7 @@ class M1PhaseStrategy(PhaseStrategy):
         return events, actions, (batch["flat_kinematics"].to(self.device) if batch.get("flat_kinematics") is not None else None), (batch["phase_flags"].to(self.device) if batch.get("phase_flags") is not None else None)
 
     def train_step(self, batch: Dict[str, torch.Tensor], epoch: int) -> Dict[str, float]:
-        self.model.eval(); self.model.m1.train(); self.model.critic.train()
+        self.model.eval(); self.model.m1.train()
         assert self.predictor_optimizer is not None
         self.predictor_optimizer.zero_grad()
         cl_b, c_a = batch.get("closed_loop"), (float(batch["curriculum_alpha"]) if "curriculum_alpha" in batch else None)

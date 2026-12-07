@@ -1,5 +1,5 @@
 """
-BaseTrainer & Trainer Engine for SPWM (Layer 2 — Training).
+BaseTrainer & Trainer Engine for SpikeWM (Layer 2 — Training).
 
 Single source of truth for:
 - Epoch lifecycle orchestration (`fit`, `train_epoch`, `evaluate`)
@@ -96,6 +96,8 @@ class BaseTrainer:
         self.classic_patience = cfg.training.classic_patience
         self.tier2_run_count = 0
         self.ema_decay = cfg.training.ema_decay
+        self.target_end_phase: int = cfg.training.target_end_phase
+        self._target_phase_completed: bool = False
 
         if device is None:
             if torch.cuda.is_available():
@@ -281,6 +283,8 @@ class BaseTrainer:
                     f"Phase {prev_phase} -> Phase {next_phase} (loss_m1_latent={loss_m1_latent:.5f})."
                 )
                 self.save_checkpoint(epoch, is_best=False, phase_label=f"checkpoint_phase_{prev_phase}")
+                if prev_phase >= self.target_end_phase:
+                    self._target_phase_completed = True
 
         epoch_metrics["curriculum_phase"] = float(active_phase)
         epoch_metrics["next_curriculum_phase"] = float(self.current_curriculum_phase)
@@ -479,6 +483,13 @@ class BaseTrainer:
                     best_score=self.best_score,
                 )
 
+                if self._target_phase_completed:
+                    chronicle.log_success(
+                        f"[Curriculum Target Reached] Completed Phase {self.target_end_phase} transition at Epoch {epoch}; "
+                        f"terminating [{self.mode.upper()}] cleanly after saving checkpoint_phase_{self.target_end_phase}.pt."
+                    )
+                    break
+
                 if is_tier2_epoch:
                     self.tier2_run_count += 1
                     if self.tier2_run_count % self.metrics_storage == 0:
@@ -530,8 +541,8 @@ class BaseTrainer:
         if (not best_model_path.is_file() or self.best_epoch is None) and self.history:
             self.save_checkpoint(self.history[-1]["epoch"], is_best=True)
 
-        # Save final phase checkpoint
-        if self.mode in ("train_m1", "m1"):
+        # Save final phase checkpoint (skip if target_end_phase already saved its transition checkpoint)
+        if self.mode in ("train_m1", "m1") and not self._target_phase_completed:
             last_epoch = self.history[-1]["epoch"] if self.history else self.start_epoch
             self.save_checkpoint(
                 last_epoch,
@@ -695,7 +706,7 @@ class BaseTrainer:
 
 
 _DEFAULT_ENV_CFG = EnvironmentConfig()
-_DEFAULT_TRAIN_CFG = TrainingConfig()
+_DEFAULT_TRAIN_CFG = TrainingConfig(target_end_phase=1)
 
 
 class Trainer(BaseTrainer):
@@ -728,6 +739,7 @@ class Trainer(BaseTrainer):
         early_stopping_patience: int = _DEFAULT_TRAIN_CFG.early_stopping_patience,
         metrics_storage: int = _DEFAULT_TRAIN_CFG.metrics_storage,
         classic_patience: bool = _DEFAULT_TRAIN_CFG.classic_patience,
+        target_end_phase: int = 1,
         auto_enforce_checkpoints: bool = False,
         results_root: Union[str, Path] = "results",
         tier2_evaluator: Optional[Tier2EvaluatorProtocol] = None,
@@ -776,6 +788,7 @@ class Trainer(BaseTrainer):
                     phase_horizon=phase_horizon,
                     metrics_storage=metrics_storage,
                     classic_patience=classic_patience,
+                    target_end_phase=target_end_phase,
                 ),
                 loss=LossConfig(),
                 evaluation=EvaluationConfig(rollout_horizons=roll_h),

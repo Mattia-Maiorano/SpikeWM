@@ -2,7 +2,7 @@
 Closed-Loop Latent MPPI Downstream Control Benchmark.
 
 Executes Step 5 of the publication roadmap (Closed-Loop Downstream Control Task).
-Evaluates LatentMPPIController in SPWM's latent phase space across test partition
+Evaluates LatentMPPIController in SpikeWM's latent phase space across test partition
 trajectories spanning Low, Mid, and High elevation planes, and variable payload masses (1.20 - 4.50 kg).
 
 Zero AST Fallbacks strictly enforced.
@@ -167,6 +167,7 @@ class _BaselineModelWrapper:
         action: torch.Tensor,
         curr_z: torch.Tensor,
         dyn_state: Any,
+        in_sensory_phase: bool = True,
     ) -> Tuple[torch.Tensor, Any]:
         """Applies the baseline's native online sensory observation update during PIL."""
         if self.model_type == "ann_rate":
@@ -174,7 +175,7 @@ class _BaselineModelWrapper:
                 self.raw_model,
                 ev_online,
                 dyn_state,
-                in_sensory_phase=True,
+                in_sensory_phase=in_sensory_phase,
                 unconstrained=False,
                 action=action,
             )
@@ -333,7 +334,7 @@ def _load_model_and_adapters(
     checkpoint_path: Path,
     device: torch.device,
 ) -> Tuple[Any, torch.nn.Module, torch.nn.Module]:
-    """Load an SPWM, ANN-Rate, RSSM, or Deep GRU checkpoint with MPPI predictor/decoder adapters."""
+    """Load a SpikeWM, ANN-Rate, RSSM, or Deep GRU checkpoint with MPPI predictor/decoder adapters."""
     payload = torch.load(checkpoint_path, map_location=device, weights_only=False)
     state_dict = payload["model_state"] if isinstance(payload, dict) and "model_state" in payload else payload
 
@@ -598,9 +599,20 @@ def run_episode(
                 eff_gate_mode = "open_loop" if not use_handover else baseline_handover_mode
                 phi1_active = bool(force_phi_all_steps or int(phase_flags[t].item()) == 1)
                 if isinstance(model, _BaselineModelWrapper):
-                    if model.model_type == "ann_rate":
-                        z_obs, dyn_state = model.step_online(ev_online, u_step_t, curr_z, dyn_state)
+                    if model.model_type == "ann_rate" and dyn_state is not None:
                         if phi1_active:
+                            sync_state = DynamicsState(
+                                memory_state=dyn_state.memory_state,
+                                z_prev=curr_z.detach(),
+                                ema_spikes=dyn_state.ema_spikes,
+                                grounded_steps=dyn_state.grounded_steps,
+                            )
+                            z_obs, dyn_state = model.step_online(
+                                ev_online,
+                                u_step_t,
+                                curr_z,
+                                sync_state,
+                            )
                             curr_z, w_t = _apply_target_agnostic_visual_gate(
                                 model.physical_decoder,
                                 z_pred,
@@ -612,8 +624,34 @@ def run_episode(
                                 clip_norm=gate_clip_norm,
                             )
                             handover_weights_phi1.append(float(w_t))
+                            dyn_state = DynamicsState(
+                                memory_state=dyn_state.memory_state,
+                                z_prev=curr_z.detach(),
+                                ema_spikes=dyn_state.ema_spikes,
+                                grounded_steps=dyn_state.grounded_steps,
+                            )
                         else:
+                            zero_steps = torch.zeros_like(dyn_state.grounded_steps)
+                            sync_state = DynamicsState(
+                                memory_state=dyn_state.memory_state,
+                                z_prev=curr_z.detach(),
+                                ema_spikes=dyn_state.ema_spikes,
+                                grounded_steps=zero_steps,
+                            )
+                            _, new_dyn = model.step_online(
+                                ev_online,
+                                u_step_t,
+                                curr_z,
+                                sync_state,
+                                in_sensory_phase=False,
+                            )
                             curr_z = z_pred
+                            dyn_state = DynamicsState(
+                                memory_state=new_dyn.memory_state,
+                                z_prev=curr_z.detach(),
+                                ema_spikes=new_dyn.ema_spikes,
+                                grounded_steps=torch.zeros_like(new_dyn.grounded_steps),
+                            )
                     elif eff_gate_mode != "open_loop" and phi1_active:
                         z_obs, dyn_state = model.step_online(ev_online, u_step_t, curr_z, dyn_state)
                         curr_z, w_t = _apply_target_agnostic_visual_gate(
@@ -832,7 +870,7 @@ def main() -> None:
         "--checkpoint",
         type=str,
         default=str(GLOBAL_VERSION.m1_checkpoint()),
-        help="Path to trained SPWM checkpoint.",
+        help="Path to trained SpikeWM checkpoint.",
     )
     parser.add_argument(
         "--output-dir",
@@ -918,7 +956,7 @@ def main() -> None:
     parser.add_argument(
         "--model-label",
         type=str,
-        default="SPWM",
+        default="SpikeWM",
         help="Model label for reports and headers.",
     )
     parser.add_argument(

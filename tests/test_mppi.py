@@ -20,7 +20,7 @@ from spwm.evaluation.mppi import (
     compute_rot_error,
 )
 from spwm.models.kinematics import DifferentiableForwardKinematics
-from spwm.models.predictors import LatentCritic, LatentPredictor, PhysicalDecoder
+from spwm.models.predictors import LatentPredictor, PhysicalDecoder
 from spwm.models.world_model import SPWM
 
 
@@ -64,55 +64,11 @@ def test_mppi_single_step_planning(mppi_setup):
     assert result.latency_ms > 0.0
 
 
-def test_mppi_critic_terminal_bootstrapping():
-    predictor = LatentPredictor(latent_dim=128, action_dim=6, hidden_dim=256, symplectic=True)
-    decoder = PhysicalDecoder(latent_dim=128, q_dim=32, p_dim=96, joint_count=6, hidden_dim=64)
-    fk = DifferentiableForwardKinematics()
-    critic = LatentCritic(latent_dim=128)
-    with torch.no_grad():
-        for p in critic.parameters():
-            p.zero_()
-        critic.net[-1].bias.fill_(10.0)
-
-    cfg = MPPIConfig(chunk_size=4, gamma_discount=0.95, num_samples=8, horizon=5, w_critic=1.0)
-    ctrl_no_critic = LatentMPPIController(
-        predictor=predictor, physical_decoder=decoder, config=cfg, forward_kinematics=fk,
-        critic=None,
-    )
-    ctrl_with_critic = LatentMPPIController(
-        predictor=predictor, physical_decoder=decoder, config=cfg, forward_kinematics=fk,
-        critic=critic,
-    )
-    ctrl_disabled_critic = LatentMPPIController(
-        predictor=predictor, physical_decoder=decoder, config=MPPIConfig(chunk_size=4, gamma_discount=0.95, num_samples=8, horizon=5, w_critic=0.0), forward_kinematics=fk,
-        critic=critic,
-    )
-
-    ee_pos = torch.zeros(8, 5, 3)
-    target_pos = torch.zeros(3)
-    u_seq = torch.zeros(8, 5, 6)
-    u_prev = torch.zeros(6)
-    z_trajectories = torch.randn(8, 5, 128)
-
-    cost_no_critic = ctrl_no_critic.compute_trajectory_cost(
-        ee_pos, target_pos, u_seq, u_prev, z_trajectories=z_trajectories
-    )
-    cost_with_critic = ctrl_with_critic.compute_trajectory_cost(
-        ee_pos, target_pos, u_seq, u_prev, z_trajectories=z_trajectories
-    )
-    cost_disabled_critic = ctrl_disabled_critic.compute_trajectory_cost(
-        ee_pos, target_pos, u_seq, u_prev, z_trajectories=z_trajectories
-    )
-    expected_terminal_add = (0.95 ** 5) * ctrl_with_critic.w_pos * 10.0
-    assert torch.allclose(cost_with_critic - cost_no_critic, torch.full((8,), expected_terminal_add), atol=1e-5)
-    assert torch.allclose(cost_disabled_critic, cost_no_critic, atol=1e-5)
-
-
 def test_mppi_structural_scorer_action_chunking_execution():
     device = torch.device("cpu")
     cfg = ExperimentConfig(
         data=DataConfig(sequence_length=25),
-        training=TrainingConfig(mode="train_m1", phase_horizon=6),
+        training=TrainingConfig(mode="train_m1", phase_horizon=6, target_end_phase=1),
     )
     model = SPWM.from_config(cfg).to(device)
     model.eval()
@@ -145,7 +101,6 @@ def test_mppi_structural_scorer_action_chunking_execution():
         physical_decoder=model.physical_decoder,
         config=mppi_sub_cfg,
         forward_kinematics=fk,
-        critic=model.critic,
         device=device,
     )
     plan_calls = 0
@@ -320,7 +275,7 @@ def test_export_mppi_episode_replans_post_grasp_full_horizon():
     horizon = 26
     cfg = ExperimentConfig(
         data=DataConfig(sequence_length=horizon),
-        training=TrainingConfig(mode="train_m1", phase_horizon=6),
+        training=TrainingConfig(mode="train_m1", phase_horizon=6, target_end_phase=1),
         mppi=MPPIConfig(num_samples=8, horizon=4, num_iterations=1, chunk_size=1),
     )
     model = SPWM.from_config(cfg).eval()
@@ -330,7 +285,6 @@ def test_export_mppi_episode_replans_post_grasp_full_horizon():
         physical_decoder=model.physical_decoder,
         config=cfg.mppi,
         forward_kinematics=fk,
-        critic=model.critic,
         device=torch.device("cpu"),
     )
 

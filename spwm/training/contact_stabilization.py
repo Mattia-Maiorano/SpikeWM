@@ -1,7 +1,7 @@
 """Two-Stage Contact Stabilization & OOD Symplectic Alignment (Layer 2 — Training).
 
 Production implementation of the validated Track C (`C6b`) -> `F4b` fine-tuning
-pipeline for `SPWM`:
+pipeline for SpikeWM (`SPWM`):
   1. Stage 1 (`C6b`): Dual-stream stabilization from `checkpoint_phase_1.pt`
      (Stream A full-horizon stability with smooth active-perception fade-out +
      Stream B `H=12` mid-motion/contact-window SE(3) FK position, singularity-free
@@ -126,7 +126,7 @@ class ContactStabilizationConfig:
 
     @classmethod
     def v0_16_2(cls, **overrides: Any) -> "ContactStabilizationConfig":
-        """Promoted SPWM-v0.16.2 preset: self-referenced F4b gain preservation + Null(D_q) invariance."""
+        """Promoted SpikeWM v0.16.2 preset: self-referenced F4b gain preservation + Null(D_q) invariance."""
         defaults: Dict[str, Any] = {
             "stream_a_w_floor": 0.40,
             "f4b_stream_a_w_start": 0.40,

@@ -1,5 +1,5 @@
 """
-SPWM Training Package (Layer 2 — Training).
+SpikeWM Training Package (Layer 2 — Training).
 
 Contains losses, metrics, isolated phase strategies (M1, M2, M3),
 and the BaseTrainer / Trainer orchestration engine.
@@ -37,7 +37,6 @@ from spwm.training.losses import (
     _frozen,
     compute_contact_kinematic_loss,
     compute_contact_step_weights,
-    compute_critic_mc_loss,
     compute_geodesic_so3_loss,
     compute_m1_loss,
     compute_representation_loss,
@@ -83,7 +82,6 @@ __all__ = [
     "run_contact_stabilization",
     "compute_contact_kinematic_loss",
     "compute_contact_step_weights",
-    "compute_critic_mc_loss",
     "compute_geodesic_so3_loss",
     "compute_m1_loss",
     "compute_representation_loss",

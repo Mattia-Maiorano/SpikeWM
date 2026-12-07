@@ -5,7 +5,7 @@ Replaces the 256 ALIF spiking cells in `MultiTimescaleMemory` with identical con
     m_t = beta_mem * m_{t-1} + (1 - beta_mem) * I_t
     r_t = sigmoid(m_t)
 
-Preserves exact 1:1 parity with SPWM:
+Preserves exact 1:1 parity with SpikeWM:
 - Identical parameter counts (328,652 parameters)
 - Identical projection matrices and dimensionalities
 - Identical SpatialSoftmax keypoint frontend (K=16)
@@ -34,7 +34,7 @@ from spwm.contracts.states import (
 )
 from spwm.contracts.tensors import C_EVENT, J, assert_phase_space_contract, assert_tensor_contract
 from spwm.models.encoder import EventEncoder
-from spwm.models.predictors import LatentCritic, LatentPredictor, PhysicalDecoder
+from spwm.models.predictors import LatentPredictor, PhysicalDecoder
 from spwm.models.rollout import compute_rollout_schedule, ground_initial_state, rollout_latent
 
 
@@ -409,14 +409,14 @@ class ContinuousRateDynamics(nn.Module):
 
 class ANNWorldModel(nn.Module):
     """
-    ANNWorldModel: Continuous Leaky Rate Ablation of SPWM.
+    ANNWorldModel: Continuous Leaky Rate Ablation of SpikeWM (SpikeWM-Rate / ANN-Rate).
     100% Parameter-Matched non-spiking control baseline:
       1. Dual-Camera SpatialSoftmax Keypoint EventEncoder (103,456 params)
       2. Top-down predictive coding sensory decoder (16,384 params)
       3. Dual-timescale ContinuousRateDynamics (128,066 params)
       4. Action-Conditioned Latent Attractor Predictor M1 (65,856 params)
       5. Articulated Joint Kinematic PhysicalDecoder (14,890 params)
-    Total Trainable Parameters: 328,652 (strictly identical to SPWM).
+    Total Trainable Parameters: 328,652 (strictly identical to SpikeWM).
     """
 
     def __init__(
@@ -526,11 +526,6 @@ class ANNWorldModel(nn.Module):
             joint_count=joint_count,
             alpha=decoder_ema_alpha,
             pos_alpha=decoder_pos_alpha,
-        )
-
-        # 6. Latent Terminal Value Critic Network
-        self.critic = LatentCritic(
-            latent_dim=latent_dim,
         )
 
     @property
@@ -749,30 +744,7 @@ class ANNWorldModel(nn.Module):
         """
         Executes burn-in with sensory observations up to t_start, then rolls out autonomously using M1.
         """
-        B, T, _, _, _ = events.shape
-        device = events.device
-        dyn_state = self.dynamics.init_state(B, device=device)
-        latents = []
-
-        # Burn-in
-        for t in range(t_start + 1):
-            ev_t = events[:, t]
-            sx, skp = self.encoder.encode_step(ev_t)
-            eps = sx - self.sensory_predictor(dyn_state.z_prev)
-            act = ev_t.abs().mean(dim=(1, 2, 3), keepdim=True)
-            u_t = actions[:, t] if actions is not None else None
-            curr_z, dyn_state = self.dynamics.step(
-                eps,
-                state=dyn_state,
-                sensory_keypoints=skp,
-                event_activity=act,
-                in_sensory_phase=True,
-                unconstrained=True,
-                action=u_t,
-            )
-            latents.append(curr_z)
-
-        z_prefix = torch.stack(latents, dim=1)
+        curr_z, dyn_state, z_prefix = ground_initial_state(self, events, t_start, actions=actions)
         decoder_state = self.physical_decoder.warm_up_filter(z_prefix)
         rollout_actions = actions[:, t_start : t_start + horizon] if actions is not None else None
         rollout_events = events[:, t_start + 1 : t_start + 1 + horizon]

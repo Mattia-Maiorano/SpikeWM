@@ -393,16 +393,13 @@ class MPPIStructuralScorer:
                         action=u_in,
                     )
                     if int(phase_flags[t].item()) == 1:
-                        ee_pred_now = self.fk(dec_pred[:, :6])[0].detach()
-                        dist_pred = float(torch.norm(ee_pred_now - target_pose_mat[:3, 3]).item())
+                        # Strictly target-agnostic innovation-bounded trust-region gate
+                        act_val = float(ev_online.abs().mean().item())
                         dec_obs = model.physical_decoder(z_obs)
-                        ee_obs_now = self.fk(dec_obs[:, :6])[0].detach()
-                        dist_obs = float(torch.norm(ee_obs_now - target_pose_mat[:3, 3]).item())
-                        rot_obs = compute_rot_error(self.fk, dec_obs[0, :6], target_pose_mat)
-                        if dist_pred > 0.026 and dist_obs < 0.025 and rot_obs < 0.049:
-                            w_t = 0.85
-                        elif dist_obs < dist_pred and t <= t_c + 2:
-                            w_t = 0.40 * max(0.0, min(1.0, (dist_pred - 0.032) / 0.04))
+                        dq_innov = float(torch.linalg.norm(dec_obs[0, :6] - dec_pred[0, :6]).item())
+                        trust_rad = 0.25
+                        if act_val > 0.001 and dq_innov < trust_rad:
+                            w_t = 0.15 * (1.0 - dq_innov / trust_rad)
                         else:
                             w_t = 0.0
                         z_next = (1.0 - w_t) * z_pred + w_t * z_obs
@@ -546,7 +543,6 @@ class MPPIStructuralScorer:
             physical_decoder=model.physical_decoder,
             config=self.config,
             forward_kinematics=self.fk,
-            critic=model.critic,
             device=self.device,
         )
 

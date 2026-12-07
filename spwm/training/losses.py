@@ -1,10 +1,10 @@
 """
-Pure, Composable Loss Formulations for SPWM (Layer 2 — Training).
+Pure, Composable Loss Formulations for SpikeWM (Layer 2 — Training).
 
 Single source of truth for:
 - compute_representation_loss (Phase 0 grounded articulated representation losses)
-- compute_m1_loss (Phase 1 action-conditioned M1 rollout, closed-loop BPTT, kinematic & critic losses)
-- compute_critic_mc_loss & decompose_latent_loss
+- compute_m1_loss (Phase 1 action-conditioned M1 rollout, closed-loop BPTT & kinematic losses)
+- decompose_latent_loss
 - PredictorLoss (representation keypoint/decoder MSE + rollout kinematic MSE)
 - SPWMLoss (unified facade for phase training)
 - _frozen context manager for temporary parameter freezing
@@ -49,47 +49,6 @@ def decompose_latent_loss(
         "loss_pos_latent": loss_pos_latent,
         "loss_vel_latent": loss_vel_latent,
     }
-
-
-def compute_critic_mc_loss(
-    critic: nn.Module,
-    physical_decoder: nn.Module,
-    fk: nn.Module,
-    pred_latents: torch.Tensor,
-    target_latents: torch.Tensor,
-    gamma: float = 0.95,
-    w_rot_critic: float = 1.0,
-) -> torch.Tensor:
-    """Computes Monte Carlo discounted cost-to-go MSE loss for LatentCritic with geodesic rotation error.
-
-    Target value backward recursion: V_target_t = step_cost_t + gamma * V_target_{t+1},
-    where step_cost_t = pos_err_t + w_rot_critic * rot_err_t.
-    """
-    with torch.no_grad():
-        jc = physical_decoder.joint_count
-        pred_q = physical_decoder(pred_latents.detach())[..., :jc]
-        tgt_q = physical_decoder(target_latents.detach())[..., :jc]
-        pred_ee_homo = fk.forward_homogeneous(pred_q)
-        tgt_ee_homo = fk.forward_homogeneous(tgt_q)
-        pred_ee = pred_ee_homo[..., :3, 3]
-        tgt_ee = tgt_ee_homo[..., :3, 3]
-        pos_err = torch.norm(pred_ee - tgt_ee, p=2, dim=-1)  # [B, H]
-
-        pred_R = pred_ee_homo[..., :3, :3]
-        tgt_R = tgt_ee_homo[..., :3, :3]
-        trace = torch.diagonal(torch.matmul(pred_R.transpose(-1, -2), tgt_R), dim1=-2, dim2=-1).sum(-1)
-        cos_theta = torch.clamp((trace - 1.0) / 2.0, -1.0, 1.0)
-        rot_err = 1.0 - cos_theta
-
-        step_cost = pos_err + float(w_rot_critic) * rot_err  # [B, H]
-        v_target = torch.zeros_like(step_cost)
-        v_next = torch.zeros_like(step_cost[:, 0])
-        for t in range(step_cost.shape[1] - 1, -1, -1):
-            v_next = step_cost[:, t] + float(gamma) * v_next
-            v_target[:, t] = v_next
-
-    predicted_v = critic(pred_latents.detach()).squeeze(-1)  # [B, H]
-    return F.mse_loss(predicted_v, v_target.detach())
 
 
 def _decoded_kinematic_temporal_loss(
@@ -204,7 +163,6 @@ def compute_m1_loss(
     m1_traj: torch.Tensor,
     target_latents: torch.Tensor,
     q_dim: int,
-    critic: nn.Module,
     physical_decoder: Optional[nn.Module],
     fk: nn.Module,
     flags_rollout: Optional[torch.Tensor] = None,
@@ -213,17 +171,14 @@ def compute_m1_loss(
     target_kin: Optional[torch.Tensor] = None,
     joint_count: int = J,
     dt: float = 0.05,
-    curriculum_phase: int = 1,
-    gamma: float = 0.95,
     lambda_latent: float = 1.0,
     lambda_position: float = 1.0,
     lambda_velocity: float = 1.5,
-    lambda_critic: float = 0.2,
     cartesian_weight: float = 40.0,
     ee_rot_weight: float = 0.5,
     lambda_kinematic_smooth: float = 0.5,
 ) -> Dict[str, torch.Tensor]:
-    """Computes Phase 1 (M1) latent rollout, closed-loop mixed BPTT, kinematic, and critic losses."""
+    """Computes Phase 1 (M1) latent rollout, closed-loop mixed BPTT, and kinematic losses."""
     B, horizon, z_dim = m1_traj.shape
     step_weights = torch.ones_like(m1_traj[..., :1])
     vel_step_weights = torch.ones_like(m1_traj[..., :1])
@@ -239,9 +194,6 @@ def compute_m1_loss(
     vel_diff_sq = (m1_traj[..., q_dim:] - target_latents[..., q_dim:]) ** 2
     loss_pos = (step_weights * pos_diff_sq).mean()
     loss_vel = (vel_step_weights * vel_diff_sq).mean()
-    loss_critic = compute_critic_mc_loss(
-        critic, physical_decoder, fk, m1_traj.detach(), target_latents, gamma=gamma
-    )
 
     if cl_pred is not None and cl_target is not None and cl_pred.numel() > 0:
         cl_flat_pred = cl_pred.reshape(-1, z_dim)
@@ -256,12 +208,7 @@ def compute_m1_loss(
         v_diff = (mixed_pred[..., q_dim:] - mixed_target[..., q_dim:]) ** 2
         loss_pos = (mixed_pos_w * p_diff).mean()
         loss_vel = (mixed_vel_w * v_diff).mean()
-        cl_critic_loss = compute_critic_mc_loss(
-            critic, physical_decoder, fk, cl_pred.detach(), cl_target, gamma=gamma
-        )
-        loss_critic = 0.5 * (loss_critic + cl_critic_loss)
 
-    w_critic = float(lambda_critic) * (5.0 if curriculum_phase >= 3 else 1.0)
     loss_m1_latent = float(lambda_latent) * (
         float(lambda_position) * loss_pos + float(lambda_velocity) * loss_vel
     )
@@ -286,13 +233,11 @@ def compute_m1_loss(
         )
 
     loss_m1_total = loss_m1_latent + 1.0 * loss_kin_m1
-    total_loss = loss_m1_total + w_critic * loss_critic
     return {
-        "total_loss": total_loss,
+        "total_loss": loss_m1_total,
         "loss_m1": loss_m1_total,
         "loss_m1_latent": loss_m1_latent,
         "loss_kin_m1": loss_kin_m1,
-        "loss_critic": loss_critic,
         "loss_position": loss_pos,
         "loss_velocity": loss_vel,
     }
@@ -340,7 +285,6 @@ def compute_contact_kinematic_loss(
     target_kin: torch.Tensor,
     q_dim: int,
     joint_count: int,
-    critic: nn.Module,
     physical_decoder: nn.Module,
     fk: nn.Module,
     step_weights: torch.Tensor,
@@ -356,12 +300,8 @@ def compute_contact_kinematic_loss(
     w_rot_geo: float = 15.0,
     w_rot_frob: float = 0.0,
     w_smooth: float = 1.0,
-    w_critic: float = 0.25,
-    gamma: float = 0.95,
-    w_rot_critic: float = 1.0,
-    compute_critic: bool = False,
 ) -> Tuple[torch.Tensor, Dict[str, float]]:
-    """Compute contact-window and wrist-weighted latent, SE(3) FK, geodesic SO(3), and critic losses."""
+    """Compute contact-window and wrist-weighted latent, SE(3) FK, and geodesic SO(3) losses."""
     if len(joint_vel_weights) != joint_count:
         raise ValueError(
             f"joint_vel_weights length ({len(joint_vel_weights)}) must equal joint_count ({joint_count})."
@@ -411,19 +351,7 @@ def compute_contact_kinematic_loss(
         + float(w_smooth) * loss_smooth
     )
 
-    loss_critic = torch.zeros((), device=m1_traj.device, dtype=m1_traj.dtype)
-    if compute_critic and w_critic > 0.0:
-        loss_critic = compute_critic_mc_loss(
-            critic=critic,
-            physical_decoder=physical_decoder,
-            fk=fk,
-            pred_latents=m1_traj.detach(),
-            target_latents=target_latents,
-            gamma=gamma,
-            w_rot_critic=w_rot_critic,
-        )
-
-    total = loss_latent + loss_kin + float(w_critic) * loss_critic
+    total = loss_latent + loss_kin
     stats = {
         "total": float(total.item()),
         "latent": float(loss_latent.item()),
@@ -431,7 +359,6 @@ def compute_contact_kinematic_loss(
         "ee_cm": float(ee_dist.mean().item() * 100.0),
         "rot_geo": float(rot_geo.mean().item()),
         "vel_mse": float(((pred_p - tgt_p) ** 2).mean().item()),
-        "critic": float(loss_critic.item()),
     }
     return total, stats
 
@@ -566,7 +493,6 @@ class SPWMLoss(nn.Module):
         lambda_kinematic: float = 5.0,
         lambda_derivative: float = 1.0,
         lambda_smoothness: float = 0.1,
-        lambda_critic: float = 0.2,
         cartesian_weight: float = 40.0,
         ee_rot_weight: float = 0.5,
         lambda_kinematic_smooth: float = 0.5,
@@ -585,7 +511,6 @@ class SPWMLoss(nn.Module):
         self.lambda_kinematic = float(lambda_kinematic)
         self.lambda_derivative = float(lambda_derivative)
         self.lambda_smoothness = float(lambda_smoothness)
-        self.lambda_critic = float(lambda_critic)
         self.cartesian_weight = float(cartesian_weight)
         self.ee_rot_weight = float(ee_rot_weight)
         self.lambda_kinematic_smooth = float(lambda_kinematic_smooth)
@@ -613,7 +538,6 @@ class SPWMLoss(nn.Module):
             lambda_kinematic=cfg.lambda_kinematic,
             lambda_derivative=cfg.lambda_derivative,
             lambda_smoothness=cfg.lambda_smoothness,
-            lambda_critic=cfg.lambda_critic,
             cartesian_weight=cfg.cartesian_weight,
             ee_rot_weight=cfg.ee_rot_weight,
             lambda_kinematic_smooth=cfg.lambda_kinematic_smooth,
@@ -664,7 +588,6 @@ class SPWMLoss(nn.Module):
         m1_traj: torch.Tensor,
         target_latents: torch.Tensor,
         q_dim: int,
-        critic: nn.Module,
         physical_decoder: Optional[nn.Module],
         fk: nn.Module,
         flags_rollout: Optional[torch.Tensor] = None,
@@ -673,14 +596,11 @@ class SPWMLoss(nn.Module):
         target_kin: Optional[torch.Tensor] = None,
         joint_count: int = J,
         dt: float = 0.05,
-        curriculum_phase: int = 1,
-        gamma: float = 0.95,
     ) -> Dict[str, torch.Tensor]:
         return compute_m1_loss(
             m1_traj=m1_traj,
             target_latents=target_latents,
             q_dim=q_dim,
-            critic=critic,
             physical_decoder=physical_decoder,
             fk=fk,
             flags_rollout=flags_rollout,
@@ -689,12 +609,9 @@ class SPWMLoss(nn.Module):
             target_kin=target_kin,
             joint_count=joint_count,
             dt=dt,
-            curriculum_phase=curriculum_phase,
-            gamma=gamma,
             lambda_latent=self.lambda_latent,
             lambda_position=self.lambda_position,
             lambda_velocity=self.lambda_velocity,
-            lambda_critic=self.lambda_critic,
             cartesian_weight=self.cartesian_weight,
             ee_rot_weight=self.ee_rot_weight,
             lambda_kinematic_smooth=self.lambda_kinematic_smooth,
@@ -711,7 +628,6 @@ __all__ = [
     "_frozen",
     "compute_contact_kinematic_loss",
     "compute_contact_step_weights",
-    "compute_critic_mc_loss",
     "compute_geodesic_so3_loss",
     "compute_m1_loss",
     "compute_representation_loss",

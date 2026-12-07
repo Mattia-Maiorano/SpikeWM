@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "spwm"
 dynamic = ["version"]
-description = "SPWM: Spiking Predictive World Model for 3D Articulated Manipulation with Active Perception and 4-Layer Strict Contracts"
+description = "SpikeWM: Decoupled Spiking World Model for 3D Articulated Manipulation with Active Perception and 4-Layer Strict Contracts"
 authors = [
     { name = "Mattia Maiorano" }
 ]

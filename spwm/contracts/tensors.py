@@ -1,5 +1,5 @@
 """
-Layer 0 Tensor & Phase-Space Mathematical Contracts for SPWM.
+Layer 0 Tensor & Phase-Space Mathematical Contracts for SpikeWM.
 Enforces strict runtime dimensionality, rank, finiteness, and action-conditioned phase-space invariants.
 Zero external dependencies outside Python stdlib and PyTorch.
 """

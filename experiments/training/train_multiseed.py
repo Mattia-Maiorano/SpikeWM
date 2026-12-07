@@ -439,7 +439,7 @@ def plot_multiseed_errorbars(stats: Dict[str, Any], horizons: List[int], save_pa
     pos_means = np.array([stats["position_mse"][h][0] for h in horizons])
     pos_stds = np.array([stats["position_mse"][h][1] for h in horizons])
 
-    ax1.plot(h_arr, pos_means, "o-", color="#2ecc71", linewidth=2.5, markersize=7, label="SPWM Mean Pos MSE")
+    ax1.plot(h_arr, pos_means, "o-", color="#2ecc71", linewidth=2.5, markersize=7, label="SpikeWM Mean Pos MSE")
     ax1.fill_between(h_arr, np.maximum(0, pos_means - pos_stds), pos_means + pos_stds, color="#2ecc71", alpha=0.25, label="±1σ Confidence Band")
     ax1.errorbar(h_arr, pos_means, yerr=pos_stds, fmt="none", ecolor="#27ae60", elinewidth=1.5, capsize=4)
 
@@ -454,7 +454,7 @@ def plot_multiseed_errorbars(stats: Dict[str, Any], horizons: List[int], save_pa
     vel_means = np.array([stats["velocity_mse"][h][0] for h in horizons])
     vel_stds = np.array([stats["velocity_mse"][h][1] for h in horizons])
 
-    ax2.plot(h_arr, vel_means, "s-", color="#3498db", linewidth=2.5, markersize=7, label="SPWM Mean Vel MSE")
+    ax2.plot(h_arr, vel_means, "s-", color="#3498db", linewidth=2.5, markersize=7, label="SpikeWM Mean Vel MSE")
     ax2.fill_between(h_arr, np.maximum(0, vel_means - vel_stds), vel_means + vel_stds, color="#3498db", alpha=0.25, label="±1σ Confidence Band")
     ax2.errorbar(h_arr, vel_means, yerr=vel_stds, fmt="none", ecolor="#2980b9", elinewidth=1.5, capsize=4)
 

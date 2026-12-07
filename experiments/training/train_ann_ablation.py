@@ -1,12 +1,12 @@
 """
 Non-Spiking SNN Ablation Benchmark Runner (DOSSIER Section 6.2 — Full Production Regime).
 
-Puts ANN-Rate (Ablation) and SNN-ALIF (SPWM) under the EXACT same training regime:
+Puts ANN-Rate (SpikeWM-Rate Ablation) and SNN-ALIF (SpikeWM) under the EXACT same training regime:
 1. Canonical 4,000 trajectories dataset (3,200 train, 400 val, 400 test, sequence length 105, batch size 32).
 2. Phase 0 Representation alignment: adapts ContinuousRateDynamics to continuous rate inputs sigma(m_t).
 3. Phase 1 M1 Latent Predictor Training: autoregressive unrolling over horizon H=50 with Active Perception
    sensory injection, trained for 70-80 epochs (or until validation loss reaches a real plateau with early stopping).
-4. SNN-ALIF Reference: Uses the canonical SPWM production model trained for 78 epochs to convergence (val score 0.00204).
+4. SNN-ALIF Reference: Uses the canonical SpikeWM production model trained for 78 epochs to convergence (val score 0.00204).
 5. Comprehensive multi-horizon evaluation on the unseen test set across H in {1, 5, 10, 25, 50, 100}.
 6. Publication-ready side-by-side performance table, degradation curves, and convergence diagnostics.
 """
@@ -351,9 +351,9 @@ def main() -> None:
     parser.add_argument("--weight-decay", type=float, default=1e-4, help="Weight decay (default: 1e-4)")
     parser.add_argument("--device", type=str, default=None, help="Device (cpu, mps, cuda)")
     parser.add_argument("--seed", type=int, default=42, help="Random seed (default: 42)")
-    parser.add_argument("--output-dir", type=str, default="results/ann_ablation", help="Output directory")
-    parser.add_argument("--prod-m1-dir", type=Path, default=Path("results/spwm_v0_12_4_train_m1"), help="Production M1 directory")
-    parser.add_argument("--prod-rep-dir", type=Path, default=Path("results/spwm_v0_12_4_train_representation"), help="Production representation directory")
+    parser.add_argument("--output-dir", type=str, default="results/v0.16.2_parity", help="Output directory")
+    parser.add_argument("--prod-m1-dir", type=Path, default=Path("results/v0.16.2_parity/spwm_seed42"), help="Production M1 directory")
+    parser.add_argument("--prod-rep-dir", type=Path, default=Path("results/v0.16.2_parity/spwm_seed42"), help="Production representation directory")
     parser.add_argument("--eval-only", action="store_true", help="Skip training and evaluate saved checkpoint")
     args = parser.parse_args()
 

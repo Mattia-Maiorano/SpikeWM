@@ -1,5 +1,5 @@
 """
-Streamlined Scientific Visualizer for SPWM.
+Streamlined Scientific Visualizer for SpikeWM.
 Produces clean, publication-ready figures without deprecated baseline comparisons.
 """
 
@@ -400,7 +400,7 @@ def plot_multi_step_degradation(
     pos_errors: Optional[Dict[int, float]] = None,
     vel_errors: Optional[Dict[int, float]] = None,
     latent_errors: Optional[Dict[int, float]] = None,
-    label: str = "SPWM",
+    label: str = "SpikeWM",
 ) -> None:
     set_paper_style()
     fig, ax = plt.subplots(figsize=(8, 5))
@@ -457,7 +457,7 @@ def plot_physical_rollout_degradation(
     relative: bool = True,
     pos_span: Optional[float] = 2.0,
     vel_span: Optional[float] = 2.0,
-    label: str = "SPWM",
+    label: str = "SpikeWM",
 ) -> None:
     """
     Plots multi-step physical kinematic degradation (position & velocity error) vs horizon.
@@ -519,7 +519,7 @@ def plot_latent_rollout_degradation(
     p_errors: Optional[Dict[int, float]] = None,
     save_path: Union[str, Path] = "figures/latent_rollout_degradation.png",
     relative: bool = True,
-    label: str = "SPWM",
+    label: str = "SpikeWM",
 ) -> None:
     """
     Plots multi-step latent state rollout degradation vs horizon.
@@ -624,7 +624,7 @@ def plot_ablation_comparison(results: Dict[str, float], save_path: Union[str, Pa
     names = list(results.keys())
     scores = list(results.values())
 
-    colors = ["#2563EB" if "spwm" in n.lower() else "#94A3B8" for n in names]
+    colors = ["#2563EB" if ("spwm" in n.lower() or "spikewm" in n.lower()) else "#94A3B8" for n in names]
     ax.barh(names, scores, color=colors)
     ax.set_title("Ablation Study Comparison (Rollout MSE H=10)")
     ax.set_xlabel("MSE (Lower is better)")

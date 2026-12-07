@@ -1,5 +1,5 @@
 """
-Standardized benchmark evaluation for SPWM.
+Standardized benchmark evaluation for SpikeWM.
 Evaluates world models across varying prediction horizons (H = 1, 5, 10, 25, 50, 100),
 quantifying autonomous rollout MAE, drift ratio, and physical kinematic accuracy.
 """

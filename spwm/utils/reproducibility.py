@@ -1,5 +1,5 @@
 """
-Reproducibility utilities for SPWM.
+Reproducibility utilities for SpikeWM.
 Ensures deterministic seeding across Python, NumPy, PyTorch, and accelerator backends.
 """
 

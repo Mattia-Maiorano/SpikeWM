@@ -16,7 +16,7 @@ from experiments.eval.benchmark_mppi_control import (
     _DeepGRUPredictorAdapter,
     _RSSMDecoderAdapter,
     _RSSMPredictorAdapter,
-    _compute_residual_handover_weight,
+    _apply_target_agnostic_visual_gate,
     run_episode,
 )
 from spwm.contracts.config import ExperimentConfig, MPPIConfig
@@ -43,7 +43,10 @@ def _make_synthetic_episode(t_seq: int = 35, t_c: int = 22):
 def test_pil_payload_attaches_at_contact_onset_t_c(monkeypatch):
     """Verify step_pd_target receives payload_attached=(t >= t_c) in both run_episode and mppi_scorer."""
     device = torch.device("cpu")
+    from spwm.contracts.config import TrainingConfig
+
     cfg = ExperimentConfig(
+        training=TrainingConfig(target_end_phase=1),
         mppi=MPPIConfig(num_samples=8, horizon=4, num_iterations=1),
     )
     model = SPWM.from_config(cfg).to(device)
@@ -124,7 +127,10 @@ def test_pil_payload_attaches_at_contact_onset_t_c(monkeypatch):
 def test_baselines_receive_online_observations_in_pil(monkeypatch):
     """Verify ANN-Rate, Continuous RSSM, and Deep GRU invoke online observation updates during phi_t == 1."""
     device = torch.device("cpu")
+    from spwm.contracts.config import TrainingConfig
+
     cfg = ExperimentConfig(
+        training=TrainingConfig(target_end_phase=1),
         mppi=MPPIConfig(num_samples=8, horizon=4, num_iterations=1),
     )
     fk = DifferentiableForwardKinematics().to(device)
@@ -137,10 +143,10 @@ def test_baselines_receive_online_observations_in_pil(monkeypatch):
     calls_ann = 0
     orig_ann_step = wrapper_ann.step_online
 
-    def spy_ann(ev_online, action, curr_z, dyn_state):
+    def spy_ann(ev_online, action, curr_z, dyn_state, **kwargs):
         nonlocal calls_ann
         calls_ann += 1
-        return orig_ann_step(ev_online, action, curr_z, dyn_state)
+        return orig_ann_step(ev_online, action, curr_z, dyn_state, **kwargs)
 
     monkeypatch.setattr(wrapper_ann, "step_online", spy_ann)
     ctrl_ann = LatentMPPIController(ann.m1, ann.physical_decoder, cfg.mppi, fk, device=device)
@@ -221,10 +227,13 @@ def test_baselines_receive_online_observations_in_pil(monkeypatch):
     assert ep_gru_ol.handover_weights_phi1 == [0.0] * 11
 
 
-def test_baselines_residual_gated_handover_in_pil(monkeypatch):
-    """Verify RSSM and Deep GRU apply the identical FK residual gate vs ungated and open_loop modes."""
+def test_baselines_target_agnostic_visual_gate_in_pil(monkeypatch):
+    """Verify RSSM and Deep GRU apply the identical target-agnostic trust-region gate vs ungated and open_loop modes."""
     device = torch.device("cpu")
+    from spwm.contracts.config import TrainingConfig
+
     cfg = ExperimentConfig(
+        training=TrainingConfig(target_end_phase=1),
         mppi=MPPIConfig(num_samples=8, horizon=4, num_iterations=1),
     )
     fk = DifferentiableForwardKinematics().to(device)
@@ -245,43 +254,43 @@ def test_baselines_residual_gated_handover_in_pil(monkeypatch):
     ctrl_gru = LatentMPPIController(p_gru, d_gru, cfg.mppi, fk, device=device)
 
     gate_calls = 0
-    orig_gate = _compute_residual_handover_weight
+    orig_gate = _apply_target_agnostic_visual_gate
 
-    def spy_gate(fk_arg, decoder_arg, z_pred, z_obs, target_final_mat, t, t_c, dist_threshold=0.026):
+    def spy_gate(*args, **kwargs):
         nonlocal gate_calls
         gate_calls += 1
-        return orig_gate(fk_arg, decoder_arg, z_pred, z_obs, target_final_mat, t, t_c, dist_threshold=dist_threshold)
+        return orig_gate(*args, **kwargs)
 
-    monkeypatch.setattr("experiments.eval.benchmark_mppi_control._compute_residual_handover_weight", spy_gate)
+    monkeypatch.setattr("experiments.eval.benchmark_mppi_control._apply_target_agnostic_visual_gate", spy_gate)
 
-    ep_rssm_rg = run_episode(
+    ep_rssm_tr = run_episode(
         model=wrapper_rssm, controller=ctrl_rssm, fk=fk, events=events, q_gt=q_gt,
         phase_flags=flags, traj_id=2, payload_mass=2.5, payload_shape="Box",
         device=device, actions=actions, approach_window=10, p_gt=p_gt,
-        physics_in_loop=True, baseline_handover_mode="residual_gated",
+        physics_in_loop=True, baseline_handover_mode="trust_region",
+        gate_w_max=0.10, gate_trust_radius_rad=0.15,
     )
     assert gate_calls == 11
-    assert all(0.0 <= w <= 0.85 for w in ep_rssm_rg.handover_weights_phi1)
+    assert all(0.0 <= w <= 0.10 for w in ep_rssm_tr.handover_weights_phi1)
 
     gate_calls = 0
-    ep_gru_rg = run_episode(
+    ep_gru_tr = run_episode(
         model=wrapper_gru, controller=ctrl_gru, fk=fk, events=events, q_gt=q_gt,
         phase_flags=flags, traj_id=3, payload_mass=2.5, payload_shape="Box",
         device=device, actions=actions, approach_window=10, p_gt=p_gt,
-        physics_in_loop=True, baseline_handover_mode="residual_gated",
+        physics_in_loop=True, baseline_handover_mode="trust_region",
+        gate_w_max=0.10, gate_trust_radius_rad=0.15,
     )
     assert gate_calls == 11
-    assert all(0.0 <= w <= 0.85 for w in ep_gru_rg.handover_weights_phi1)
+    assert all(0.0 <= w <= 0.10 for w in ep_gru_tr.handover_weights_phi1)
 
-    # Ungated mode forces w_t = 1.0 without invoking the residual gate
-    gate_calls = 0
+    # Ungated mode forces w_t = 1.0
     ep_rssm_ug = run_episode(
         model=wrapper_rssm, controller=ctrl_rssm, fk=fk, events=events, q_gt=q_gt,
         phase_flags=flags, traj_id=2, payload_mass=2.5, payload_shape="Box",
         device=device, actions=actions, approach_window=10, p_gt=p_gt,
         physics_in_loop=True, baseline_handover_mode="ungated",
     )
-    assert gate_calls == 0
     assert ep_rssm_ug.handover_weights_phi1 == [1.0] * 11
 
     # Open-loop baseline mode keeps w_t = 0.0

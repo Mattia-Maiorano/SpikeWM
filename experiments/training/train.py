@@ -1,5 +1,5 @@
 """
-Main Training Entrypoint for SPWM.
+Main Training Entrypoint for SpikeWM.
 Streamlined, config-first Single Source of Truth with immutable ExperimentConfig
 and scoped strict checkpoint loading (`model.pt`) across Representation -> M1 phases.
 
@@ -45,7 +45,7 @@ from spwm.utils.reproducibility import set_seed
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Train SPWM with immutable typed config schema.")
+    parser = argparse.ArgumentParser(description="Train SpikeWM with immutable typed config schema.")
     parser.add_argument(
         "--config",
         type=str,

@@ -1,5 +1,5 @@
 """
-SPWM: Spiking Predictive World Model.
+SpikeWM: Decoupled Spiking World Model (package: `spwm`).
 A modular, reproducible, neuromorphic recurrent state-space world model.
 """
 

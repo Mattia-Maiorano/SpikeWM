@@ -1,5 +1,5 @@
 """
-Automated Ablation Study Runner for SPWM.
+Automated Ablation Study Runner for SpikeWM.
 Executes systematic architectural and learning ablations using immutable ExperimentConfig overrides.
 
 Usage:
@@ -67,7 +67,7 @@ def run_single_ablation(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run SPWM systematic ablation studies.")
+    parser = argparse.ArgumentParser(description="Run SpikeWM systematic ablation studies.")
     parser.add_argument("--base-config", type=str, default=None, help="Base config path or YAML")
     parser.add_argument("--epochs", type=int, default=8, help="Epochs per ablation run")
     parser.add_argument("--device", type=str, default=None, help="Device")
@@ -90,7 +90,7 @@ def main() -> None:
     dataloaders = create_dataloaders_from_config(base_cfg)
 
     ablation_matrix = {
-        "Full SPWM (Nominal)": base_cfg,
+        "Full SpikeWM (Nominal)": base_cfg,
         "Ablation A: Fast Memory Only": replace(
             base_cfg, memory=replace(base_cfg.memory, betas=(0.90, 0.90))
         ),

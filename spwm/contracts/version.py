@@ -15,7 +15,7 @@ from typing import Optional, Tuple, Union
 
 @dataclass(frozen=True)
 class VersionSolver:
-    """Global Version Solver for SPWM.
+    """Global Version Solver for SpikeWM (legacy artifact prefix 'SPWM').
 
     Encapsulates version resolution based upon (version, minor, patch),
     providing strict validation and standardized representations:
@@ -208,7 +208,7 @@ __all__ = [
 
 def main(argv: Optional[list[str]] = None) -> None:
     """CLI Entrypoint for shell scripts and external queries."""
-    parser = argparse.ArgumentParser(description="Global Version Solver for SPWM.")
+    parser = argparse.ArgumentParser(description="Global Version Solver for SpikeWM.")
     parser.add_argument(
         "--format",
         choices=[

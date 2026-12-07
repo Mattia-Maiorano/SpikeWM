@@ -2,7 +2,7 @@
 Non-World-Model & Classical Control Baselines (50-Episode PIL Benchmark).
 
 Implements and evaluates two grounded non-world-model baselines on the exact same
-50 canonical PIL test episodes ([3600, 3649]) used for SPWM:
+50 canonical PIL test episodes ([3600, 3649]) used for SpikeWM:
   (a) Fixed-Gain Cartesian/Joint Jacobian-IK + PD Controller calibrated to the
       mean training payload mass (2.85 kg) without online inertia adaptation.
   (b) Reactive Behavior Cloning (BC) Policy (~318k params, EventEncoder + GRU
@@ -174,8 +174,17 @@ def eval_pil_baseline(
     bc_policy: ReactiveBCPolicy | None = None,
     num_episodes: int = 50,
     unity_env: UnityClosedLoopEnv | None = None,
+    stiffness_mult_scale: float = 1.0,
+    damping_mult_scale: float = 1.0,
 ) -> Dict[str, Any]:
-    """Evaluates Fixed-Gain PD or Reactive BC on the 50 canonical PIL test episodes."""
+    """Evaluates Fixed-Gain PD or Reactive BC in live Unity PhysX 4 PIL."""
+    if unity_env is None:
+        raise ValueError(
+            "Unity PhysX 4 environment (unity_env) is required for eval_pil_baseline; "
+            "legacy Python ODE branch (kp=18.0, kd=0.80) has been deprecated."
+        )
+    from spwm.models.rollout import _suppress_sparse_speckle
+
     records: List[Dict[str, Any]] = []
     mean_calib_mass = 2.85
 
@@ -272,60 +281,36 @@ def eval_pil_baseline(
                 q_curr_t = torch.from_numpy(curr_q_np).to(device)
                 q_des = _compute_se3_jacobian_step(fk, q_curr_t, target_pose_eval)
                 dq_des = np.zeros_like(q_des)
-                if unity_env is not None:
-                    q_cmd = q_des + 4.0 * (q_des - curr_q_np)
-                    u_cmd = np.clip(q_cmd / 3.14, -1.0, 1.0).astype(np.float32)
-                    obs_next = unity_env.step(
-                        action_u_t=u_cmd,
-                        attach_payload=payload_attached,
-                        dq_target=dq_des,
-                        stiffness_mult=(mean_calib_mass / 2.85),
-                        damping_mult=1.0,
-                    )
-                    q_phys_next = obs_next.q_phys
-                    p_phys_next = obs_next.dq_phys
-                    curr_q_np = q_phys_next
-                else:
-                    assert stepper is not None
-                    q_phys_next, p_phys_next, _ = stepper.step_pd_target(
-                        q_des=q_des,
-                        dq_des=dq_des,
-                        payload_attached=payload_attached,
-                        kp=18.0 * (mean_calib_mass / 2.85),
-                        kd=0.80,
-                    )
-                    curr_q_np = stepper.q
+                q_cmd = q_des + 4.0 * (q_des - curr_q_np)
+                u_cmd = np.clip(q_cmd / 3.14, -1.0, 1.0).astype(np.float32)
+                obs_next = unity_env.step(
+                    action_u_t=u_cmd,
+                    attach_payload=payload_attached,
+                    dq_target=dq_des,
+                    stiffness_mult=(mean_calib_mass / 2.85) * float(stiffness_mult_scale),
+                    damping_mult=float(damping_mult_scale),
+                )
+                q_phys_next = obs_next.q_phys
+                p_phys_next = obs_next.dq_phys
+                curr_q_np = q_phys_next
             elif mode == "bc" and bc_policy is not None and h_bc is not None:
                 with torch.no_grad():
-                    if unity_env is not None:
-                        ev_in = curr_ev_t
-                    else:
-                        assert ev_stream is not None and stepper is not None
-                        ev_in = ev_stream.step(stepper.q).to(device) if t > t_start else events[:, t_start]
+                    ev_in = _suppress_sparse_speckle(curr_ev_t)
                     u_bc, h_bc = bc_policy.step(ev_in, prev_u.unsqueeze(0), h_bc)
                     prev_u = u_bc[0]
                     q_des = (u_bc[0].detach().cpu().numpy() * 3.14).astype(np.float32)
                     dq_des = np.zeros_like(q_des)
-                if unity_env is not None:
-                    q_cmd = q_des + 4.0 * (q_des - curr_q_np)
-                    u_cmd = np.clip(q_cmd / 3.14, -1.0, 1.0).astype(np.float32)
-                    obs_next = unity_env.step(
-                        action_u_t=u_cmd,
-                        attach_payload=payload_attached,
-                        dq_target=dq_des,
-                    )
-                    q_phys_next = obs_next.q_phys
-                    p_phys_next = obs_next.dq_phys
-                    curr_q_np = q_phys_next
-                    curr_ev_t = obs_next.events.to(device)
-                else:
-                    assert stepper is not None
-                    q_phys_next, p_phys_next, _ = stepper.step_pd_target(
-                        q_des=q_des,
-                        dq_des=dq_des,
-                        payload_attached=payload_attached,
-                    )
-                    curr_q_np = stepper.q
+                q_cmd = q_des + 4.0 * (q_des - curr_q_np)
+                u_cmd = np.clip(q_cmd / 3.14, -1.0, 1.0).astype(np.float32)
+                obs_next = unity_env.step(
+                    action_u_t=u_cmd,
+                    attach_payload=payload_attached,
+                    dq_target=dq_des,
+                )
+                q_phys_next = obs_next.q_phys
+                p_phys_next = obs_next.dq_phys
+                curr_q_np = q_phys_next
+                curr_ev_t = obs_next.events.to(device)
             else:
                 raise ValueError(f"Unsupported baseline mode: {mode}")
             latencies.append((time.perf_counter() - t0) * 1000.0)
@@ -364,7 +349,9 @@ def eval_pil_baseline(
             "mean_latency_ms": float(np.mean(latencies)),
         })
 
-    return _summarize_episodes(records, mode)
+    summary = _summarize_episodes(records, mode)
+    summary["episodes"] = records
+    return summary
 
 
 def train_bc_policy(
@@ -450,8 +437,8 @@ def train_bc_policy(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Non-World-Model & Classical Control PIL Baselines.")
-    parser.add_argument("--config", type=str, default="results/spwm_v0_12_4_train_m1/config.yaml")
-    parser.add_argument("--output-dir", type=str, default="results/baselines/classical_and_bc_pil")
+    parser.add_argument("--config", type=str, default="configs/train_m1.yaml")
+    parser.add_argument("--output-dir", type=str, default="results/baselines/seed_42/classical_and_bc_pil")
     parser.add_argument("--bc-epochs", type=int, default=50)
     parser.add_argument("--bc-checkpoint", type=str, default=None)
     parser.add_argument("--num-episodes", type=int, default=50)

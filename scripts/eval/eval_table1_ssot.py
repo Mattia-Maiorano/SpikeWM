@@ -1,7 +1,7 @@
 """
 SSOT Table 1 & Figure 2 Open-Loop Rollout Evaluator (N=400 Test Trajectories).
 
-Evaluates all frozen checkpoints (SPWM, ANN-Rate, Continuous RSSM, Deep GRU, Continuous ConvLSTM)
+Evaluates all frozen checkpoints (SpikeWM, SpikeWM-Rate/ANN-Rate, Continuous RSSM, Deep GRU, Continuous ConvLSTM)
 on the exact N=400 unseen test split [3600, 3999] with t_start=4, horizon=100.
 Logs mean and std across trajectories into comparative_metrics_v0_12_4.json
 and saves per-step L2 rollout error curves for Figure 2.
@@ -145,7 +145,7 @@ def _aggregate_multiseed_rollout(
 
 
 def main() -> None:
-    cfg = ExperimentConfig.load("results/spwm_v0_12_4_train_m1/config.yaml")
+    cfg = ExperimentConfig.load("configs/train_m1.yaml")
     device = torch.device("cpu")
     ds_test = EventWorldDataset(list(range(3600, 4000)), dataset_dir=Path("sim/ExportedTrajectories"))
     loader = DataLoader(ds_test, batch_size=32, shuffle=False)
@@ -153,9 +153,9 @@ def main() -> None:
 
     # 1. SPWM (Seeds 42, 101, 2024)
     spwm_ckpts = {
-        42: Path("results/spwm_v0_12_4_train_m1/model.pt"),
-        101: Path("results/multiseed/seed_101_m1/model.pt"),
-        2024: Path("results/multiseed/seed_2024_m1/model.pt"),
+        42: Path("results/v0.16.2_parity/spwm_seed42/checkpoint_phase_4.pt"),
+        101: Path("results/v0.16.2_parity/spwm_seed101/checkpoint_phase_4.pt"),
+        2024: Path("results/v0.16.2_parity/spwm_seed2024/checkpoint_phase_4.pt"),
     }
     spwm_per_seed: Dict[int, Dict[str, Any]] = {}
     for seed, ckpt_path in spwm_ckpts.items():
@@ -165,19 +165,17 @@ def main() -> None:
             res = evaluate_model_rollout(spwm, loader, device, horizons)
             res["parameter_count"] = sum(p.numel() for p in spwm.parameters())
             res["active_inference_params"] = res["parameter_count"] - sum(
-                p.numel() for n, p in spwm.named_parameters() if n.startswith("critic.") or n.endswith("W_vel.weight")
+                p.numel() for n, p in spwm.named_parameters() if n.endswith("W_vel.weight")
             )
             spwm_per_seed[seed] = res
     spwm_res = _aggregate_multiseed_rollout(spwm_per_seed, horizons)
 
     # 2. ANN-Rate (Seeds 42, 101, 2024)
     ann_ckpts = {
-        42: Path("results/ann_ablation/seed_42_m1/model.pt"),
-        101: Path("results/ann_ablation/seed_101_m1/model.pt"),
-        2024: Path("results/ann_ablation/seed_2024_m1/model.pt"),
+        42: Path("results/v0.16.2_parity/ann_rate_seed42/checkpoint_phase_4.pt"),
+        101: Path("results/v0.16.2_parity/ann_rate_seed101/checkpoint_phase_4.pt"),
+        2024: Path("results/v0.16.2_parity/ann_rate_seed2024/checkpoint_phase_4.pt"),
     }
-    if not ann_ckpts[42].is_file():
-        ann_ckpts[42] = Path("results/ann_ablation/ann_rate_m1/model.pt")
     ann_per_seed: Dict[int, Dict[str, Any]] = {}
     for seed, ckpt_path in ann_ckpts.items():
         if ckpt_path.is_file():
@@ -186,16 +184,16 @@ def main() -> None:
             res = evaluate_model_rollout(ann, loader, device, horizons)
             res["parameter_count"] = sum(p.numel() for p in ann.parameters())
             res["active_inference_params"] = res["parameter_count"] - sum(
-                p.numel() for n, p in ann.named_parameters() if n.startswith("critic.") or n.endswith("W_vel.weight")
+                p.numel() for n, p in ann.named_parameters() if n.endswith("W_vel.weight")
             )
             ann_per_seed[seed] = res
     ann_res = _aggregate_multiseed_rollout(ann_per_seed, horizons)
 
     # 3. Continuous RSSM (Seeds 42, 101, 2024)
     rssm_ckpts = {
-        42: Path("results/baselines/continuous_rssm/model.pt"),
-        101: Path("results/multiseed_rssm/seed_101/continuous_rssm/model.pt"),
-        2024: Path("results/multiseed_rssm/seed_2024/continuous_rssm/model.pt"),
+        42: Path("results/baselines/seed_42/continuous_rssm/model_pre_dagger_60ep.pt"),
+        101: Path("results/baselines/seed_101/continuous_rssm/model_pre_dagger_60ep.pt"),
+        2024: Path("results/baselines/seed_2024/continuous_rssm/model_pre_dagger_60ep.pt"),
     }
     rssm_per_seed: Dict[int, Dict[str, Any]] = {}
     for seed, ckpt_path in rssm_ckpts.items():
@@ -218,9 +216,9 @@ def main() -> None:
 
     # 4. Deep GRU (Seeds 42, 101, 2024)
     gru_ckpts = {
-        42: Path("results/baselines/deep_gru/model.pt"),
-        101: Path("results/multiseed_rssm/seed_101/deep_gru/model.pt"),
-        2024: Path("results/multiseed_rssm/seed_2024/deep_gru/model.pt"),
+        42: Path("results/baselines/seed_42/deep_gru/model.pt"),
+        101: Path("results/baselines/seed_101/deep_gru/model.pt"),
+        2024: Path("results/baselines/seed_2024/deep_gru/model.pt"),
     }
     gru_per_seed: Dict[int, Dict[str, Any]] = {}
     for seed, ckpt_path in gru_ckpts.items():
@@ -249,18 +247,19 @@ def main() -> None:
         action_dim=cfg.environment.action_dim,
         joint_count=cfg.environment.joint_count,
     ).to(device)
-    conv.load_state_dict(_load_state(Path("results/baselines/continuous_convlstm/model.pt"), device), strict=True)
+    conv.load_state_dict(_load_state(Path("results/baselines/seed_42/continuous_convlstm/model.pt"), device), strict=True)
     conv_res = evaluate_model_rollout(conv, loader, device, horizons)
     conv_res["parameter_count"] = sum(p.numel() for p in conv.parameters())
 
     out = {
-        "SPWM-v0.12.4": spwm_res,
+        "SPWM": spwm_res,
         "ANN-Rate": ann_res,
         "Continuous RSSM": rssm_res,
         "Deep GRU": gru_res,
         "Continuous ConvLSTM": conv_res,
     }
-    out_path = Path("results/spwm_v0_12_4_train_m1/comparative_metrics_v0_12_4.json")
+    out_path = Path("results/unity_pil/phase3b_tables_2_3_4_5/open_loop_table2_eval.json")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(out, indent=2), encoding="utf-8")
     print(f"Wrote {out_path}")
     for name, d in out.items():

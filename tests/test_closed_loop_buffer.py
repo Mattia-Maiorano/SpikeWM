@@ -47,7 +47,7 @@ def test_m1_phase_strategy_mixed_batch():
         environment=EnvironmentConfig(height=32, width=32, joint_count=6, action_dim=6),
         data=DataConfig(sequence_length=15, joint_count=6, action_dim=6),
         model=ModelConfig(in_channels=2, encoder_dim=32, latent_dim=64, q_dim=16, p_dim=48, num_keypoints=8),
-        training=TrainingConfig(mode="train_m1", phase_horizon=4, learning_rate=1e-3),
+        training=TrainingConfig(mode="train_m1", phase_horizon=4, learning_rate=1e-3, target_end_phase=4),
         loss=LossConfig(),
     )
     model = SPWM.from_config(cfg).to(device)
@@ -124,7 +124,7 @@ def test_closed_loop_buffer_trajectories_bptt():
         environment=EnvironmentConfig(height=32, width=32, joint_count=6, action_dim=6),
         data=DataConfig(sequence_length=15, joint_count=6, action_dim=6),
         model=ModelConfig(in_channels=2, encoder_dim=32, latent_dim=64, q_dim=16, p_dim=48, num_keypoints=8),
-        training=TrainingConfig(mode="train_m1", phase_horizon=H, learning_rate=1e-3),
+        training=TrainingConfig(mode="train_m1", phase_horizon=H, learning_rate=1e-3, target_end_phase=4),
         loss=LossConfig(),
     )
     model = SPWM.from_config(cfg).to(device)
@@ -334,7 +334,7 @@ def test_dynamic_learning_rate_phase_4():
     from spwm.training.engine import BaseTrainer
 
     cfg = ExperimentConfig(
-        training=TrainingConfig(mode="train_m1", learning_rate=0.0001, phase_horizon=4)
+        training=TrainingConfig(mode="train_m1", learning_rate=0.0001, phase_horizon=4, target_end_phase=4)
     )
     model = SPWM(latent_dim=32, in_channels=2, height=128, width=128, action_dim=6)
     trainer = BaseTrainer(model=model, cfg=cfg, train_loader=[], val_loader=[], save_dir="/tmp/dummy")

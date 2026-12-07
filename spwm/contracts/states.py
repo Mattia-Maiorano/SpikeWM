@@ -1,5 +1,5 @@
 """
-Layer 0 Immutable State & Output Containers for SPWM.
+Layer 0 Immutable State & Output Containers for SpikeWM.
 Single source of truth for all neural state and step/sequence output structures.
 Contains zero model logic and zero upward imports.
 """
@@ -104,7 +104,7 @@ class PredictorOutput:
 
 @dataclass
 class SPWMState:
-    """Complete recurrent state of the SPWM world model, including action tensor u_t."""
+    """Complete recurrent state of the SpikeWM world model, including action tensor u_t."""
     encoder_states: Optional[Any]
     dynamics_state: DynamicsState
     action: Optional[torch.Tensor] = None  # [B, action_dim] (u_t)
@@ -112,7 +112,7 @@ class SPWMState:
 
 @dataclass
 class SPWMStepOutput:
-    """Output from a single step execution in SPWM."""
+    """Output from a single step execution in SpikeWM."""
     latent: torch.Tensor                        # [B, latent_dim] (z_t)
     predicted_next_latent: torch.Tensor         # [B, latent_dim] (z_hat_(t+1))
     error_neurons: Optional[torch.Tensor]                 # [B, encoder_dim] (epsilon_t = x_t - W_pred z_(t-1))
@@ -125,7 +125,7 @@ class SPWMStepOutput:
 
 @dataclass
 class SPWMSequenceOutput:
-    """Output from a full sequence forward pass in SPWM."""
+    """Output from a full sequence forward pass in SpikeWM."""
     latent_states: torch.Tensor          # [B, T, latent_dim]
     predicted_latents: torch.Tensor      # [B, T, latent_dim]
     prediction_errors: torch.Tensor      # [B, T-1]

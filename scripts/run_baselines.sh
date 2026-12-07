@@ -31,18 +31,18 @@ if ! command -v "${PYTHON_BIN}" &>/dev/null; then
     PYTHON_BIN="python3"
 fi
 
-# Resolve defaults dynamically from Global Version Solver
-DEFAULT_CONFIG="$("${PYTHON_BIN}" -m spwm.version --format m1-config)"
-DEFAULT_CHECKPOINT="$("${PYTHON_BIN}" -m spwm.version --format m1-checkpoint)"
-DEFAULT_METRICS="$("${PYTHON_BIN}" -m spwm.version --format m1-metrics)"
+# Resolve canonical v0.16.2 defaults
+DEFAULT_CONFIG="configs/train_m1.yaml"
+DEFAULT_CHECKPOINT="results/v0.16.2_parity/spwm_seed42/checkpoint_phase_4.pt"
+DEFAULT_METRICS="results/final_paper_ssot_n300.json"
 
 # Defaults
-EPOCHS=18
-PATIENCE=6
-TOTAL_TRAJECTORIES=1000
+EPOCHS=60
+PATIENCE=10
+TOTAL_TRAJECTORIES=4000
 BATCH_SIZE=32
 DEVICE=""
-OUTPUT_DIR="results/baselines"
+OUTPUT_DIR="results/baselines/seed_42"
 
 show_help() {
     cat << EOF

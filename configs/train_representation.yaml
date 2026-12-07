@@ -94,6 +94,7 @@ training:
   mppi_noise_ramp_epochs: 20
   mppi_noise_target_alpha: 0.25
   max_eval_generations: 3
+  target_end_phase: 0
 loss:
   lambda_encoder: 1.0
   lambda_decoder: 1.0
@@ -104,7 +105,6 @@ loss:
   lambda_kinematic: 5.0
   lambda_derivative: 1.0
   lambda_smoothness: 0.1
-  lambda_critic: 0.2
   cartesian_weight: 40.0
   ee_rot_weight: 0.5
   lambda_kinematic_smooth: 0.5
@@ -133,14 +133,12 @@ mppi:
   nominal_update_gamma: 0.6
   num_iterations: 3
   chunk_size: 1
-  gamma_discount: 0.95
   terminal_steps: null
   w_progress: 50.0
   w_jerk: 4.0
   w_damping: 12.0
   w_rot: 100.0
   w_pos: 80.0
-  w_critic: 0.0
   w_joint_accel: 15.0
   w_joint_limit: 50.0
   max_action_delta: 0.1

@@ -81,10 +81,10 @@ class LatchCurriculumState:
         *,
         train_loss: Optional[float] = None,
     ) -> int:
-        """Evaluate irreversible latch transitions strictly against `loss_m1_latent` (excluding `loss_critic`)."""
+        """Evaluate irreversible latch transitions strictly against `loss_m1_latent`."""
         if loss_m1_latent is None:
             if train_loss is None:
-                raise ValueError("end_epoch requires `loss_m1_latent` (excluding critic loss).")
+                raise ValueError("end_epoch requires `loss_m1_latent`.")
             metric_val = float(train_loss)
         else:
             metric_val = float(loss_m1_latent)

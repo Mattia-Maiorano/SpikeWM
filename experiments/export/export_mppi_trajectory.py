@@ -272,7 +272,7 @@ def export_mppi_episode(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Export SPWM MPPI ghost trajectory for Unity playback.")
+    parser = argparse.ArgumentParser(description="Export SpikeWM MPPI ghost trajectory for Unity playback.")
     parser.add_argument("--checkpoint", type=str, default=str(GLOBAL_VERSION.m1_checkpoint()), help="Path to checkpoint")
     parser.add_argument("--config", type=str, default=str(GLOBAL_VERSION.m1_config()), help="Path to config")
     parser.add_argument("--trajectory-id", type=int, default=3622, help="Trajectory ID to evaluate (e.g., 3622)")
@@ -309,7 +309,6 @@ def main() -> None:
         physical_decoder=model.physical_decoder,
         config=mppi_cfg,
         forward_kinematics=fk,
-        critic=model.critic,
         device=device,
     )
 

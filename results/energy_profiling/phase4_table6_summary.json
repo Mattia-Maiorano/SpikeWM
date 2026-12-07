@@ -1,0 +1,162 @@
+{
+  "accounting_note": "Strict per-layer core accounting: Loihi-2 SOPs (1.5 pJ/SOP) applied exclusively to binary presynaptic spike projection fuse_spikes(s_t) = 24,576 * r_spk; Orin MACs (0.9 pJ/MAC) applied to all continuous dense projections (SPWM: sensory_predictor + input_proj + recurrent_proj + q_proj + action_proj + fuse_mems(tanh(V_t)) = 108,032 MACs; ANN-Rate: 132,608 MACs; Deep GRU: 319,256 MACs; Cont. RSSM: 321,536 MACs; ConvLSTM: 15,498,080 MACs with 1,179,648-MAC conv_stem frontend; MPPI PhysicalDecoder uses exact 2-layer pos_head + vel_head = 8,960 MACs/step).",
+  "energy_constants": {
+    "loihi2_pj_per_sop": 1.5,
+    "orin_gpu_pj_per_mac": 0.9,
+    "control_hz": 20.0,
+    "encoder_macs": 882688,
+    "encoder_energy_nj": 794.4191999999999,
+    "encoder_power_20hz_mw": 0.015888384,
+    "mppi_rollout_steps": 7680,
+    "spwm_mppi_rollout_macs": 1275985920,
+    "spwm_mppi_rollout_energy_mj": 1.1483873279999999,
+    "active_episode_steps_gt_0001_pct": 98.88
+  },
+  "spwm_3seed_firing": {
+    "checkpoints": [
+      "results/v0.16.2_parity/spwm_seed42/checkpoint_phase_4.pt",
+      "results/v0.16.2_parity/spwm_seed101/checkpoint_phase_4.pt",
+      "results/v0.16.2_parity/spwm_seed2024/checkpoint_phase_4.pt"
+    ],
+    "per_seed_spike_rate": [
+      0.12268611903374012,
+      0.12256083007042225,
+      0.11928362170091042
+    ],
+    "mean_spike_rate_pct": 12.151019026835758,
+    "std_spike_rate_pct": 0.19292822552027328,
+    "fuse_spikes_synapses": 24576,
+    "mean_sops_per_step": 2986.2344360351562,
+    "std_sops_per_step": 47.414040703862554,
+    "spwm_continuous_input_macs": 83456,
+    "spwm_continuous_readout_macs": 24576,
+    "spwm_continuous_total_macs": 108032,
+    "spwm_continuous_energy_nj": 97.22879999999999,
+    "spwm_sop_energy_nj": 4.479351654052734,
+    "spwm_core_total_energy_nj": 101.70815165405273
+  },
+  "table6_three_regimes": [
+    {
+      "architecture": "SPWM (Hybrid Core)",
+      "params": 326092,
+      "core_dense_macs": 108032,
+      "core_sops_per_step": 2986.2344360351562,
+      "core_layer_macs": {
+        "sensory_predictor": 16384,
+        "input_proj": 32768,
+        "recurrent_proj": 24576,
+        "q_proj": 8192,
+        "action_proj": 1536,
+        "fuse_mems": 24576,
+        "fuse_spikes": 24576
+      },
+      "core_idle_standby_nj": 101.70815165405273,
+      "core_idle_standby_uw_20hz": 2.0341630330810543,
+      "core_idle_standby_mw_20hz": 0.0020341630330810542,
+      "core_idle_rel_vs_spwm": 1.0,
+      "full_ungated_standby_nj": 896.1273516540526,
+      "full_ungated_standby_uw_20hz": 17.922547033081052,
+      "full_ungated_standby_mw_20hz": 0.017922547033081052,
+      "full_ungated_rel_vs_spwm": 1.0,
+      "active_e2e_mj": 1.149283455351654,
+      "active_e2e_mw_20hz": 22.985669107033083,
+      "active_e2e_rel_vs_spwm": 1.0
+    },
+    {
+      "architecture": "ANN-Rate",
+      "params": 326092,
+      "core_dense_macs": 132608,
+      "core_sops_per_step": 0.0,
+      "core_layer_macs": {
+        "sensory_predictor": 16384,
+        "input_proj": 32768,
+        "recurrent_proj": 24576,
+        "q_proj": 8192,
+        "action_proj": 1536,
+        "fuse_mems": 24576,
+        "fuse_spikes": 24576
+      },
+      "core_idle_standby_nj": 119.3472,
+      "core_idle_standby_uw_20hz": 2.386944,
+      "core_idle_standby_mw_20hz": 0.002386944,
+      "core_idle_rel_vs_spwm": 1.1734280690297494,
+      "full_ungated_standby_nj": 913.7664,
+      "full_ungated_standby_uw_20hz": 18.275328000000002,
+      "full_ungated_standby_mw_20hz": 0.018275328,
+      "full_ungated_rel_vs_spwm": 1.0196836401805944,
+      "active_e2e_mj": 1.1493010944000002,
+      "active_e2e_mw_20hz": 22.986021888,
+      "active_e2e_rel_vs_spwm": 1.0000153478658933
+    },
+    {
+      "architecture": "Deep GRU",
+      "params": 338868,
+      "core_dense_macs": 319256,
+      "core_sops_per_step": 0.0,
+      "core_layer_macs": {
+        "gru1": 146616,
+        "gru2": 161376,
+        "decoder_fc1": 10496,
+        "decoder_fc2": 768
+      },
+      "core_idle_standby_nj": 287.3304,
+      "core_idle_standby_uw_20hz": 5.746608,
+      "core_idle_standby_mw_20hz": 0.005746608,
+      "core_idle_rel_vs_spwm": 2.8250478976092066,
+      "full_ungated_standby_nj": 1081.7495999999999,
+      "full_ungated_standby_uw_20hz": 21.634991999999997,
+      "full_ungated_standby_mw_20hz": 0.021634992,
+      "full_ungated_rel_vs_spwm": 1.2071382465933327,
+      "active_e2e_mj": 2.2183960536000003,
+      "active_e2e_mw_20hz": 44.367921072,
+      "active_e2e_rel_vs_spwm": 1.930242746704487
+    },
+    {
+      "architecture": "Continuous RSSM",
+      "params": 380460,
+      "core_dense_macs": 321536,
+      "core_sops_per_step": 0.0,
+      "core_layer_macs": {
+        "gru_cell": 225792,
+        "posterior_fc1": 49152,
+        "posterior_fc2": 8192,
+        "decoder_fc1": 36864,
+        "decoder_fc2": 1536
+      },
+      "core_idle_standby_nj": 289.3824,
+      "core_idle_standby_uw_20hz": 5.787648,
+      "core_idle_standby_mw_20hz": 0.005787648,
+      "core_idle_rel_vs_spwm": 2.845223271624257,
+      "full_ungated_standby_nj": 1083.8016,
+      "full_ungated_standby_uw_20hz": 21.676032,
+      "full_ungated_standby_mw_20hz": 0.021676031999999998,
+      "full_ungated_rel_vs_spwm": 1.2094280996998277,
+      "active_e2e_mj": 2.1102944256,
+      "active_e2e_mw_20hz": 42.205888511999994,
+      "active_e2e_rel_vs_spwm": 1.8361827239167023
+    },
+    {
+      "architecture": "Continuous ConvLSTM",
+      "params": 296892,
+      "core_dense_macs": 15498080,
+      "core_sops_per_step": 0.0,
+      "core_layer_macs": {
+        "action_proj": 96,
+        "cell_conv": 15482880,
+        "readout_fc1": 14336,
+        "readout_fc2": 768
+      },
+      "core_idle_standby_nj": 13948.271999999999,
+      "core_idle_standby_uw_20hz": 278.96544,
+      "core_idle_standby_mw_20hz": 0.27896544,
+      "core_idle_rel_vs_spwm": 137.14015812069087,
+      "full_ungated_standby_nj": 15009.955199999999,
+      "full_ungated_standby_uw_20hz": 300.199104,
+      "full_ungated_standby_mw_20hz": 0.300199104,
+      "full_ungated_rel_vs_spwm": 16.749801434243633,
+      "active_e2e_mj": 117.8395055712,
+      "active_e2e_mw_20hz": 2356.790111424,
+      "active_e2e_rel_vs_spwm": 102.53302179064595
+    }
+  ]
+}

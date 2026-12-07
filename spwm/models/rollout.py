@@ -24,6 +24,31 @@ _SPECKLE_K3 = torch.tensor(
 )
 _SPECKLE_K5 = torch.ones((1, 1, 5, 5), dtype=torch.float32)
 _SPECKLE_K5[0, 0, 2, 2] = 0.0
+_SPECKLE_STATS: Dict[str, int] = {"total_frames": 0, "triggered_frames": 0}
+_SPECKLE_FILTER_ENABLED: bool = True
+
+
+def set_speckle_filter_enabled(enabled: bool) -> None:
+    """Enable or disable the universal coincidence filter globally (for ablation)."""
+    global _SPECKLE_FILTER_ENABLED
+    _SPECKLE_FILTER_ENABLED = bool(enabled)
+
+
+def reset_speckle_stats() -> None:
+    """Reset universal coincidence-filter activation counters."""
+    _SPECKLE_STATS["total_frames"] = 0
+    _SPECKLE_STATS["triggered_frames"] = 0
+
+
+def get_speckle_stats() -> Dict[str, float]:
+    """Return total frames inspected, triggered frames, and activation rate (%)."""
+    tot = int(_SPECKLE_STATS["total_frames"])
+    trig = int(_SPECKLE_STATS["triggered_frames"])
+    return {
+        "total_frames": tot,
+        "triggered_frames": trig,
+        "activation_rate_pct": float(100.0 * trig / max(1, tot)),
+    }
 
 
 def _suppress_sparse_speckle(
@@ -31,6 +56,8 @@ def _suppress_sparse_speckle(
     density_threshold: float = 0.005,
 ) -> torch.Tensor:
     """Suppress isolated background-activity speckle only when primary-camera empty-3x3 density exceeds threshold."""
+    if not _SPECKLE_FILTER_ENABLED:
+        return event_frame
     if event_frame.dim() != 4 or event_frame.shape[-2] < 5 or event_frame.shape[-1] < 5:
         return event_frame
     act = (event_frame > 0).to(dtype=event_frame.dtype)
@@ -47,6 +74,8 @@ def _suppress_sparse_speckle(
         float(c1 - c0) * quiet_primary.sum(dim=(1, 2, 3)).clamp(min=1.0)
     )
     is_noisy = (isolated_rate > density_threshold).view(batch_size, 1, 1, 1)
+    _SPECKLE_STATS["total_frames"] += int(batch_size)
+    _SPECKLE_STATS["triggered_frames"] += int(is_noisy.sum().item())
     if not bool(is_noisy.any()):
         return event_frame
 
@@ -75,8 +104,7 @@ def step_grounded(
     action: Optional[torch.Tensor] = None,
 ) -> Tuple[torch.Tensor, DynamicsState]:
     """Execute a single grounded sensory-driven step using frozen encoder and dynamics with action conditioning."""
-    if isinstance(model.dynamics, SpikingLatentDynamics):
-        event_frame = _suppress_sparse_speckle(event_frame)
+    event_frame = _suppress_sparse_speckle(event_frame)
     sx, skp = model.encoder.encode_step(event_frame)
     eps = sx - model.sensory_predictor(dyn_state.z_prev)
     if event_frame.shape[1] >= 4:

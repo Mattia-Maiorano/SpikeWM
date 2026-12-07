@@ -1,7 +1,7 @@
 """
 Comparative Baseline Training & Multi-Horizon Evaluation Runner (DOSSIER Section 6.1).
 
-Trains and benchmarks non-spiking deep recurrent world models against canonical SPWM:
+Trains and benchmarks non-spiking deep recurrent world models against canonical SpikeWM:
 1. Continuous RSSM (DreamerV3 style: h_t in R^256, s_t in R^32)
 2. Deep GRU Predictor (2-layer GRU matched to ~328k parameters)
 3. Continuous ConvLSTM (Spatial-temporal recurrence on 2D convolutional feature maps)
@@ -136,7 +136,7 @@ def compute_equalized_kinematic_loss(
     ee_rot_weight: float = 0.5,
     lambda_kinematic_smooth: float = 0.5,
 ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Equalized kinematic + SE(3) EE + smoothness loss matching SPWM supervision weights."""
+    """Equalized kinematic + SE(3) EE + smoothness loss matching SpikeWM supervision weights."""
     loss_pos = F.mse_loss(pred_pos, pos_gt, reduction="none").sum(dim=-1).mean()
     loss_vel = F.mse_loss(pred_vel, vel_gt, reduction="none").sum(dim=-1).mean()
     t_pred = fk.forward_homogeneous(pred_pos)
@@ -997,9 +997,9 @@ def main() -> None:
     parser.add_argument("--device", type=str, default=None, help="Device (cpu, mps, cuda)")
     parser.add_argument("--seed", type=int, default=42, help="Random seed")
     parser.add_argument("--output-dir", type=str, default="results/baselines", help="Output directory")
-    parser.add_argument("--config", type=Path, default=GLOBAL_VERSION.m1_config(), help="Path to SPWM M1 config")
-    parser.add_argument("--checkpoint", type=Path, default=GLOBAL_VERSION.m1_checkpoint(), help="Path to SPWM M1 checkpoint")
-    parser.add_argument("--m1-metrics", type=Path, default=GLOBAL_VERSION.m1_metrics(), help="Path to SPWM M1 metrics JSON")
+    parser.add_argument("--config", type=Path, default=GLOBAL_VERSION.m1_config(), help="Path to SpikeWM M1 config")
+    parser.add_argument("--checkpoint", type=Path, default=GLOBAL_VERSION.m1_checkpoint(), help="Path to SpikeWM M1 checkpoint")
+    parser.add_argument("--m1-metrics", type=Path, default=GLOBAL_VERSION.m1_metrics(), help="Path to SpikeWM M1 metrics JSON")
     parser.add_argument(
         "--models",
         type=str,
@@ -1194,9 +1194,11 @@ def main() -> None:
 
     # 2. Incorporate SPWM production baseline metrics
     spwm_metrics_file = args.m1_metrics
+    spwm_data: Dict[str, Any] = {}
     if spwm_metrics_file.exists():
         with open(spwm_metrics_file, "r", encoding="utf-8") as f:
             spwm_data = json.load(f)
+    if "evaluation" in spwm_data:
 
         # Profile SPWM latency on current device
         from spwm.models.world_model import SPWM

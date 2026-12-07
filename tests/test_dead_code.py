@@ -132,7 +132,7 @@ def test_no_dead_symbols_in_codebase():
 
 def test_runtime_model_has_no_dead_attributes():
     """Verify runtime SPWM instance contains only action-conditioned M1 predictor without phantom m2/m3/relay."""
-    cfg = ExperimentConfig()
+    cfg = ExperimentConfig(training=TrainingConfig(target_end_phase=1))
     model = SPWM.from_config(cfg)
 
     # Pruned attributes must not exist
@@ -148,7 +148,7 @@ def test_runtime_model_has_no_dead_attributes():
 
 def test_runtime_config_has_no_dead_fields():
     """Verify runtime TrainingConfig and ExperimentConfig contain no dead fields and reject dead modes."""
-    cfg = ExperimentConfig()
+    cfg = ExperimentConfig(training=TrainingConfig(target_end_phase=1))
     assert not hasattr(cfg.training, "max_rollout_horizon")
     assert not hasattr(cfg.training, "m1_checkpoint")
     assert not hasattr(cfg.training, "m2_checkpoint")
@@ -159,10 +159,10 @@ def test_runtime_config_has_no_dead_fields():
     # Reject dead modes
     for dead_mode in ("train_m2", "train_m3", "train_cascade"):
         with pytest.raises(ValueError, match="Invalid training mode"):
-            TrainingConfig(mode=dead_mode)
+            TrainingConfig(mode=dead_mode, target_end_phase=1)
 
     # Verify train_representation and train_m1 are valid
-    rep_cfg = TrainingConfig(mode="train_representation")
+    rep_cfg = TrainingConfig(mode="train_representation", target_end_phase=0)
     assert rep_cfg.mode == "train_representation"
-    m1_cfg = TrainingConfig(mode="train_m1")
+    m1_cfg = TrainingConfig(mode="train_m1", target_end_phase=1)
     assert m1_cfg.mode == "train_m1"

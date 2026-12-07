@@ -11,7 +11,7 @@ import torch.nn.functional as F
 from spwm.contracts.config import MPPIConfig
 from spwm.contracts.tensors import assert_tensor_contract
 from spwm.models.kinematics import DifferentiableForwardKinematics
-from spwm.models.predictors import LatentCritic, LatentPredictor, PhysicalDecoder
+from spwm.models.predictors import LatentPredictor, PhysicalDecoder
 
 
 @dataclass(frozen=True)
@@ -40,8 +40,7 @@ class LatentMPPIController:
       2. Mental simulation: autoregressively unrolls isolated LatentPredictor (M1)
       3. Decodes kinematics via PhysicalDecoder and computes end-effector 3D position
          via DifferentiableForwardKinematics.
-      4. Minimizes Cartesian goal distance, velocity damping, action smoothness costs,
-         and Critic terminal cost-to-go bootstrapping.
+      4. Minimizes Cartesian goal distance, velocity damping, and action smoothness costs.
     """
 
     def __init__(
@@ -50,7 +49,6 @@ class LatentMPPIController:
         physical_decoder: PhysicalDecoder,
         config: MPPIConfig,
         forward_kinematics: Optional[DifferentiableForwardKinematics] = None,
-        critic: Optional[LatentCritic] = None,
         device: Optional[torch.device] = None,
         seed: Optional[int] = None,
     ) -> None:
@@ -64,9 +62,7 @@ class LatentMPPIController:
         self.predictor = predictor
         self.physical_decoder = physical_decoder
         self.fk = forward_kinematics if forward_kinematics is not None else DifferentiableForwardKinematics()
-        self.critic = critic
         self.chunk_size = int(config.chunk_size)
-        self.gamma_discount = float(config.gamma_discount)
 
         self.num_samples = config.num_samples
         self.horizon = config.horizon
@@ -90,7 +86,6 @@ class LatentMPPIController:
         self.w_term_rot = 0.0
         self.w_altitude = 0.0
         self.w_progress = float(config.w_progress)
-        self.w_critic = float(config.w_critic)
         self.w_joint_accel = float(config.w_joint_accel)
         self.w_joint_limit = float(config.w_joint_limit)
         self.max_action_delta = float(config.max_action_delta) if config.max_action_delta is not None else None
@@ -430,7 +425,6 @@ class LatentMPPIController:
           - Action Smoothness (Jerk Penalty): Constant W_jerk * ||u_t - u_{t-1}||_2^2 across horizon
           - Directional Progress Reward: - W_progress * sum(progress_t * dist_factor) (deadband attenuation)
           - Cartesian Velocity Damping: W_damping * sum(||delta_p_t|| * (1 - dist_factor)) (deadband braking)
-          - Terminal Critic Bootstrapping: (gamma ** H) * V(z_H)
         """
         K, H, _ = ee_pos.shape
         is_trajectory_target = target_coords.dim() == 2 and target_coords.shape[0] == H
@@ -504,14 +498,7 @@ class LatentMPPIController:
 
         total_cost = pos_cost + rot_cost + jerk_cost + c_progress + c_damping
 
-        # 5. Terminal Value Bootstrapping (TD-MPC Critic)
-        if self.critic is not None and z_trajectories is not None and self.w_critic != 0.0:
-            terminal_z = z_trajectories[:, -1, :]  # [K, latent_dim]
-            raw_terminal_costs = self.critic(terminal_z).squeeze(-1)  # [K]
-            scaled_terminal_costs = self.w_critic * self.w_pos * raw_terminal_costs
-            total_cost = total_cost + (self.gamma_discount ** H) * scaled_terminal_costs
-
-        # 6. Joint-Space Acceleration Smoothness & Physical Joint Limit Barrier
+        # 5. Joint-Space Acceleration Smoothness & Physical Joint Limit Barrier
         if q_hat is not None:
             curr_w_joint_accel = self.w_joint_accel if w_joint_accel is None else float(w_joint_accel)
             if curr_w_joint_accel > 0.0:
@@ -564,7 +551,6 @@ class NeuralCostMPPIController(LatentMPPIController):
         config: MPPIConfig,
         neural_weights: List[float],
         forward_kinematics: Optional[DifferentiableForwardKinematics] = None,
-        critic: Optional[LatentCritic] = None,
         device: Optional[torch.device] = None,
         seed: Optional[int] = None,
     ) -> None:
@@ -573,7 +559,6 @@ class NeuralCostMPPIController(LatentMPPIController):
             physical_decoder=physical_decoder,
             config=config,
             forward_kinematics=forward_kinematics,
-            critic=critic,
             device=device,
             seed=seed,
         )

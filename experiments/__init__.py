@@ -1,3 +1,3 @@
 """
-CLI and experiment orchestration for SPWM.
+CLI and experiment orchestration for SpikeWM.
 """

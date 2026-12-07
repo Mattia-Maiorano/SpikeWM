@@ -51,15 +51,15 @@ from spwm.utils.reproducibility import set_seed
 
 
 DEFAULT_SEED_DIRS: Dict[int, Path] = {
-    42: Path("results/cw_sa_uniform/spwm_seed42"),
-    101: Path("results/cw_sa_uniform/spwm_seed101"),
-    2024: Path("results/cw_sa_uniform/spwm_seed2024"),
+    42: Path("results/v0.16.2_parity/spwm_seed42"),
+    101: Path("results/v0.16.2_parity/spwm_seed101"),
+    2024: Path("results/v0.16.2_parity/spwm_seed2024"),
 }
 
 DEFAULT_ANN_SEED_DIRS: Dict[int, Path] = {
-    42: Path("results/cw_sa_uniform/ann_rate_seed42"),
-    101: Path("results/cw_sa_uniform/ann_rate_seed101"),
-    2024: Path("results/cw_sa_uniform/ann_rate_seed2024"),
+    42: Path("results/v0.16.2_parity/ann_rate_seed42"),
+    101: Path("results/v0.16.2_parity/ann_rate_seed101"),
+    2024: Path("results/v0.16.2_parity/ann_rate_seed2024"),
 }
 
 
@@ -157,7 +157,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--device", type=str, default="cpu", choices=["cpu", "mps", "cuda"], help="Target torch device.")
     parser.add_argument("--threads", type=int, default=4, help="CPU intra-op thread count.")
     parser.add_argument("--dataset-dir", type=str, default="sim/ExportedTrajectories", help="Exported Unity trajectory dir.")
-    parser.add_argument("--val-end", type=int, default=3400, help="Exclusive upper trajectory ID for validation (<= 3600).")
+    parser.add_argument("--val-end", type=int, default=3600, help="Exclusive upper trajectory ID for validation (<= 3600).")
     parser.add_argument("--c6b-epochs", type=int, default=50, help="Stage 1 C6b stabilization epochs.")
     parser.add_argument("--f4b-epochs", type=int, default=30, help="Stage 2 F4b OOD symplectic alignment epochs.")
     parser.add_argument(
@@ -176,7 +176,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--preset",
         type=str,
-        default="uniform",
+        default="v0.16.2",
         choices=["uniform", "v0.16.2"],
         help="Contact stabilization preset ('uniform' for v0.16.0, 'v0.16.2' for self-referenced gain + Null(D_q) invariance).",
     )

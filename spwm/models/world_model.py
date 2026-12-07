@@ -1,5 +1,5 @@
 """
-Layer 1 SPWM: Spiking Predictive World Model with Action-Conditioned Latent Attractor Dynamics (M1).
+Layer 1 SpikeWM: Decoupled Spiking World Model with Action-Conditioned Latent Attractor Dynamics (M1).
 Composes pure Layer 1 neural primitives (EventEncoder, SpikingLatentDynamics,
 LatentPredictor, PhysicalDecoder) into a unified, strictly typed world model.
 Zero dead plasticity buffers, zero legacy M2 projector branches, zero upward imports.
@@ -27,7 +27,6 @@ from spwm.contracts.tensors import C_EVENT, J, assert_phase_space_contract, asse
 from spwm.models.dynamics import SpikingLatentDynamics
 from spwm.models.encoder import EventEncoder
 from spwm.models.predictors import (
-    LatentCritic,
     LatentPredictor,
     PhysicalDecoder,
 )
@@ -37,12 +36,12 @@ _DEFAULT_ENV = EnvironmentConfig()
 _DEFAULT_MODEL = ModelConfig()
 _DEFAULT_NEURON = LatentNeuronConfig()
 _DEFAULT_MEMORY = MemoryConfig()
-_DEFAULT_TRAINING = TrainingConfig()
+_DEFAULT_TRAINING = TrainingConfig(target_end_phase=1)
 
 
 class SPWM(nn.Module):
     """
-    SPWM: Spiking Predictive World Model.
+    SPWM: SpikeWM decoupled spiking world model.
     Unified composition of:
       1. Dual-Camera Visual Fusion SpatialSoftmax Keypoint EventEncoder
       2. Top-down Predictive Coding sensory feedback (`sensory_predictor`)
@@ -170,18 +169,13 @@ class SPWM(nn.Module):
             pos_alpha=decoder_pos_alpha,
         )
 
-        # 6. Latent Terminal Value Critic Network
-        self.critic = LatentCritic(
-            latent_dim=latent_dim,
-        )
-
     @property
     def m1(self) -> LatentPredictor:
         return self.predictor
 
     @classmethod
     def from_config(cls, cfg: ExperimentConfig) -> "SPWM":
-        """Instantiate SPWM directly from the typed ExperimentConfig (Single Source of Truth)."""
+        """Instantiate SpikeWM directly from the typed ExperimentConfig (Single Source of Truth)."""
         return cls(
             in_channels=cfg.model.in_channels,
             height=cfg.environment.height,

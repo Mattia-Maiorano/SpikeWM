@@ -1,5 +1,5 @@
 """
-SPWM Version Solver Facade.
+SpikeWM Version Solver Facade.
 Re-exports the Layer 0 Global Version Solver and provides the CLI runner.
 """
 

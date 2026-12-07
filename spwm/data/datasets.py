@@ -1,5 +1,5 @@
 """
-PyTorch Dataset and DataLoader pipelines for SPWM (6-DOF Active Perception Grasping).
+PyTorch Dataset and DataLoader pipelines for SpikeWM (6-DOF Active Perception Grasping).
 Parses exported Unity robotic trajectories (joint positions q* in R^6, joint velocities p* in R^6,
 motor actions u_t in R^6, phase flags in {0, 1, 2}, and neuromorphic event streams) while enforcing
 strict trajectory-level partitioning to prevent temporal leakage.
@@ -95,7 +95,7 @@ class EventWorldDataset(Dataset):
             if self.dataset_dir is None:
                 raise FileNotFoundError(
                     "Strict dataset validation error: `dataset_dir` is None. "
-                    "SPWM contracts require exported Unity trajectories (e.g. at 'sim/ExportedTrajectories'). "
+                    "SpikeWM contracts require exported Unity trajectories (e.g. at 'sim/ExportedTrajectories'). "
                     "Synthetic simulation fallback is disabled."
                 )
             if not self.dataset_dir.is_dir():
