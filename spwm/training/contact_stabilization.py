@@ -25,6 +25,7 @@ from pathlib import Path
 import time
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
+import chronicle
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -1201,10 +1202,9 @@ def _run_stabilization_stage(
         ref_jq_fro = measure_pre_f4b_jq_anchor(model, train_feats, train_data, device)
         f4b_target_jq_fro = float(stab_cfg.f4b_gain_anchor_ratio) * ref_jq_fro
         if verbose:
-            print(
+            chronicle.log_info(
                 f"  [{stage_name}] Self-referenced pre-F4b ||dq/du||_F={ref_jq_fro:.4f} -> "
-                f"gain floor={f4b_target_jq_fro:.4f} (w={stab_cfg.f4b_w_gain_floor})",
-                flush=True,
+                f"gain floor={f4b_target_jq_fro:.4f} (w={stab_cfg.f4b_w_gain_floor})"
             )
 
     for epoch in range(1, epochs + 1):
@@ -1468,13 +1468,12 @@ def _run_stabilization_stage(
                 t2_long = ev_res["t2_ol"]["cumulative"][t2_key]
                 t15_1 = ev_res["t15_ol"]["cumulative"]["1"]
                 cw = ev_res["cw_ol"]
-                print(
+                chronicle.log_info(
                     f"  [{stage_name}] ep={epoch:02d}/{epochs:02d} ({time.perf_counter() - t0_wall:5.1f}s) "
                     f"sc={score:.3f}{'*' if is_best else ' '} | tot={ep_acc['loss']:.3f} | "
                     f"t2_H{t2_key}=({t2_long['ee_pos_cm']:.2f}cm,r={t2_long['rot_rad']:.4f}) "
                     f"t15_H1_v={t15_1['vel_mse']:.5f} | "
-                    f"cw=({cw['ee_pos_cm']:.2f}cm,r={cw['rot_rad']:.4f},v={cw['vel_mse']:.4f})",
-                    flush=True,
+                    f"cw=({cw['ee_pos_cm']:.2f}cm,r={cw['rot_rad']:.4f},v={cw['vel_mse']:.4f})"
                 )
 
     assert best_ckpt is not None and last_ckpt is not None

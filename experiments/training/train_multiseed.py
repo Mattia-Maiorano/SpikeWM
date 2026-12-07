@@ -383,11 +383,9 @@ def run_multiseed_benchmark(
     plot_multiseed_errorbars(stats, eval_horizons, output_dir / "multiseed_rollout_errorbars.png")
     chronicle.log_success(f"Multi-seed error-bar figure saved to: {output_dir / 'multiseed_rollout_errorbars.png'}")
 
-    print("\n" + "=" * 100)
-    print("STATISTICAL MULTI-SEED VALIDATION TABLE (DOSSIER SECTION 6.4: FULL TWO-PHASE PIPELINE)")
-    print("=" * 100)
+    chronicle.log_section_header("STATISTICAL MULTI-SEED VALIDATION TABLE (DOSSIER SECTION 6.4: FULL TWO-PHASE PIPELINE)")
     print(md_table)
-    print("=" * 100 + "\n")
+    chronicle.log_newline()
 
     return final_payload
 

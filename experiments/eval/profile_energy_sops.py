@@ -605,19 +605,16 @@ def run_energy_profiling(
     plot_energy_breakdown(profiles, output_dir / "energy_breakdown_comparison.png")
     chronicle.log_success(f"Energy breakdown figure saved to: {output_dir / 'energy_breakdown_comparison.png'}")
 
-    print("\n" + "=" * 100)
-    print("COMPUTATIONAL & END-TO-END ENERGY PROFILING TABLE")
-    print("=" * 100)
+    chronicle.log_section_header("COMPUTATIONAL & END-TO-END ENERGY PROFILING TABLE")
     print(md_table)
-    print(
-        f"\nEnd-to-End SPWM Step Breakdown (K={spwm_cfg.mppi.num_samples}, H={spwm_cfg.mppi.horizon}, N_iter={spwm_cfg.mppi.num_iterations} = {n_rollout_steps} M1 rollouts):\n"
-        f"  - SNN State-Estimator Core (Loihi-2 @ {spk_rate_prod*100:.2f}%): {energy_neuro_core_nj:.2f} nJ/step "
-        f"(vs {energy_gpu_core_nj:.2f} nJ dense GPU MACs, {core_speedup:.1f}x reduction)\n"
-        f"  - Conv2D EventEncoder + SpatialSoftmax (Orin): {enc_energy_nj:.2f} nJ/step ({enc_macs:,} MACs)\n"
-        f"  - Batched M1 MPPI Rollouts (Orin, {n_rollout_steps} steps): {mppi_energy_nj/1e6:.4f} mJ/step ({mppi_macs:,} MACs)\n"
-        f"  - Total End-to-End Closed-Loop Step Energy: {spwm_e2e_hybrid_nj/1e6:.4f} mJ/step ({spwm_e2e_hybrid_nj*20.0/1e6:.2f} mW @ 20 Hz)"
+    chronicle.log_info(
+        f"End-to-End SPWM Step Breakdown (K={spwm_cfg.mppi.num_samples}, H={spwm_cfg.mppi.horizon}, N_iter={spwm_cfg.mppi.num_iterations} = {n_rollout_steps} M1 rollouts):"
     )
-    print("=" * 100 + "\n")
+    chronicle.log_detail("SNN State-Estimator Core", f"Loihi-2 @ {spk_rate_prod*100:.2f}%: {energy_neuro_core_nj:.2f} nJ/step (vs {energy_gpu_core_nj:.2f} nJ dense GPU MACs, {core_speedup:.1f}x reduction)")
+    chronicle.log_detail("Conv2D EventEncoder + SpatialSoftmax", f"Orin: {enc_energy_nj:.2f} nJ/step ({enc_macs:,} MACs)")
+    chronicle.log_detail("Batched M1 MPPI Rollouts", f"Orin, {n_rollout_steps} steps: {mppi_energy_nj/1e6:.4f} mJ/step ({mppi_macs:,} MACs)")
+    chronicle.log_detail("Total End-to-End Closed-Loop Step Energy", f"{spwm_e2e_hybrid_nj/1e6:.4f} mJ/step ({spwm_e2e_hybrid_nj*20.0/1e6:.2f} mW @ 20 Hz)")
+    chronicle.log_newline()
 
     return profiles
 

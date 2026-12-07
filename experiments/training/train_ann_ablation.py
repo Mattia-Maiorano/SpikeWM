@@ -618,11 +618,9 @@ def main() -> None:
     with open(md_path, "w", encoding="utf-8") as f:
         f.write(md_table + "\n")
 
-    print("\n" + "=" * 95)
-    print("NON-SPIKING SNN ABLATION BENCHMARK TABLE (DOSSIER SECTION 6.2 — PRODUCTION REGIME)")
-    print("=" * 95)
+    chronicle.log_section_header("NON-SPIKING SNN ABLATION BENCHMARK TABLE (DOSSIER SECTION 6.2 — PRODUCTION REGIME)")
     print(md_table)
-    print("=" * 95 + "\n")
+    chronicle.log_newline()
 
 
 if __name__ == "__main__":

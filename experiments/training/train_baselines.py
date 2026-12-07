@@ -1250,11 +1250,9 @@ def main() -> None:
     with open(md_path, "w", encoding="utf-8") as f:
         f.write(md_table + "\n")
 
-    print("\n" + "=" * 80)
-    print("COMPARATIVE BENCHMARK TABLE (DOSSIER SECTION 6.1)")
-    print("=" * 80)
+    chronicle.log_section_header("COMPARATIVE BENCHMARK TABLE (DOSSIER SECTION 6.1)")
     print(md_table)
-    print("=" * 80 + "\n")
+    chronicle.log_newline()
 
 
 if __name__ == "__main__":
