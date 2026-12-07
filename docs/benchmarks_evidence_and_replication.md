@@ -1,6 +1,6 @@
 # 03 — Verified Benchmarks, Evidence & Replication (`SpikeWM v1.0.0` / `v0.16.2` Parity SSOT Mirror)
 
-Every numerical value in this document mirrors [`results/final_paper_ssot_n300.json`](../results/final_paper_ssot_n300.json) 1-to-1. All closed-loop benchmarks run in synchronous **Unity `6000.5.7f1` PhysX 4** with Guardrail 2 deterministic seeding (`model_seed * 100000 + traj_id`), `assert actions is not None` burn-in conditioning enforced, universal coincidence filtering ON (unless explicitly ablated), `final_rot_error_rad`, Train-only `ClosedLoopBuffer` split hygiene (`Train [0, 3199]`), and zero Unity PIL checkpoint screening.
+Every numerical value in this document mirrors [`results/final_paper_ssot_n300.json`](../results/final_paper_ssot_n300.json) and the published paper (all 3-seed standard deviations use sample std `ddof = 1`). All closed-loop benchmarks run in synchronous **Unity `6000.5.7f1` PhysX 4** with Guardrail 2 deterministic seeding (`model_seed * 100000 + traj_id`), `assert actions is not None` burn-in conditioning enforced, universal coincidence filtering ON (unless explicitly ablated), `final_rot_error_rad`, Train-only `ClosedLoopBuffer` split hygiene (`Train [0, 3199]`), and zero Unity PIL checkpoint screening.
 
 > [!NOTE]
 > **SSOT Status (`cw_sa_status = ACTIVE_V0_16_2_3SEED_PARITY_COMPLETE`):**
@@ -19,9 +19,9 @@ Executed via [`experiments/eval/benchmark_mppi_control.py`](../experiments/eval/
 | Cont. RSSM (`pre_dagger_60ep`, `TR`) | `10.3 ± 2.1` `[12/8/11]` | `81.3` | `0.80` | `3.31` | `0.0747` | `63.9` | `31.72` |
 | Cont. RSSM (`50ep Eq. S`, `TR`) | `6.3 ± 3.5` `[6/3/10]` | `79.3` | `0.82` | `3.27` | `0.0741` | `64.4` | `31.72` |
 | ANN-Rate (`v0.16.2`, `TR`) | `59.3 ± 23.5` `[82/35/61]` | `92.0` | `0.62` | `2.02` | `0.0435` | `28.1` | `22.4` |
-| SpikeWM-LIF (`v0.16.2`, $\gamma = 0.0$, `TR`) | `60.0 ± 13.6` `[72/67/41]` | `89.3` | `0.68` | `1.98` | `0.0485` | `30.9` | `23.1` |
-| Deep GRU (`eq_s`, Train-only buffer, `TR`) | `72.0 ± 9.9` `[83/59/74]` | `92.7` | `0.61` | `1.69` | `0.0505` | `18.3` | `40.0` |
-| **SpikeWM (`v0.16.2`, `TR` — Primary)** | **`74.0 ± 13.4`** `[84/83/55]` | **`94.3`** | **`0.53`** | **`1.38`** | **`0.0379`** | `32.4` | **`23.0`** |
+| SpikeWM-LIF (`v0.16.2`, $\gamma = 0.0$, `TR`) | `60.0 ± 16.6` `[72/67/41]` | `89.3` | `0.68` | `1.98` | `0.0485` | `30.9` | `23.1` |
+| Deep GRU (`eq_s`, Train-only buffer, `TR`) | `72.0 ± 12.1` `[83/59/74]` | `92.7` | `0.61` | `1.69` | `0.0505` | `18.3` | `40.0` |
+| **SpikeWM (`v0.16.2`, `TR` — Primary)** | **`74.0 ± 16.5`** `[84/83/55]` | **`94.3`** | **`0.53`** | **`1.38`** | **`0.0379`** | `32.4` | **`23.0`** |
 
 *Per-seed variance note:* `SpikeWM` Seeds `42` and `101` converged cleanly at `F4b ep 20 / 15` (`84% / 83%` nominal, `85% / 82%` 1.0% noise, `76% / 75%` 4.80 kg OOD, `4.35 / 2.09 cm` `100_all`, `4.13 / 4.41 cm` `100_window`); Seed `2024` (`55%`) hit a benign `0.002` EMA `ep = 1` tie-break (`0.104` vs. `0.106` at `ep 15`).
 
@@ -61,7 +61,7 @@ Isolates the causal contribution of self-referenced pre-F4b control-gain preserv
 
 | Variant (`Val [3200, 3249]`, `N = 50`) | `31_nom` Succ (`Term`, `Rot`, `Flips`) | `1.0% Noise FOFF` Succ (`Term`) | `4.80 kg OOD` Succ (`Term`) | `100_all` `EE@104` (`Rot`, `Flips`) | `100_window` `EE@104` (`Succ`, `Flips`) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| `SpikeWM-v0.16.0` (`uniform_v1` baseline) | `68.0%` (`1.53 cm`, `0.0412`, `30.5`) | `68.0%` (`1.91 cm`) | — | `6.91 cm` (`0.1914`, `72.0`) | `6.50 cm` (`0.0%`, `67.5`) |
+| `SpikeWM-v0.16.0` (`No Gain/Null` baseline) | `68.0%` (`1.53 cm`, `0.0412`, `30.5`) | `68.0%` (`1.91 cm`) | `60.0%` (`1.73 cm`) | `6.91 cm` (`0.1914`, `72.0`) | `6.50 cm` (`0.0%`, `67.5`) |
 | `F4b ep5` (Early-stop baseline) | `70.0%` (`1.49 cm`, `0.0386`, `39.0`) | `62.0%` (`1.78 cm`) | `52.0%` (`1.52 cm`) | `4.29 cm` (`0.1570`, `88.0`) | `4.37 cm` (`10.0%`, `94.1`) |
 | `Exp 1`: Gain Preservation only (`w_null = 0.00`) | `70.0%` (`1.49 cm`, `0.0420`, `39.3`) | `68.0%` (`1.88 cm`) | `60.0%` (`1.66 cm`) | `3.83 cm` (`0.1516`, `89.8`) | `4.56 cm` (`10.0%`, `91.9`) |
 | `Exp 3`: Gain + $\mathcal{L}_{\text{null}}$ (`w_null = 0.50`) | `78.0%` (`1.23 cm`, `0.0391`, `32.3`) | `84.0%` (`1.44 cm`) | `70.0%` (`1.36 cm`) | `5.98 cm` (`0.1482`, `87.8`) | `6.43 cm` (`4.0%`, `75.3`) |
@@ -78,10 +78,10 @@ Evaluated via [`experiments/eval/benchmark_mppi_control.py`](../experiments/eval
 
 | Architecture (`TR`, 3 Seeds) | `31_nominal` Succ (`Term`, `Rot`) | `1.0% Noise FOFF` Succ (`Latch`, `Term`, `Rot`) | `4.80 kg OOD` Succ (`Min`, `Term`, `Rot`) | Paired vs. `SpikeWM (v0.16.2)` (`Noise` \| `4.80 kg OOD`) |
 | :--- | :---: | :---: | :---: | :---: |
-| **SpikeWM (`v0.16.2`)** | **`74.0 ± 13.4%`** (`1.38 cm`, `0.0379`) | **`70.7 ± 18.2%`** (`91.0%`, `1.62 cm`, `0.0425`) | **`64.0 ± 16.3%`** (`0.51 cm`, `1.49 cm`, `0.0466`) | — |
-| SpikeWM-LIF (`v0.16.2`) | `60.0 ± 13.6%` (`1.98 cm`, `0.0485`) | `56.3 ± 13.9%` (`89.0%`, `2.14 cm`, `0.0510`) | `44.3 ± 11.7%` (`0.76 cm`, `2.32 cm`, `0.0638`) | **`+14.3 pp` (`6.45e-05`)** \| **`+19.7 pp` (`9.74e-08`)** |
+| **SpikeWM (`v0.16.2`)** | **`74.0 ± 16.5%`** (`1.38 cm`, `0.0379`) | **`70.7 ± 22.3%`** (`91.0%`, `1.62 cm`, `0.0425`) | **`64.0 ± 19.9%`** (`0.51 cm`, `1.49 cm`, `0.0466`) | — |
+| SpikeWM-LIF (`v0.16.2`) | `60.0 ± 16.6%` (`1.98 cm`, `0.0485`) | `56.3 ± 17.0%` (`89.0%`, `2.14 cm`, `0.0510`) | `44.3 ± 14.4%` (`0.76 cm`, `2.32 cm`, `0.0638`) | **`+14.3 pp` (`6.45e-05`)** \| **`+19.7 pp` (`9.74e-08`)** |
 | ANN-Rate (`v0.16.2`) | `59.3 ± 23.5%` (`2.02 cm`, `0.0435`) | `53.3 ± 29.0%` (`87.0%`, `2.16 cm`, `0.0481`) | `44.3 ± 26.5%` (`0.62 cm`, `2.18 cm`, `0.0552`) | **`+17.3 pp` (`3.39e-06`)** \| **`+19.7 pp` (`3.96e-07`)** |
-| Deep GRU (`eq_s`, Train-only) | `72.0 ± 9.9%` (`1.69 cm`, `0.0505`) | `26.7 ± 9.5%` (`58.0%`, `3.58 cm`, `0.0939`) | `50.7 ± 7.6%` (`0.73 cm`, `1.93 cm`, `0.0630`) | **`+44.0 pp` (`2.90e-24`)** \| **`+13.3 pp` (`6.95e-04`)** |
+| Deep GRU (`eq_s`, Train-only) | `72.0 ± 12.1%` (`1.69 cm`, `0.0505`) | `26.7 ± 11.7%` (`58.0%`, `3.58 cm`, `0.0939`) | `50.7 ± 9.3%` (`0.73 cm`, `1.93 cm`, `0.0630`) | **`+44.0 pp` (`2.90e-24`)** \| **`+13.3 pp` (`6.95e-04`)** |
 
 ---
 
@@ -91,10 +91,10 @@ Ground-truth post-contact motion on `Test [3600, 3699]`: median `t_c = 42` (`[20
 
 | Architecture (`TR`, 3 Seeds) | `100_all` `EE@104` (cm) | `100_all` `Succ` / `Latch` (%) | `100_all` `Rot` / `Flips` | `100_window` `EE@104` (cm) | `100_window` `Succ` / `Latch` (%) | `100_window` `Rot` / `Flips` | Latency (ms) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **SpikeWM (`v0.16.2`)** | `3.73 ± 1.18` | `8.3` / `78.7` | `0.1406` / `86.0` | `5.91 ± 2.32` | `6.0` / **`82.3`** | `0.2615` / `79.9` | **`22.8–22.9`** |
-| SpikeWM-LIF (`v0.16.2`) | `4.43 ± 2.01` | `10.7` / `68.3` | `0.1601` / `69.3` | `10.23 ± 0.82` | `2.7` / `64.0` | `0.3856` / `58.6` | `22.8` |
+| **SpikeWM (`v0.16.2`)** | `3.73 ± 1.44` | `8.3` / `78.7` | `0.1406` / `86.0` | `5.91 ± 2.84` | `6.0` / **`82.3`** | `0.2615` / `79.9` | **`22.8–22.9`** |
+| SpikeWM-LIF (`v0.16.2`) | `4.43 ± 2.47` | `10.7` / `68.3` | `0.1601` / `69.3` | `10.23 ± 1.00` | `2.7` / `64.0` | `0.3856` / `58.6` | `22.8` |
 | ANN-Rate (`v0.16.2`) | `8.51 ± 3.58` | `2.7` / `56.0` | `0.3147` / `91.7` | `10.85 ± 5.31` | `3.7` / `45.7` | `0.3658` / `76.1` | `22.4–23.1` |
-| Deep GRU (`eq_s`, Train-only) | **`2.34 ± 0.29`** | **`20.0`** / **`83.7`** | **`0.0596`** / `97.6` | **`2.49 ± 0.23`** | **`22.3`** / `81.0` | **`0.0584`** / `97.2` | `39.7` |
+| Deep GRU (`eq_s`, Train-only) | **`2.34 ± 0.35`** | **`20.0`** / **`83.7`** | **`0.0596`** / `97.6` | **`2.49 ± 0.28`** | **`22.3`** / `81.0` | **`0.0584`** / `97.2` | `39.7` |
 
 *Paired 100-step significance (`N = 300`):* `SpikeWM (v0.16.2)` reduces `EE@104` by **`-4.78 cm`** vs. `ANN-Rate` on `100_all` (`p_W = 4.75e-44`) and **`-4.95 cm`** on `100_window` (`p_W = 6.84e-25`), and by **`-4.32 cm`** vs. `SpikeWM-LIF` on `100_window` (`p_W = 1.20e-21`, `Δ Latch = +18.3 pp`, `p_McN = 1.72e-08`). `Deep GRU` achieves lower `EE@104` (`-1.39 cm` `100_all`, `p_W = 8.44e-21`; `-3.42 cm` `100_window`, `p_W = 5.96e-31`) at `1.74×` latency (`39.7` vs. `22.9 ms`) and `+11.6–17.3` more direction flips.
 
@@ -132,12 +132,12 @@ Evaluated offline on `train_pil_buffer_latched_n128.pt` at `t_c + 6` (`N = 16`, 
 
 | Metric (`t_c + 6`, `N = 16`) | Seed 42 | Seed 101 | Seed 2024 | **3-Seed Mean ± Std** |
 | :--- | :---: | :---: | :---: | :---: |
-| `‖∂q_pred(t+1)/∂u_t‖_F` (`on_manifold`, `z_gt`) | `0.0876` | `0.0950` | `0.0790` | **`0.0872 ± 0.0065`** |
-| `‖∂q_pred(t+1)/∂u_t‖_F` (`pure_null`) | `0.1339` | `0.1283` | `0.0717` | **`0.1113 ± 0.0281`** |
-| `‖∂q_pred(t+1)/∂u_t‖_F` (`off_manifold`, `z_live`) | `0.2592` | `0.3601` | `0.2747` | **`0.2980 ± 0.0444`** |
-| `‖J_fp · Δz_q^null‖` (Null-Space Force Distortion) | `0.1880` | `0.1805` | `0.1554` | **`0.1746 ± 0.0139`** (`-66.7%` vs. `v0.16.0` `0.524`) |
-| `‖J_fp · Δz_q^vis‖` (Decoder-Visible Force Norm) | `0.1138` | `0.0816` | `0.1071` | **`0.1008 ± 0.0139`** |
-| `Null / Vis` Force Ratio | `1.65×` | `2.21×` | `1.45×` | **`1.77 ± 0.32×`** |
+| `‖∂q_pred(t+1)/∂u_t‖_F` (`on_manifold`, `z_gt`) | `0.0876` | `0.0950` | `0.0790` | **`0.0872 ± 0.0080`** |
+| `‖∂q_pred(t+1)/∂u_t‖_F` (`pure_null`) | `0.1339` | `0.1283` | `0.0717` | **`0.1113 ± 0.0344`** |
+| `‖∂q_pred(t+1)/∂u_t‖_F` (`off_manifold`, `z_live`) | `0.2592` | `0.3601` | `0.2747` | **`0.2980 ± 0.0544`** |
+| `‖J_fp · Δz_q^null‖` (Null-Space Force Distortion) | `0.1880` | `0.1805` | `0.1554` | **`0.1746 ± 0.0170`** (`-66.7%` vs. `v0.16.0` `0.5241`) |
+| `‖J_fp · Δz_q^vis‖` (Decoder-Visible Force Norm) | `0.1138` | `0.0816` | `0.1071` | **`0.1008 ± 0.0170`** |
+| `Null / Vis` Force Ratio | `1.65×` | `2.21×` | `1.45×` | **`1.77 ± 0.39×`** |
 
 ---
 

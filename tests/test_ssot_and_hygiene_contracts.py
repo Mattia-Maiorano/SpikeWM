@@ -475,17 +475,17 @@ def test_docs_mirror_exact_ssot_headline_numbers() -> None:
     sys_md = (REPO_ROOT / "docs" / "system_and_architecture.md").read_text(encoding="utf-8")
 
     for token in (
-        "74.0 ± 13.4",
-        "60.0 ± 13.6",
+        "74.0 ± 16.5",
+        "60.0 ± 16.6",
         "59.3 ± 23.5",
-        "72.0 ± 9.9",
-        "70.7 ± 18.2",
-        "64.0 ± 16.3",
-        "0.1746 ± 0.0139",
+        "72.0 ± 12.1",
+        "70.7 ± 22.3",
+        "64.0 ± 19.9",
+        "0.1746 ± 0.0170",
         "17.92",
         "2.034",
         "22.99",
-        "3.73 ± 1.18",
+        "3.73 ± 1.44",
     ):
         assert token in bench_md, f"Expected v0.16.2 SSOT token '{token}' missing from benchmarks_evidence_and_replication.md"
 
