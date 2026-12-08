@@ -1,10 +1,11 @@
 {
   "title": "SpikeWM: Decoupling Event-Based Perception from Phase-Space MPC",
   "upload_type": "software",
-  "description": "SpikeWM is a decoupled spiking world model for closed-loop 3D articulated robotic manipulation (6-DoF reaching, latching, and lifting) from dual-camera 32x32 neuromorphic event streams. It pairs a phase-space dynamics backbone with event-driven perception, self-referenced Jacobian gain preservation and null-space gauge-invariance regularization during contact stabilization, and target-agnostic trust-region visual gating under Model Predictive Path Integral (MPPI) control evaluated in synchronous Unity PhysX 4 physics-in-the-loop simulation.",
+  "description": "PyTorch implementation of SpikeWM, a decoupled spiking world model for closed-loop 6-DOF robotic manipulation from dual 32x32 event cameras. SpikeWM separates a frozen dual-timescale ALIF state estimator from a dissipative phase-space surrogate used for batched 20 Hz CPU Model Predictive Path Integral (MPPI) planning. The repository includes offline surrogate stabilization (contact-window, symplectic alignment, control-gain anchoring, and null-space regularization), trust-region visual gating, parameter-matched ablations (SpikeWM-LIF, SpikeWM-Rate), baselines (Deep GRU, Continuous RSSM, ConvLSTM, Reactive BC), and evaluation scripts for synchronous Unity PhysX 4 physics-in-the-loop trials.",
   "creators": [
     {
       "name": "Maiorano, Mattia",
+      "affiliation": "Sapienza University of Rome",
       "orcid": "0009-0002-9056-0986"
     }
   ],
@@ -12,10 +13,11 @@
     "Spiking Neural Networks",
     "World Models",
     "Event Cameras",
+    "Event-Based Vision",
     "Model Predictive Control",
+    "Model Predictive Path Integral",
     "Robotic Manipulation",
-    "Neuromorphic Computing",
-    "Closed-Loop Control"
+    "Neuromorphic Computing"
   ],
   "license": "Apache-2.0",
   "access_right": "open"
