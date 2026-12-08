@@ -2,7 +2,7 @@
 Wide Anti-Stale-Value, SSOT Reconciliation, and Repository Hygiene Contract Suite.
 
 Guards against regressions to any pre-audit behavior, stale number, wrong unit,
-hidden default, rubric-leaking visual gate, venue leak, or absolute path.
+hidden default, rubric-leaking visual gate, or absolute path.
 """
 
 from __future__ import annotations
@@ -50,12 +50,12 @@ def _load_raw_yaml(path: Path) -> Dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# 1. Documentation, Double-Blind Venue Hygiene, Absolute Paths, and Links
+# 1. Documentation, Absolute Paths, and Links
 # ---------------------------------------------------------------------------
 
 
-def test_repo_zero_venue_references_and_user_absolute_paths() -> None:
-    """Repository docs, scripts, configs, and library must never leak venue names or user-specific absolute paths."""
+def test_repo_zero_user_absolute_paths() -> None:
+    """Repository docs, scripts, configs, and library must never leak user-specific absolute paths."""
     scan_roots = [
         REPO_ROOT / "README.md",
         REPO_ROOT / "docs",
@@ -77,20 +77,14 @@ def test_repo_zero_venue_references_and_user_absolute_paths() -> None:
                 )
             )
 
-    banned_venue = re.compile(
-        r"\bTMLR\b|Transactions on Machine Learning|IEEE\s*RA-L|\bRA-L\b|PaperCept",
-        re.IGNORECASE,
-    )
     banned_paths = re.compile(r"/Users/|/home/|file://|[A-Z]:\\\\")
     violations: List[str] = []
     for path in targets:
         text = path.read_text(encoding="utf-8")
         for lineno, line in enumerate(text.splitlines(), start=1):
-            if banned_venue.search(line):
-                violations.append(f"[venue] {path.relative_to(REPO_ROOT)}:{lineno}: {line.strip()}")
             if banned_paths.search(line):
                 violations.append(f"[abs-path] {path.relative_to(REPO_ROOT)}:{lineno}: {line.strip()}")
-    assert not violations, "Venue or user-specific absolute path leaks found:\n" + "\n".join(violations)
+    assert not violations, "User-specific absolute path leaks found:\n" + "\n".join(violations)
 
 
 def test_docs_zero_broken_markdown_links() -> None:

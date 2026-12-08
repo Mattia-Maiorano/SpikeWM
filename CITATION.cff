@@ -8,6 +8,7 @@ authors:
     given-names: "Mattia"
     orcid: "https://orcid.org/0009-0002-9056-0986"
 license: "Apache-2.0"
+repository-code: "https://github.com/Mattia-Maiorano/SpikeWM"
 keywords:
   - "Spiking Neural Networks"
   - "World Models"

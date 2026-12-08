@@ -108,18 +108,6 @@ Closed-loop evaluation and dataset generation require **Unity `6000.5.7f1`** (`s
 
 ## 5. Citation & License
 
-If you use SpikeWM in your research, please cite the software archive (replace `DOI_PLACEHOLDER` with the minted Zenodo DOI after publishing the GitHub Release):
-
-```bibtex
-@software{maiorano2026spikewm,
-  author       = {Maiorano, Mattia},
-  title        = {{SpikeWM: Decoupling Event-Based Perception from Phase-Space MPC}},
-  version      = {1.0.0},
-  year         = {2026},
-  publisher    = {Zenodo},
-  doi          = {DOI_PLACEHOLDER},
-  url          = {https://doi.org/DOI_PLACEHOLDER}
-}
-```
+If you use SpikeWM in your research, please cite it using the metadata in [`CITATION.cff`](CITATION.cff) (or via GitHub's **Cite this repository** button).
 
 Licensed under the **Apache License 2.0** — see [`LICENSE`](LICENSE) for full terms.

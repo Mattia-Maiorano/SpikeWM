@@ -61,6 +61,7 @@ results/cw_sa_aligned/.cache/
 sim/Library/
 sim/Temp/
 sim/Logs/
+sim/UnityProject/Logs/
 sim/Obj/
 sim/Build/
 sim/Builds/
@@ -108,6 +109,7 @@ legacy_results/
 AGENTS.md
 GEMINI.md
 Pre-Release Analysis
+backups/
 
 # Manuscript / LaTeX drafts, bibliographies, and generated figure outputs
 *.tex

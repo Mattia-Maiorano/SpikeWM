@@ -978,7 +978,7 @@ def _compute_shared_3d_bounds(
 
 
 # ---------------------------------------------------------------------------
-# FFmpeg Pipe Encoder (Strict Double-Blind Metadata Stripping)
+# FFmpeg Pipe Encoder (Metadata Stripping)
 # ---------------------------------------------------------------------------
 class FFmpegVideoWriter:
     """Streams raw RGB24 1920x1080 frames directly into FFmpeg libx264 yuv420p."""
@@ -1926,7 +1926,7 @@ def render_video5_so3_failure(
 
 
 # ---------------------------------------------------------------------------
-# VIDEO_README.md Writer (Strictly Double-Blind)
+# VIDEO_README.md Writer
 # ---------------------------------------------------------------------------
 def write_video_readme(
     out_dir: Path,
@@ -2003,7 +2003,7 @@ def write_video_readme(
 # Main Entrypoint
 # ---------------------------------------------------------------------------
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate double-blind supplementary PIL comparison videos with real Unity footage.")
+    parser = argparse.ArgumentParser(description="Generate supplementary PIL comparison videos with real Unity footage.")
     parser.add_argument("--seed", type=int, default=42, choices=[42, 101, 2024], help="Model seed (default: 42).")
     parser.add_argument("--output-dir", type=str, default=str(OUTPUT_DIR), help="Output directory for MP4s and README.")
     parser.add_argument("--unity-port", type=int, default=0, help="Existing Unity TCP port, or 0 to auto-launch.")
