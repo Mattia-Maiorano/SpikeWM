@@ -18,6 +18,8 @@ from pathlib import Path
 import sys
 from typing import List, NamedTuple
 
+import chronicle
+
 
 class Violation(NamedTuple):
     file_path: Path
@@ -192,23 +194,24 @@ def main() -> int:
         elif target_path.is_dir():
             violations.extend(scan_directory(target_path))
         else:
-            print(f"Error: Target path does not exist: {target_str}", file=sys.stderr)
+            chronicle.log_error(f"Target path does not exist: {target_str}")
             return 2
 
     if not violations:
-        print(f"AST Anti-Fallback Scan PASSED: Clean. Zero fallbacks detected across {len(targets)} target(s).")
+        chronicle.log_success(
+            f"AST Anti-Fallback Scan PASSED: Clean. Zero fallbacks detected across {len(targets)} target(s)."
+        )
         return 0
 
-    print(f"\n[!] AST Anti-Fallback Scan FAILED: {len(violations)} violation(s) found:\n")
+    chronicle.log_error(f"AST Anti-Fallback Scan FAILED: {len(violations)} violation(s) found:")
     cwd = Path.cwd().resolve()
     for v in violations:
         resolved = v.file_path.resolve()
         rel = resolved.relative_to(cwd) if resolved.is_relative_to(cwd) else v.file_path
-        print(f"  {rel}:{v.line}: [{v.rule}]")
-        print(f"    Message: {v.message}")
+        chronicle.log_error(f"{rel}:{v.line}: [{v.rule}]")
+        chronicle.log_detail("Message", v.message)
         if v.snippet:
-            print(f"    Code:    {v.snippet}")
-        print()
+            chronicle.log_detail("Code", v.snippet)
 
     return 1
 

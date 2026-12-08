@@ -1,6 +1,6 @@
 # `scripts/video/` — Supplementary Live-PIL Demo Video Generator
 
-Generates the four 1080p side-by-side TMLR supplementary comparison videos (`supplementary_videos/`, gitignored) directly from live synchronous **Unity `6000.5.7f1` PhysX 4** rollouts (`--unity-pil`) and real Unity 3D camera captures.
+Generates 1080p side-by-side supplementary comparison videos (`supplementary_videos/`, gitignored) directly from live synchronous **Unity `6000.5.7f1` PhysX 4** rollouts (`--unity-pil`) and real Unity 3D camera captures.
 
 ## Script
 

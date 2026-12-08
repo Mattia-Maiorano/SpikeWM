@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Standalone TMLR Supplementary Video Generator (`scripts/video/generate_demo_videos.py`).
+Standalone Supplementary Video Generator (`scripts/video/generate_demo_videos.py`).
 
 Executes true synchronous closed-loop Physics-in-the-Loop (PIL) rollouts in the
 Unity 6000.5.7f1 PhysX 4 simulator (20 Hz, dt = 0.05 s), captures real Unity 3D
@@ -31,6 +31,7 @@ import sys
 import tempfile
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+import chronicle
 import imageio.v2 as imageio
 import imageio_ffmpeg
 import matplotlib
@@ -127,7 +128,7 @@ def capture_unity_simulation_frames(
         cmd.append("-compareModels")
     cmd.append("-quit")
 
-    print(f"[Unity Renderer] Launching Unity simulation capture ({width}x{height})...")
+    chronicle.log_info(f"[Unity Renderer] Launching Unity simulation capture ({width}x{height})...")
     res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     if res.returncode != 0:
         log_content = ""
@@ -141,7 +142,7 @@ def capture_unity_simulation_frames(
     frame_files = sorted(output_frames_dir.glob("frame_*.png"))
     if not frame_files:
         raise RuntimeError(f"No rendered frames produced in {output_frames_dir}.")
-    print(f"[Unity Renderer] Captured {len(frame_files)} frames directly from Unity scene.")
+    chronicle.log_success(f"[Unity Renderer] Captured {len(frame_files)} frames directly from Unity scene.")
     return frame_files
 
 # ---------------------------------------------------------------------------
@@ -745,11 +746,11 @@ def run_recorded_pil_episode(
         is_kinematically_stable=is_kinematically_stable,
     )
 
-    print(
-        f"[Live PIL] {model_name:30s} | traj={traj_id} | seed={seed} | "
-        f"att={str(payload_attached):5s} | term={err_cm_hist[-1]:5.2f} cm | "
-        f"rot={final_rot_err:.4f} rad | flips={cum_flips_hist[-1]:2d} | "
-        f"lat={np.mean(lat_hist):4.1f} ms | {failure_tag}"
+    chronicle.log_detail(
+        f"[Live PIL] {model_name}",
+        f"traj={traj_id} | seed={seed} | att={str(payload_attached):5s} | "
+        f"term={err_cm_hist[-1]:5.2f} cm | rot={final_rot_err:.4f} rad | "
+        f"flips={cum_flips_hist[-1]:2d} | lat={np.mean(lat_hist):4.1f} ms | {failure_tag}",
     )
 
     return RecordedRollout(
@@ -887,7 +888,7 @@ def capture_unity_footage_for_rollouts(rollouts: Sequence[RecordedRollout], unit
             tmp_dir = Path(tmp_dir_str)
             ghost_json = _write_ghost_json_for_rollout(ro, tmp_dir / "trajectory_ghost.json")
             frames_dir = tmp_dir / "frames"
-            print(
+            chronicle.log_step(
                 f"[Unity Footage {i + 1}/{len(rollouts)}] Capturing {len(ro.steps)} frames "
                 f"for {ro.model_name} (traj={ro.traj_id})..."
             )
@@ -2002,7 +2003,7 @@ def write_video_readme(
 # Main Entrypoint
 # ---------------------------------------------------------------------------
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate 4 double-blind TMLR supplementary PIL comparison videos with real Unity footage.")
+    parser = argparse.ArgumentParser(description="Generate double-blind supplementary PIL comparison videos with real Unity footage.")
     parser.add_argument("--seed", type=int, default=42, choices=[42, 101, 2024], help="Model seed (default: 42).")
     parser.add_argument("--output-dir", type=str, default=str(OUTPUT_DIR), help="Output directory for MP4s and README.")
     parser.add_argument("--unity-port", type=int, default=0, help="Existing Unity TCP port, or 0 to auto-launch.")
@@ -2018,7 +2019,7 @@ def main() -> None:
     fk = DifferentiableForwardKinematics().to(device)
 
     cands = select_representative_trajectories(seed=args.seed)
-    print(
+    chronicle.log_info(
         f"[Candidates] Seed={cands.seed} | "
         f"V1={cands.clip1_nominal[:3]}, V2={cands.clip2_noise[:3]}, "
         f"V3={cands.clip3_ood_480kg[:3]}, V4A={cands.clip4a_100step[:3]}, V4B={cands.clip4b_so3_fail[:5]}"
@@ -2260,19 +2261,19 @@ def main() -> None:
     v5_path = out_dir / "video5_so3_failure_analysis.mp4"
 
     if 1 in selected_vids:
-        print(f"[Render] Encoding {v1_path.name} ...")
+        chronicle.log_step(f"Encoding {v1_path.name} ...")
         render_video1_nominal_31step(fk, v1_ros, v1_path)
     if 2 in selected_vids:
-        print(f"[Render] Encoding {v2_path.name} ...")
+        chronicle.log_step(f"Encoding {v2_path.name} ...")
         render_video2_noise_1pct(fk, v2_ros, v2_path)
     if 3 in selected_vids:
-        print(f"[Render] Encoding {v3_path.name} ...")
+        chronicle.log_step(f"Encoding {v3_path.name} ...")
         render_video3_payload_480kg(fk, v3_ros, v3_path)
     if 4 in selected_vids:
-        print(f"[Render] Encoding {v4_path.name} ...")
+        chronicle.log_step(f"Encoding {v4_path.name} ...")
         render_video4_100step_transport(fk, v4a_ros, v4_path)
     if 5 in selected_vids and v4b_ro is not None:
-        print(f"[Render] Encoding {v5_path.name} ...")
+        chronicle.log_step(f"Encoding {v5_path.name} ...")
         render_video5_so3_failure(fk, v4b_ro, v5_path)
 
     sizes_mb = {
@@ -2284,10 +2285,10 @@ def main() -> None:
         write_video_readme(out_dir, sel, v1_ros, v2_ros, v3_ros, v4a_ros, v4b_ro, sizes_mb)
 
     total_mb = sum(sizes_mb.values())
-    print("\n================ SUPPLEMENTARY VIDEO SUMMARY ================")
+    chronicle.log_section_header("SUPPLEMENTARY VIDEO SUMMARY")
     for name, mb in sizes_mb.items():
-        print(f"  {name:38s} : {mb:6.2f} MB")
-    print(f"  {'TOTAL':38s} : {total_mb:6.2f} MB (limit: 40.00 MB)")
+        chronicle.log_detail(name, f"{mb:6.2f} MB")
+    chronicle.log_detail("TOTAL", f"{total_mb:6.2f} MB (limit: 40.00 MB)")
     if total_mb > 40.0:
         raise RuntimeError(f"Combined video size {total_mb:.2f} MB exceeds 40 MB limit.")
 

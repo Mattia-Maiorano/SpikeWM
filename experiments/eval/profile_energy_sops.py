@@ -606,7 +606,8 @@ def run_energy_profiling(
     chronicle.log_success(f"Energy breakdown figure saved to: {output_dir / 'energy_breakdown_comparison.png'}")
 
     chronicle.log_section_header("COMPUTATIONAL & END-TO-END ENERGY PROFILING TABLE")
-    print(md_table)
+    for line in md_table.splitlines():
+        chronicle.log_info(line)
     chronicle.log_info(
         f"End-to-End SPWM Step Breakdown (K={spwm_cfg.mppi.num_samples}, H={spwm_cfg.mppi.horizon}, N_iter={spwm_cfg.mppi.num_iterations} = {n_rollout_steps} M1 rollouts):"
     )
@@ -992,7 +993,8 @@ def main() -> None:
                 json.dump(ssot, f, indent=2)
             tmp_path.replace(ssot_path)
             chronicle.log_success(f"Updated table6_energy_three_regimes in {ssot_path}")
-        print(json.dumps(summary, indent=2))
+        for line in json.dumps(summary, indent=2).splitlines():
+            chronicle.log_info(line)
         return
 
     run_energy_profiling(

@@ -1250,8 +1250,9 @@ def main() -> None:
     with open(md_path, "w", encoding="utf-8") as f:
         f.write(md_table + "\n")
 
-    chronicle.log_section_header("COMPARATIVE BENCHMARK TABLE (DOSSIER SECTION 6.1)")
-    print(md_table)
+    chronicle.log_section_header("COMPARATIVE BENCHMARK TABLE")
+    for line in md_table.splitlines():
+        chronicle.log_info(line)
     chronicle.log_newline()
 
 

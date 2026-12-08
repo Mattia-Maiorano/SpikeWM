@@ -7,10 +7,13 @@ from pathlib import Path
 import sys
 from typing import Any, Dict, Optional, Tuple
 
+import chronicle
 import matplotlib
 matplotlib.use("Agg")
+import chronicle
 import matplotlib.gridspec as gridspec
 from matplotlib.lines import Line2D
+import chronicle
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -22,7 +25,7 @@ from data_loader import SEEDS, load_and_verify_all_data
 from plot_style import (
     FIGURES_DIR,
     PALETTE,
-    apply_tmlr_style,
+    apply_publication_style,
     save_publication_figure,
     style_axis,
 )
@@ -62,7 +65,7 @@ def build_fig3_robustness_pareto(
     data: Optional[Dict[str, Any]] = None,
 ) -> Tuple[Path, Path, Tuple[float, float]]:
     """Build Figure 3: 31-Step Task Success (a) & Compute-Performance Pareto (b)."""
-    apply_tmlr_style()
+    apply_publication_style()
     if data is None:
         data = load_and_verify_all_data()
 
@@ -349,4 +352,4 @@ def build_fig3_robustness_pareto(
 
 if __name__ == "__main__":
     pdf_p, png_p, dims = build_fig3_robustness_pareto()
-    print(f"Saved {pdf_p} ({dims[0]:.2f} x {dims[1]:.2f} in) and {png_p}")
+    chronicle.log_file_saved(f"{pdf_p} ({dims[0]:.2f} x {dims[1]:.2f} in) and {png_p}")

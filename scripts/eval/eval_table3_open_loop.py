@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List
 
+import chronicle
 import numpy as np
 import torch
 from torch.utils.data import DataLoader
@@ -188,15 +189,15 @@ def main() -> None:
             seed_res[s] = ev
         agg = _aggregate_multiseed_rollout(seed_res, horizons)
         results[label] = agg
-        print(
-            f"[Table 3] {label:34s} | H1={agg['position_mse_per_horizon']['1']:.5f} | "
+        chronicle.log_detail(
+            f"[Table 3] {label}",
+            f"H1={agg['position_mse_per_horizon']['1']:.5f} | "
             f"H10={agg['position_mse_per_horizon']['10']:.5f} | H50={agg['position_mse_per_horizon']['50']:.5f} | "
             f"H100={agg['position_mse_per_horizon']['100']:.5f} | VelH100={agg['velocity_mse_per_horizon']['100']:.5f} | "
             f"L2={agg['overall_l2_mean']:.5f}±{agg['overall_l2_seed_std']:.5f}",
-            flush=True,
         )
 
-    # Preserve parity-clean non-CW->SA / non-ClosedLoopBuffer baselines verbatim from SSOT
+    # Preserve non-CW->SA / non-ClosedLoopBuffer baselines verbatim from SSOT
     with open(SSOT_PATH, "r", encoding="utf-8") as f:
         ssot = json.load(f)
     old_t2 = ssot["table2_open_loop_n400"]
@@ -206,7 +207,7 @@ def main() -> None:
     out_path = PARITY_DIR / "table2_open_loop_n400_v0162.json"
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)
-    print(f"Saved: {out_path}")
+    chronicle.log_file_saved(str(out_path))
 
 
 if __name__ == "__main__":

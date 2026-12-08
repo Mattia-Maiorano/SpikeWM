@@ -150,3 +150,29 @@ def test_packaging_cli_and_version_alignment() -> None:
     citation_text = (REPO_ROOT / "CITATION.cff").read_text(encoding="utf-8")
     assert f'version: "{__version__}"' in citation_text
     assert __version__ == "1.0.0"
+
+
+def test_all_script_and_experiment_cross_references_exist() -> None:
+    """Every scripts/*.py or experiments/*.py path referenced in code must exist on disk."""
+    missing: list[str] = []
+    for root in (REPO_ROOT / "scripts", REPO_ROOT / "experiments"):
+        for path in sorted(root.rglob("*")):
+            if not path.is_file() or path.suffix not in {".py", ".sh"}:
+                continue
+            text = path.read_text(encoding="utf-8")
+            for ref in sorted(set(re.findall(r"(?:experiments|scripts)/[A-Za-z0-9_./-]+\.py", text))):
+                if not (REPO_ROOT / ref).is_file():
+                    missing.append(f"{path.relative_to(REPO_ROOT)} -> {ref}")
+    assert not missing, "Broken script cross-references detected:\n" + "\n".join(missing)
+
+
+def test_all_scripts_and_experiments_use_chronicle_not_print() -> None:
+    """All runnable Python scripts under scripts/ and experiments/ must log via chronicle, not raw print()."""
+    violations: list[str] = []
+    for root in (REPO_ROOT / "scripts", REPO_ROOT / "experiments"):
+        for path in sorted(root.rglob("*.py")):
+            text = path.read_text(encoding="utf-8")
+            for lineno, line in enumerate(text.splitlines(), start=1):
+                if re.search(r"(?<![A-Za-z0-9_.])print\s*\(", line) and not line.lstrip().startswith("#"):
+                    violations.append(f"{path.relative_to(REPO_ROOT)}:{lineno}: {line.strip()}")
+    assert not violations, "Raw print() calls found in scripts/ or experiments/ (use chronicle):\n" + "\n".join(violations)

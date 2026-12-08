@@ -618,8 +618,9 @@ def main() -> None:
     with open(md_path, "w", encoding="utf-8") as f:
         f.write(md_table + "\n")
 
-    chronicle.log_section_header("NON-SPIKING SNN ABLATION BENCHMARK TABLE (DOSSIER SECTION 6.2 — PRODUCTION REGIME)")
-    print(md_table)
+    chronicle.log_section_header("NON-SPIKING SNN ABLATION BENCHMARK TABLE")
+    for line in md_table.splitlines():
+        chronicle.log_info(line)
     chronicle.log_newline()
 
 

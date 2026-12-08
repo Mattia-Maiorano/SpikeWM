@@ -7,9 +7,11 @@ from pathlib import Path
 import sys
 from typing import Tuple
 
+import chronicle
 import matplotlib
 matplotlib.use("Agg")
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+import chronicle
 import matplotlib.pyplot as plt
 
 _FIG_DIR = str(Path(__file__).resolve().parent)
@@ -19,7 +21,7 @@ if _FIG_DIR not in sys.path:
 from plot_style import (
     FIGURES_DIR,
     PALETTE,
-    apply_tmlr_style,
+    apply_publication_style,
     save_publication_figure,
 )
 
@@ -176,7 +178,7 @@ def build_fig1_architecture(
     out_dir: Path = FIGURES_DIR,
 ) -> Tuple[Path, Path, Tuple[float, float]]:
     """Build Figure 1: Clean High-Whitespace SpikeWM Architecture Block Diagram."""
-    apply_tmlr_style()
+    apply_publication_style()
     fig = plt.figure(figsize=(6.42, 2.68))
     ax = fig.add_axes([0.0, 0.0, 1.0, 1.0])
     ax.set_xlim(0.0, 1.0)
@@ -462,4 +464,4 @@ def build_fig1_architecture(
 
 if __name__ == "__main__":
     pdf_p, png_p, dims = build_fig1_architecture()
-    print(f"Saved {pdf_p} ({dims[0]:.2f} x {dims[1]:.2f} in) and {png_p}")
+    chronicle.log_file_saved(f"{pdf_p} ({dims[0]:.2f} x {dims[1]:.2f} in) and {png_p}")

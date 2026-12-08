@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Global TMLR Single-Column Visual & Typographic Standard for SpikeWM Figures.
+"""Global Single-Column Visual & Typographic Standard for SpikeWM Figures.
 
 Enforces:
 - Full text width: 6.50 in (16.5 cm), compact height 2.40–3.40 in for [t] placement.
@@ -26,11 +26,11 @@ import matplotlib.pyplot as plt
 REPO_ROOT: Path = Path(__file__).resolve().parent.parent.parent
 FIGURES_DIR: Path = REPO_ROOT / "figures"
 
-# TMLR Single-Column Dimensions (inches)
-TMLR_TEXT_WIDTH_IN: float = 6.50
-TMLR_MAX_WIDTH_IN: float = 6.55
-TMLR_MIN_HEIGHT_IN: float = 2.20
-TMLR_MAX_HEIGHT_IN: float = 3.45
+# Single-Column Publication Dimensions (inches)
+FIG_TEXT_WIDTH_IN: float = 6.50
+FIG_MAX_WIDTH_IN: float = 6.55
+FIG_MIN_HEIGHT_IN: float = 2.20
+FIG_MAX_HEIGHT_IN: float = 3.45
 
 # Colorblind-Safe Okabe-Ito Palette (consistent across all figures)
 PALETTE = {
@@ -47,8 +47,8 @@ PALETTE = {
 }
 
 
-def apply_tmlr_style() -> None:
-    """Configure Matplotlib rcParams for TMLR publication vector figures."""
+def apply_publication_style() -> None:
+    """Configure Matplotlib rcParams for publication vector figures."""
     mpl.rcParams.update(
         {
             "text.usetex": False,
@@ -95,7 +95,7 @@ def style_axis(
     despine_left: bool = False,
     despine_bottom: bool = False,
 ) -> None:
-    """Apply TMLR spine and subtle dashed grid styling to an Axes object."""
+    """Apply publication spine and subtle dashed grid styling to an Axes object."""
     ax.spines["top"].set_visible(not despine_top)
     ax.spines["right"].set_visible(not despine_right)
     ax.spines["left"].set_visible(not despine_left)
@@ -144,7 +144,7 @@ def save_publication_figure(
     pad_inches: float = 0.04,
     use_tight_bbox: bool = True,
 ) -> Tuple[Path, Path, Tuple[float, float]]:
-    """Export figure to vector .pdf and 300-dpi .png preview, verifying TMLR dimensions."""
+    """Export figure to vector .pdf and 300-dpi .png preview, verifying publication dimensions."""
     out_dir.mkdir(parents=True, exist_ok=True)
     pdf_path = out_dir / f"{stem}.pdf"
     png_path = out_dir / f"{stem}.png"
@@ -166,9 +166,9 @@ def save_publication_figure(
     plt.close(fig)
 
     w_in, h_in = inspect_pdf_bbox_inches(pdf_path)
-    if w_in > TMLR_MAX_WIDTH_IN or h_in > TMLR_MAX_HEIGHT_IN:
+    if w_in > FIG_MAX_WIDTH_IN or h_in > FIG_MAX_HEIGHT_IN:
         raise ValueError(
             f"PDF {pdf_path.name} bounding box ({w_in:.3f} in x {h_in:.3f} in) "
-            f"exceeds TMLR limit ({TMLR_MAX_WIDTH_IN:.2f} in x {TMLR_MAX_HEIGHT_IN:.2f} in)."
+            f"exceeds publication limit ({FIG_MAX_WIDTH_IN:.2f} in x {FIG_MAX_HEIGHT_IN:.2f} in)."
         )
     return pdf_path, png_path, (w_in, h_in)

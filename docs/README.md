@@ -1,6 +1,6 @@
 # `docs/` — Technical Reference Documentation (`SpikeWM v1.0.0`)
 
-Three concise, non-redundant technical reference documents kept in strict programmatic sync with [`results/final_paper_ssot_n300.json`](../results/final_paper_ssot_n300.json) via [`tests/test_ssot_and_hygiene_contracts.py`](../tests/test_ssot_and_hygiene_contracts.py).
+Technical reference documents synchronized with [`results/final_paper_ssot_n300.json`](../results/final_paper_ssot_n300.json) via [`tests/test_ssot_and_hygiene_contracts.py`](../tests/test_ssot_and_hygiene_contracts.py).
 
 | Document | Scope |
 | :--- | :--- |

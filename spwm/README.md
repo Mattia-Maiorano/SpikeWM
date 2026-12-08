@@ -1,6 +1,6 @@
 # `spwm/` — Core SpikeWM Python Library (`v1.0.0`)
 
-This package implements the SpikeWM world model, parameter-matched ablations, comparative baselines, data loaders, training engine, and batched Latent MPPI controller under a strict **4-layer dependency hierarchy** and **zero-fallback** policy. *(The internal package import path `spwm` is retained for backwards compatibility with checkpoints and tests.)*
+This package implements the SpikeWM world model, parameter-matched ablations, comparative baselines, data loaders, training engine, and batched Latent MPPI controller under a **4-layer dependency hierarchy**.
 
 ## Layer Architecture
 

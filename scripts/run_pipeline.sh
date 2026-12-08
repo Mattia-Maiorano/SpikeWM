@@ -16,8 +16,8 @@
 #   7. eval-offline : Table 3 open-loop rollout, Table 11 paired stats/forensics,
 #                     Table 6 three-regime 20 Hz energy, and Table 8 diagnostics
 #   8. eval-ablations: Table 7 Val N=50 w_null sweep + Table 8 post-SA diagnostics
-#   9. figures      : Rebuild canonical TMLR publication Figures 1-4
-#  10. video        : Compose the 4 TMLR demo videos (scripts/video/generate_demo_videos.py)
+#   9. figures      : Rebuild publication Figures 1-4
+#  10. video        : Compose the supplementary demo videos (scripts/video/generate_demo_videos.py)
 #  11. all          : Run verify -> sim-data -> train -> eval-pil -> eval-offline -> figures
 # ==============================================================================
 
@@ -100,8 +100,8 @@ Linear Execution Roadmap:
   eval-pil        Run Unity PhysX 4 PIL suites on Test [3600, 3699] (Tables 2, 4, 5).
   eval-offline    Run Table 3 open-loop, Table 11 stats, Table 6 energy, Table 8 diag.
   eval-ablations  Run Table 7 Val w_null sweep & Table 8 post-SA diagnostics.
-  figures         Rebuild canonical TMLR publication Figures 1-4.
-  video           Compose the 4 TMLR supplementary demo videos (scripts/video/generate_demo_videos.py).
+  figures         Rebuild publication Figures 1-4.
+  video           Compose the supplementary demo videos (scripts/video/generate_demo_videos.py).
   all             Run verify -> sim-data -> train -> eval-pil -> eval-offline -> figures.
 
 Options:

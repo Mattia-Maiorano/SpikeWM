@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verified Data Loader & SSOT Integrity Checks for SpikeWM TMLR Figures (1–4).
+"""Verified Data Loader & SSOT Integrity Checks for SpikeWM Publication Figures (1–4).
 
 Loads all metrics, per-seed evaluation JSONs, mechanistic diagnostics, and
 held-out event-camera frames directly from repository artifacts. Raises an
@@ -229,6 +229,10 @@ def load_heldout_event_pair(
 
 
 if __name__ == "__main__":
+    import chronicle
+
     data = load_and_verify_all_data()
     ev = load_heldout_event_pair()
-    print("All SSOT assertions passed! Event frame loaded:", ev["traj_id"], "t_c=", ev["t_c"], "t=", ev["t"])
+    chronicle.log_success(
+        f"All SSOT assertions passed! Event frame loaded: traj_id={ev['traj_id']}, t_c={ev['t_c']}, t={ev['t']}"
+    )

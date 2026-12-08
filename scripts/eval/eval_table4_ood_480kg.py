@@ -8,6 +8,7 @@ import json
 import sys
 from pathlib import Path
 
+import chronicle
 import numpy as np
 import torch
 
@@ -138,11 +139,11 @@ def main() -> None:
     out_json = out_dir / "mppi_benchmark_metrics.json"
     with open(out_json, "w") as f:
         json.dump(summary, f, indent=2)
-    print(
+    chronicle.log_file_saved(str(out_json))
+    chronicle.log_success(
         f"[{args.model_type}] OOD {args.payload_mass:.2f} kg ({args.split}, N={len(results)}): "
         f"Succ={succ:.1f}% | Min={min_err:.2f} cm | Term={term_err:.2f}±{term_std:.2f} cm | "
-        f"Rot={rot_err:.4f} rad | Flips={flips:.1f} | Lat={lat_ms:.1f} ms",
-        flush=True,
+        f"Rot={rot_err:.4f} rad | Flips={flips:.1f} | Lat={lat_ms:.1f} ms"
     )
 
 

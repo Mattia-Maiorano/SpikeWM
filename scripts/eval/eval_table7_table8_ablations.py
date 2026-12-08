@@ -23,6 +23,7 @@ import subprocess
 import sys
 from typing import Any, Dict, List, Sequence, Tuple
 
+import chronicle
 import numpy as np
 import torch
 
@@ -262,7 +263,7 @@ def run_table8(
     }
     out_path = PARITY_DIR / "table8_post_sa_diagnostics.json"
     out_path.write_text(json.dumps(out, indent=2), encoding="utf-8")
-    print(f"Saved Table 8 diagnostics: {out_path}")
+    chronicle.log_file_saved(str(out_path))
     return out
 
 
@@ -272,7 +273,7 @@ def _eval_val50_pil(ckpt_path: Path, out_dir: Path, unity_port: int, label: str)
     suites = [
         ("31_nominal", [py, "experiments/eval/benchmark_mppi_control.py", "--config", cfg_str, "--checkpoint", str(ckpt_path), "--output-dir", str(out_dir / "31_nominal"), "--split", "val", "--num-episodes", "50", "--unity-pil", "--unity-port", str(unity_port), "--model-type", "spwm", "--model-label", f"{label}_31nom"]),
         ("noise1pct_foff", [py, "experiments/eval/benchmark_mppi_control.py", "--config", cfg_str, "--checkpoint", str(ckpt_path), "--output-dir", str(out_dir / "noise1pct_foff"), "--split", "val", "--num-episodes", "50", "--unity-pil", "--unity-port", str(unity_port), "--event-noise-prob", "0.01", "--disable-speckle-filter", "--model-type", "spwm", "--model-label", f"{label}_noise1pct"]),
-        ("ood_480kg", [py, "scripts/eval/eval_ood_480kg_parity.py", "--config", cfg_str, "--checkpoint", str(ckpt_path), "--output-dir", str(out_dir / "ood_480kg"), "--model-type", "spwm", "--split", "val", "--unity-port", str(unity_port), "--num-episodes", "50"]),
+        ("ood_480kg", [py, "scripts/eval/eval_table4_ood_480kg.py", "--config", cfg_str, "--checkpoint", str(ckpt_path), "--output-dir", str(out_dir / "ood_480kg"), "--model-type", "spwm", "--split", "val", "--unity-port", str(unity_port), "--num-episodes", "50"]),
         ("100_all", [py, "experiments/eval/benchmark_mppi_control.py", "--config", cfg_str, "--checkpoint", str(ckpt_path), "--output-dir", str(out_dir / "100_all"), "--split", "val", "--num-episodes", "50", "--unity-pil", "--unity-port", str(unity_port), "--t-start-override", "5", "--t-end-override", "104", "--force-phi-all-steps", "--model-type", "spwm", "--model-label", f"{label}_100all"]),
         ("100_window", [py, "experiments/eval/benchmark_mppi_control.py", "--config", cfg_str, "--checkpoint", str(ckpt_path), "--output-dir", str(out_dir / "100_window"), "--split", "val", "--num-episodes", "50", "--unity-pil", "--unity-port", str(unity_port), "--t-start-override", "5", "--t-end-override", "104", "--model-type", "spwm", "--model-label", f"{label}_100win"]),
     ]
@@ -338,7 +339,7 @@ def run_table7(
 
     out_path = PARITY_DIR / "table7_val_wnull_sweep.json"
     out_path.write_text(json.dumps(results, indent=2), encoding="utf-8")
-    print(f"Saved Table 7 Val N=50 ablation sweep: {out_path}")
+    chronicle.log_file_saved(str(out_path))
     return results
 
 

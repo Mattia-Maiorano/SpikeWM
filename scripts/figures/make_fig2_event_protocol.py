@@ -7,10 +7,13 @@ from pathlib import Path
 import sys
 from typing import Any, Dict, Optional, Tuple
 
+import chronicle
 import matplotlib
 matplotlib.use("Agg")
+import chronicle
 import matplotlib.gridspec as gridspec
 from matplotlib.patches import FancyBboxPatch, Patch
+import chronicle
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -22,7 +25,7 @@ from data_loader import load_heldout_event_pair
 from plot_style import (
     FIGURES_DIR,
     PALETTE,
-    apply_tmlr_style,
+    apply_publication_style,
     save_publication_figure,
     style_axis,
 )
@@ -53,7 +56,7 @@ def build_fig2_event_protocol(
     event_data: Optional[Dict[str, Any]] = None,
 ) -> Tuple[Path, Path, Tuple[float, float]]:
     """Build Figure 2: Dual Event Streams (a) & Episode Gating Protocol (b)."""
-    apply_tmlr_style()
+    apply_publication_style()
     if event_data is None:
         event_data = load_heldout_event_pair(traj_id=3608, step_offset_from_tc=2, noise_prob=0.01, seed=42)
 
@@ -255,4 +258,4 @@ def build_fig2_event_protocol(
 
 if __name__ == "__main__":
     pdf_p, png_p, dims = build_fig2_event_protocol()
-    print(f"Saved {pdf_p} ({dims[0]:.2f} x {dims[1]:.2f} in) and {png_p}")
+    chronicle.log_file_saved(f"{pdf_p} ({dims[0]:.2f} x {dims[1]:.2f} in) and {png_p}")

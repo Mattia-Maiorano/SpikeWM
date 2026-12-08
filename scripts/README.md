@@ -12,5 +12,5 @@ Orchestration and paper-artifact reproduction scripts organized by purpose.
 ## Subfolders
 
 - **[`scripts/eval/`](eval/README.md)** — Paper table evaluation, paired significance tests, failure forensics, and mechanistic ablations (Tables 3, 4, 7, 8, 11).
-- **[`scripts/figures/`](figures/README.md)** — Publication figure builders for canonical TMLR Figures 1–4.
+- **[`scripts/figures/`](figures/README.md)** — Publication figure builders for Figures 1–4.
 - **[`scripts/video/`](video/README.md)** — Standalone live Unity PhysX 4 supplementary demo video generator (Videos 1–4).

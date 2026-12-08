@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+import chronicle
 import numpy as np
 from scipy.stats import binomtest, wilcoxon
 
@@ -306,12 +307,13 @@ def main() -> None:
     out_path = PARITY_DIR / "v0162_paired_stats_and_forensics.json"
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=2)
-    print(f"Saved: {out_path}")
-    print("\n=== SPWM (v0.16.2) N=300 Failure Forensics ===")
-    print(json.dumps(forensics_n300, indent=2))
-    print("\n=== Paired Significance Summary (SPWM v0.16.2 vs Baselines, N=300) ===")
+    chronicle.log_file_saved(str(out_path))
+    chronicle.log_section_header("SPWM (v0.16.2) N=300 Failure Forensics")
+    for suite, counts in forensics_n300.items():
+        chronicle.log_detail(suite, json.dumps(counts))
+    chronicle.log_section_header("Paired Significance Summary (SPWM v0.16.2 vs Baselines, N=300)")
     for suite in SUITES:
-        print(f"\n--- {suite} ---")
+        chronicle.log_subsection(suite)
         for comp_name, res in paired_tests[suite].items():
             sm = res["succ_mcnemar"]
             te = res["term_err_cm"]
@@ -320,10 +322,11 @@ def main() -> None:
             if "latch_mcnemar" in res:
                 lm = res["latch_mcnemar"]
                 latch_str = f" | dLatch={lm['delta_pp']:+5.1f}pp (p={lm['p_mcnemar']:.2e})"
-            print(
-                f"  {comp_name:24s} | dSucc={sm['delta_pp']:+5.1f}pp (p={sm['p_mcnemar']:.2e})"
+            chronicle.log_detail(
+                comp_name,
+                f"dSucc={sm['delta_pp']:+5.1f}pp (p={sm['p_mcnemar']:.2e})"
                 f"{latch_str} | dTerm={te['diff_mean']:+6.2f}cm [{te['ci95_low']:+.2f},{te['ci95_high']:+.2f}] (p={te['p_wilcoxon']:.2e})"
-                f" | dRot={rt['diff_mean']:+.4f} (p={rt['p_wilcoxon']:.2e})"
+                f" | dRot={rt['diff_mean']:+.4f} (p={rt['p_wilcoxon']:.2e})",
             )
 
 
