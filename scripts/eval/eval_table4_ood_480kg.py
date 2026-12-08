@@ -61,7 +61,11 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     results = []
-    with UnityClosedLoopEnv(port=args.unity_port, launch_unity=False, use_compute_shader=True) as unity_env:
+    with UnityClosedLoopEnv(
+        port=args.unity_port,
+        launch_unity=(args.unity_port == 0),
+        use_compute_shader=True,
+    ) as unity_env:
         for idx, batch in enumerate(eval_loader):
             if idx >= args.num_episodes:
                 break

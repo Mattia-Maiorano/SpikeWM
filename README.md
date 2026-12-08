@@ -39,7 +39,7 @@ Every table, figure, and demo video in the paper is reproduced through a single 
 
 | Stage | Command | Unity Needed? | Paper Artifacts Reproduced |
 | :--- | :--- | :---: | :--- |
-| **1. Verify** | `./scripts/run_pipeline.sh verify` | No | Static AST anti-fallback scan (`scripts/scan_fallbacks.py`) + offline unit & SSOT contract tests (`122` tests). |
+| **1. Verify** | `./scripts/run_pipeline.sh verify` | No | Static AST anti-fallback scan (`scripts/scan_fallbacks.py`) + offline unit, pipeline & SSOT contract tests (`136` tests). |
 | **2. Data** | `./scripts/run_pipeline.sh sim-data` | **Yes** | Exports `4,000` PhysX 4 episodes (`T = 105`) to `sim/ExportedTrajectories/` via headless Unity `6000.5.7f1`. |
 | **3. Training** | `./scripts/run_pipeline.sh train` | No *(uses Step 2)* | Runs `train-stage1` (Phase 0 + Phase 1 for `SpikeWM`, `SpikeWM-LIF`, `SpikeWM-Rate` + baselines `Deep GRU`, `Cont. RSSM`, `ConvLSTM`) followed by `train-stage2` (`v0.16.2` CW→SA + `Deep GRU` `eq_s` + `Cont. RSSM` `CW-FT`) across seeds `42, 101, 2024`. |
 | **4. Evaluation (PIL)** | `./scripts/run_pipeline.sh eval-pil --include-baselines` | **Yes** | **Tables 2, 4, 5:** Held-out `Test [3600, 3699]` closed-loop suites (`31_nominal`, `noise1pct_foff`, `ood_480kg`, `100_all`, `100_window`) + `Cont. RSSM` (`Pre-DAgger` & `CW-FT`), `Reactive BC`, and `Priv. Jac-IK + PD`. |
@@ -98,7 +98,7 @@ This repository enforces strict **zero-fallback** contracts:
 - **Pipeline & Hygiene ([`scripts/`](scripts/README.md))** — Single linear orchestration script (`scripts/run_pipeline.sh`) and AST zero-fallback verifier (`scripts/scan_fallbacks.py`).
 - **Verified Metrics ([`results/`](results/README.md))** — Sole canonical SSOT ([`results/final_paper_ssot_n300.json`](results/final_paper_ssot_n300.json)), three-regime energy summary ([`results/energy_profiling/phase4_table6_summary.json`](results/energy_profiling/phase4_table6_summary.json)), and held-out `Test [3600, 3699]` per-episode JSONs (`results/v0.16.2_parity/test_n100/`).
 - **Simulator ([`sim/`](sim/README.md))** — Unity `6000.5.7f1` PhysX 4 simulator project (`Assets/`, `Packages/`, `ProjectSettings/`).
-- **Tests ([`tests/`](tests/README.md))** — Offline contract/unit tests (`122` tests) and live Unity bridge parity test (`test_unity_bridge_parity.py`).
+- **Tests ([`tests/`](tests/README.md))** — Offline contract/unit/pipeline tests (`136` tests) and live Unity bridge parity test (`test_unity_bridge_parity.py`).
 - **Documentation ([`docs/`](docs/README.md))** — Three non-redundant reference documents:
   1. [`docs/system_and_architecture.md`](docs/system_and_architecture.md) — System topology, 4-layer contracts, Unity physics, neural equations, and parameter census.
   2. [`docs/training_curriculum_and_mppi.md`](docs/training_curriculum_and_mppi.md) — Phase 0/1 curriculum, `v0.16.2` CW→SA stabilization, `SpikeWM-LIF`, visual gating, and MPPI control.

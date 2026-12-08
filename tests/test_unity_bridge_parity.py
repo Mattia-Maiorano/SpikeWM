@@ -27,8 +27,8 @@ from spwm.models.world_model import SPWM
 
 
 TRAJECTORY_3600_PATH = Path("sim/ExportedTrajectories/trajectory_03600.json.gz")
-SPWM_CONFIG_PATH = Path("results/spwm_v0_12_4_train_m1/config.yaml")
-SPWM_CKPT_PATH = Path("results/spwm_v0_12_4_train_m1/checkpoint_phase_4.pt")
+SPWM_CONFIG_PATH = Path("configs/train_m1.yaml")
+SPWM_CKPT_PATH = Path("results/v0.16.2_parity/spwm_seed42/checkpoint_phase_4.pt")
 
 
 def test_unity_bridge_open_loop_joint_and_event_parity() -> None:

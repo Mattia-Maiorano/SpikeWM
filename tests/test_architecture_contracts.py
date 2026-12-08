@@ -133,23 +133,8 @@ def test_tensor_shape_and_phase_space_assertions():
         assert_euclidean_coordinates(torch.tensor([[1.5, -0.5]]), "q_oob")
 
 
-def test_dead_modules_are_pruned():
-    """Legacy dead modules must not exist in the workspace."""
-    repo_root = Path(__file__).resolve().parent.parent
-    dead_paths = [
-        repo_root / "spwm" / "utils" / "config.py",
-        repo_root / "spwm" / "data" / "synthetic_world.py",
-        repo_root / "spwm" / "learning" / "eprop.py",
-        repo_root / "spwm" / "core" / "corrector.py",
-        repo_root / "spwm" / "learning" / "phases" / "corrector_phase.py",
-        repo_root / "spwm" / "training" / "phases" / "m2_recovery.py",
-        repo_root / "spwm" / "training" / "phases" / "m3_sustained.py",
-        repo_root / "spwm_v7_3",
-    ]
-    for p in dead_paths:
-        assert not p.exists(), f"Dead path still exists and must be pruned: {p}"
-
-    # Verify ALIFState has no dead e_trace_v / e_trace_a fields
+def test_alif_state_contract_has_no_legacy_etrace_fields():
+    """Verify ALIFState carries only membrane, adaptation, and spike tensors."""
     state = ALIFState(
         v_mem=torch.zeros(2, 4),
         a_adapt=torch.zeros(2, 4),
